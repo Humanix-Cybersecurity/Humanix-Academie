@@ -2,139 +2,139 @@
 title: "Le levier d'urgence"
 durationMinutes: 5
 persona: "tous"
-objective: "Reconnaitre la manipulation par urgence et savoir prendre 30 secondes pour verifier"
+objective: "Reconnaître la manipulation par urgence et savoir prendre 30 secondes pour vérifier"
 xpReward: 40
 scenario: |
-  Le directeur financier recoit un email de "son" directeur general :
+  Le directeur financier reçoit un email de "son" directeur général :
   "Je suis en RDV client important. URGENT : peux-tu virer 47 000 EUR
-  sur ce compte ce matin ? Confidentiel, ne deranger personne. Merci."
-  L'email vient de "dg-humanix@gmail.com" et est signe "Patrick".
+  sur ce compte ce matin ? Confidentiel, ne déranger personne. Merci."
+  L'email vient de "dg-humanix@gmail.com" et est signé "Patrick".
   Que faire ?
 choices:
   - id: "a"
-    label: "Faire le virement immediatement, le DG fait confiance"
+    label: "Faire le virement immédiatement, le DG fait confiance"
     outcome: "bad"
-    feedback: "Piege classique de fraude au president. L'urgence + secret + autorite = signaux d'alerte cumules."
+    feedback: "Piège classique de fraude au président. L'urgence + secret + autorité = signaux d'alerte cumulés."
     points: -20
   - id: "b"
-    label: "Appeler le DG sur son numero professionnel pour confirmer (PAS le numero indique dans l'email)"
+    label: "Appeler le DG sur son numéro professionnel pour confirmer (PAS le numéro indiqué dans l'email)"
     outcome: "good"
-    feedback: "Bonne reaction. Verification par canal alternatif. Le DG n'utiliserait jamais Gmail pour un virement urgent."
+    feedback: "Bonne réaction. Vérification par canal alternatif. Le DG n'utiliserait jamais Gmail pour un virement urgent."
     points: 25
   - id: "c"
-    label: "Repondre a l'email en demandant les details du destinataire"
+    label: "Répondre à l'email en demandant les détails du destinataire"
     outcome: "bad"
-    feedback: "Mauvaise idee. Tu rentres dans le dialogue avec l'attaquant qui va te rassurer et accelerer l'urgence."
+    feedback: "Mauvaise idée. Tu rentres dans le dialogue avec l'attaquant qui va te rassurer et accélérer l'urgence."
     points: -10
 quizCorrectAnswer: "b"
 takeaway: |
-  Urgence + secret + autorite = arnaque dans 99 % des cas. Prendre 30
-  secondes pour verifier par un canal alternatif coute beaucoup moins
+  Urgence + secret + autorité = arnaque dans 99 % des cas. Prendre 30
+  secondes pour vérifier par un canal alternatif coûte beaucoup moins
   cher qu'un virement perdu.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
-  **Urgence + secret + autorite** : ce trio est la signature de la fraude au president, et il est
-  present dans presque tous les cas.
+  **Urgence + secret + autorité** : ce trio est la signature de la fraude au président, et il est
+  présent dans presque tous les cas.
 
-  Chaque element a une fonction precise :
+  Chaque élément a une fonction précise :
 
-  - **l'urgence** empeche de reflechir et de verifier ;
-  - **le secret** empeche d'en parler a quelqu'un qui aurait des doutes ;
-  - **l'autorite** rend la question elle-meme genante.
+  - **l'urgence** empêche de réfléchir et de vérifier ;
+  - **le secret** empêche d'en parler à quelqu'un qui aurait des doutes ;
+  - **l'autorité** rend la question elle-même gênante.
 
-  Ce n'est pas un defaut d'attention : le message est concu pour desactiver la verification.
+  Ce n'est pas un défaut d'attention : le message est conçu pour désactiver la vérification.
 
-  **La parade tient en une regle : verifier par un canal que VOUS choisissez.** Le numero de
+  **La parade tient en une règle : vérifier par un canal que VOUS choisissez.** Le numéro de
   l'annuaire interne, pas celui de l'email. Un passage dans le bureau. Un message sur l'outil
   professionnel.
 
-  **Et la mesure qui protege l'entreprise plus que l'individu :** une procedure ecrite qui dit
+  **Et la mesure qui protège l'entreprise plus que l'individu :** une procédure écrite qui dit
   qu'aucun virement exceptionnel ne part sans double validation, quelle que soit l'urgence
-  invoquee, et **quel que soit le demandeur**. Elle protege aussi celui qui doit dire non.
+  invoquée, et **quel que soit le demandeur**. Elle protège aussi celui qui doit dire non.
 quiz:
-  - question: "Quelle combinaison signale une fraude au president ?"
+  - question: "Quelle combinaison signale une fraude au président ?"
     choices:
       - id: "a"
-        label: "Une piece jointe et un lien"
+        label: "Une pièce jointe et un lien"
         correct: false
       - id: "b"
-        label: "Urgence, secret et autorite"
+        label: "Urgence, secret et autorité"
         correct: true
       - id: "c"
-        label: "Une faute d'orthographe et un expediteur inconnu"
+        label: "Une faute d'orthographe et un expéditeur inconnu"
         correct: false
-    explanation: "Chaque element a sa fonction : empecher de reflechir, empecher d'en parler, rendre la question genante."
-  - question: "Comment verifier une demande urgente du dirigeant ?"
+    explanation: "Chaque élément a sa fonction : empêcher de réfléchir, empêcher d'en parler, rendre la question gênante."
+  - question: "Comment vérifier une demande urgente du dirigeant ?"
     choices:
       - id: "a"
-        label: "En repondant a l'email pour demander confirmation"
+        label: "En répondant à l'email pour demander confirmation"
         correct: false
       - id: "b"
-        label: "En appelant le numero de l'annuaire interne"
+        label: "En appelant le numéro de l'annuaire interne"
         correct: true
       - id: "c"
-        label: "En verifiant que l'adresse d'expedition est la bonne"
+        label: "En vérifiant que l'adresse d'expédition est la bonne"
         correct: false
-    explanation: "Repondre s'adresse au fraudeur, et une adresse s'usurpe. Le canal doit etre choisi par vous, pas fourni par le message."
-  - question: "Qu'est-ce qui protege le mieux l'entreprise ?"
+    explanation: "Répondre s'adresse au fraudeur, et une adresse s'usurpe. Le canal doit être choisi par vous, pas fourni par le message."
+  - question: "Qu'est-ce qui protège le mieux l'entreprise ?"
     choices:
       - id: "a"
-        label: "Former chacun a reperer les faux messages"
+        label: "Former chacun à repérer les faux messages"
         correct: false
       - id: "b"
-        label: "Une procedure de double validation qui vaut quel que soit le demandeur"
+        label: "Une procédure de double validation qui vaut quel que soit le demandeur"
         correct: true
       - id: "c"
         label: "Un filtre anti-spam plus strict"
         correct: false
-    explanation: "La formation aide mais depend de la vigilance du jour. Une procedure qui ne fait pas d'exception protege aussi celui qui doit dire non a son dirigeant."
+    explanation: "La formation aide mais dépend de la vigilance du jour. Une procédure qui ne fait pas d'exception protège aussi celui qui doit dire non à son dirigeant."
 ---
 
 # Le levier d'urgence
 
 L'urgence est l'**arme psychologique principale** du phishing. Elle court-
-circuite la reflexion en activant le mode "reaction immediate". Couplee
-a l'**autorite** (faux DG, DSI, banquier) et au **secret** ("ne deranger
-personne, c'est confidentiel"), le combo est devastateur.
+circuite la réflexion en activant le mode "réaction immédiate". Couplée
+à l'**autorité** (faux DG, DSI, banquier) et au **secret** ("ne déranger
+personne, c'est confidentiel"), le combo est dévastateur.
 
-## Les signaux qui doivent declencher une alerte
+## Les signaux qui doivent déclencher une alerte
 
 | Signal                                                                   | Pourquoi c'est suspect                  |
 | ------------------------------------------------------------------------ | --------------------------------------- |
-| **Delai court** ("dans l'heure", "avant 18h", "tres urgent")             | Empeche la verification                 |
-| **Heure inhabituelle** (vendredi 17h, weekend, ferie)                    | Bypass les controles                    |
-| **Secret demande** ("confidentiel", "ne deranger personne")              | Empeche les contre-verifications        |
-| **Source inhabituelle** (Gmail/Outlook perso, telephone perso, WhatsApp) | Le DG officiel n'utilise pas ces canaux |
+| **Délai court** ("dans l'heure", "avant 18h", "très urgent")             | Empêche la vérification                 |
+| **Heure inhabituelle** (vendredi 17h, weekend, férié)                    | Bypass les contrôles                    |
+| **Secret demandé** ("confidentiel", "ne déranger personne")              | Empêche les contre-vérifications        |
+| **Source inhabituelle** (Gmail/Outlook perso, téléphone perso, WhatsApp) | Le DG officiel n'utilise pas ces canaux |
 | **Demande de virement / d'achat / de code 2FA**                          | Cible directe de l'attaque              |
-| **Ton emotionnel** ("Je compte sur toi", "Ne me decois pas")             | Manipulation affective                  |
+| **Ton émotionnel** ("Je compte sur toi", "Ne me déçois pas")             | Manipulation affective                  |
 
-## La regle d'or des 30 secondes
+## La règle d'or des 30 secondes
 
 Avant toute action sensible :
 
-1. **Pause** : aucune urgence reelle ne justifie de sauter la verification
-2. **Verification par canal alternatif** :
-   - Appeler le numero pro (annuaire interne, pas celui de l'email)
+1. **Pause** : aucune urgence réelle ne justifie de sauter la vérification
+2. **Vérification par canal alternatif** :
+   - Appeler le numéro pro (annuaire interne, pas celui de l'email)
    - Passer dans le bureau si c'est interne
    - Demander une confirmation Slack/Teams pro
-3. **Si confirmation impossible** : escalader au superieur ou au RSSI
+3. **Si confirmation impossible** : escalader au supérieur ou au RSSI
 
-## Fraude au president : un cas reel
+## Fraude au président : un cas réel
 
-Le cas FACC Operations (2016) : 50 millions EUR transferes via phishing
+Le cas FACC Operations (2016) : 50 millions EUR transférés via phishing
 de DG. Le directeur financier a virer 50 fois car le "DG" lui demandait
 de faire des paiements urgents "confidentiels". Au 51e virement, il a
-appele : c'etait un faux email depuis 6 mois.
+appelé : c'était un faux email depuis 6 mois.
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Le catalogue complet inclut :
+Cette démo Open Core couvre les bases. Le catalogue complet inclut :
 
-- Fraude au president avancee (deepfake audio/video du DG)
+- Fraude au président avancée (deepfake audio/vidéo du DG)
 - BEC (Business Email Compromise)
-- Procedures de double validation pour les virements
-- Simulation realiste avec votre vrai DG (avec son accord)
-- Reponse a incident post-virement frauduleux
+- Procédures de double validation pour les virements
+- Simulation réaliste avec votre vrai DG (avec son accord)
+- Réponse à incident post-virement frauduleux
 - Coordination avec la banque (rappel de fonds, signalement Tracfin)
 
-Souscrivez a l'offre Cloud Humanix Academie.
+Souscrivez à l'offre Cloud Humanix Académie.

@@ -2,81 +2,81 @@
 title: "Signaler un phishing"
 durationMinutes: 4
 persona: "tous"
-objective: "Savoir signaler un phishing pour proteger ses collegues et alimenter la defense collective"
+objective: "Savoir signaler un phishing pour protéger ses collègues et alimenter la défense collective"
 xpReward: 40
 scenario: |
-  Un collaborateur recoit un phishing convaincant. Il NE clique PAS,
-  il a bien identifie le piege. Quelle est la meilleure action SUIVANTE ?
+  Un collaborateur reçoit un phishing convaincant. Il NE clique PAS,
+  il a bien identifié le piège. Quelle est la meilleure action SUIVANTE ?
 choices:
   - id: "a"
-    label: "Supprimer l'email et passer a autre chose"
+    label: "Supprimer l'email et passer à autre chose"
     outcome: "bad"
-    feedback: "Insuffisant. Le meme email est probablement arrive a 50 autres collegues. Sans signalement, certains vont cliquer."
+    feedback: "Insuffisant. Le même email est probablement arrivé à 50 autres collègues. Sans signalement, certains vont cliquer."
     points: -5
   - id: "b"
-    label: "Transferer l'email au RSSI / au support IT en mentionnant qu'il s'agit d'un phishing"
+    label: "Transférer l'email au RSSI / au support IT en mentionnant qu'il s'agit d'un phishing"
     outcome: "good"
-    feedback: "Bonne reaction. L'equipe IT peut bloquer l'expediteur cote serveur de mail et alerter les autres collegues."
+    feedback: "Bonne réaction. L'équipe IT peut bloquer l'expéditeur côté serveur de mail et alerter les autres collègues."
     points: 20
   - id: "c"
-    label: "Repondre 'arrete ton phishing' a l'expediteur"
+    label: "Répondre 'arrête ton phishing' à l'expéditeur"
     outcome: "bad"
-    feedback: "Mauvaise idee. Tu confirmes que l'adresse est active et tu donnes une accroche pour la prochaine attaque."
+    feedback: "Mauvaise idée. Tu confirmes que l'adresse est active et tu donnes une accroche pour la prochaine attaque."
     points: -10
 quizCorrectAnswer: "b"
 takeaway: |
-  Signaler un phishing = proteger toute l'equipe. Le RSSI peut bloquer
-  l'expediteur a la source et eviter des dizaines de clics potentiels.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+  Signaler un phishing = protéger toute l'équipe. Le RSSI peut bloquer
+  l'expéditeur à la source et éviter des dizaines de clics potentiels.
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
-  Signaler un hameconnage ne sert pas a se couvrir : **ca protege tous les autres**.
+  Signaler un hameçonnage ne sert pas à se couvrir : **ça protège tous les autres**.
 
   Quand un message frauduleux arrive dans une entreprise, il arrive rarement seul. Sur cent
   destinataires :
 
-  - 5 a 10 % ne le voient jamais (filtre, archive) ;
-  - 70 a 80 % le voient et l'ignorent ;
-  - 10 a 15 % le voient et **doutent** ;
+  - 5 à 10 % ne le voient jamais (filtre, archive) ;
+  - 70 à 80 % le voient et l'ignorent ;
+  - 10 à 15 % le voient et **doutent** ;
   - quelques-uns cliquent.
 
-  Un seul signalement permet de bloquer l'expediteur a la source et d'avertir les autres **avant**
-  qu'ils ne cliquent. Les doutants deviennent alors des personnes rassurees, pas des victimes.
+  Un seul signalement permet de bloquer l'expéditeur à la source et d'avertir les autres **avant**
+  qu'ils ne cliquent. Les doutants deviennent alors des personnes rassurées, pas des victimes.
 
-  **Comment signaler utilement :** transferer le message a la personne qui gere la securite ou au
-  support, **en disant qu'il s'agit d'un hameconnage**. Ne pas se contenter de supprimer.
+  **Comment signaler utilement :** transférer le message à la personne qui gère la sécurité ou au
+  support, **en disant qu'il s'agit d'un hameçonnage**. Ne pas se contenter de supprimer.
 
-  **Et si on a deja clique :** le dire tout de suite. Le delai entre le clic et le signalement est
+  **Et si on a déjà cliqué :** le dire tout de suite. Le délai entre le clic et le signalement est
   le seul facteur sur lequel on peut encore agir. Une entreprise qui punit le clic n'apprend jamais
-  rien -- elle apprend seulement a ses equipes a se taire.
+  rien -- elle apprend seulement à ses équipes à se taire.
 quiz:
-  - question: "A quoi sert de signaler un hameconnage qu'on a su eviter ?"
+  - question: "À quoi sert de signaler un hameçonnage qu'on a su éviter ?"
     choices:
       - id: "a"
-        label: "A se couvrir en cas de probleme"
+        label: "À se couvrir en cas de problème"
         correct: false
       - id: "b"
-        label: "A faire bloquer l'expediteur avant que d'autres ne cliquent"
+        label: "À faire bloquer l'expéditeur avant que d'autres ne cliquent"
         correct: true
       - id: "c"
-        label: "A alimenter les statistiques de securite"
+        label: "À alimenter les statistiques de sécurité"
         correct: false
-    explanation: "Le message n'arrive jamais a une seule personne. Un signalement protege ceux qui doutent encore, et ceux qui n'ont pas encore ouvert."
-  - question: "Que faire d'un message frauduleux, une fois repere ?"
+    explanation: "Le message n'arrive jamais à une seule personne. Un signalement protège ceux qui doutent encore, et ceux qui n'ont pas encore ouvert."
+  - question: "Que faire d'un message frauduleux, une fois repéré ?"
     choices:
       - id: "a"
         label: "Le supprimer"
         correct: false
       - id: "b"
-        label: "Le transferer au support en precisant que c'est un hameconnage"
+        label: "Le transférer au support en précisant que c'est un hameçonnage"
         correct: true
       - id: "c"
-        label: "Repondre pour demander l'arret des envois"
+        label: "Répondre pour demander l'arrêt des envois"
         correct: false
-    explanation: "Supprimer protege une personne. Transferer permet de bloquer a la source. Repondre confirme au fraudeur que l'adresse est vivante."
-  - question: "On a clique, puis on s'en rend compte. Que fait-on ?"
+    explanation: "Supprimer protège une personne. Transférer permet de bloquer à la source. Répondre confirme au fraudeur que l'adresse est vivante."
+  - question: "On a cliqué, puis on s'en rend compte. Que fait-on ?"
     choices:
       - id: "a"
-        label: "On le dit immediatement"
+        label: "On le dit immédiatement"
         correct: true
       - id: "b"
         label: "On change son mot de passe et on n'en parle pas"
@@ -84,22 +84,22 @@ quiz:
       - id: "c"
         label: "On attend de voir s'il se passe quelque chose"
         correct: false
-    explanation: "Le delai entre le clic et le signalement est le seul facteur encore modifiable. Une entreprise qui punit le clic apprend seulement a ses equipes a se taire."
+    explanation: "Le délai entre le clic et le signalement est le seul facteur encore modifiable. Une entreprise qui punit le clic apprend seulement à ses équipes à se taire."
 ---
 
 # Signaler un phishing
 
-Un phishing envoye a une entreprise touche en general **plusieurs dizaines
-de collaborateurs simultanement**. Si tu l'identifies, **signale-le**.
-Tes collegues vont en beneficier directement.
+Un phishing envoyé à une entreprise touche en général **plusieurs dizaines
+de collaborateurs simultanément**. Si tu l'identifies, **signale-le**.
+Tes collègues vont en bénéficier directement.
 
 ## Pourquoi le signalement est crucial
 
-### Effet "defense collective"
+### Effet "défense collective"
 
 Quand un phishing arrive, il y a typiquement :
 
-- 5-10 % qui ne le voient meme pas (filtre anti-spam, archive, etc.)
+- 5-10 % qui ne le voient même pas (filtre anti-spam, archive, etc.)
 - 70-80 % qui le voient mais l'ignorent
 - 10-15 % qui le voient et **doutent**
 - 1-5 % qui cliquent
@@ -107,50 +107,50 @@ Quand un phishing arrive, il y a typiquement :
 Les 10-15 % qui doutent **ont besoin d'un signal** pour confirmer leur
 doute. Si tu signales l'attaque, le RSSI peut :
 
-1. Bloquer l'expediteur (filtrage mail au niveau du serveur)
+1. Bloquer l'expéditeur (filtrage mail au niveau du serveur)
 2. Envoyer une alerte interne ("Phishing en cours, voici les signaux")
-3. Eduquer ceux qui ont clique discretement
+3. Éduquer ceux qui ont cliqué discrètement
 
 ## Comment signaler
 
 ### En interne
 
-- **Outlook** : bouton "Signaler" (souvent personnalise par l'IT pour
+- **Outlook** : bouton "Signaler" (souvent personnalisé par l'IT pour
   envoyer directement au RSSI)
 - **Gmail** : 3 points → "Signaler comme phishing"
-- **Forward** : transferer l'email au RSSI avec mention "phishing
-  suspecte" et ne PAS cliquer sur le lien dans le forward
+- **Forward** : transférer l'email au RSSI avec mention "phishing
+  suspecté" et ne PAS cliquer sur le lien dans le forward
 
 ### En externe (France)
 
 - **Signal Spam** (signal-spam.fr) : plateforme officielle
 - **Phishing Initiative** (phishing-initiative.fr) : pour les URLs
   malveillantes
-- **Pharos** (internet-signalement.gouv.fr) : pour les contenus illegaux
+- **Pharos** (internet-signalement.gouv.fr) : pour les contenus illégaux
 - **CERT-FR** (cert.ssi.gouv.fr) : pour les incidents critiques
 
-## Et si on a deja clique ?
+## Et si on a déjà cliqué ?
 
 C'est **MIEUX de le dire** qu'essayer de cacher. Le RSSI peut :
 
-- Revoquer les sessions actives
+- Révoquer les sessions actives
 - Forcer le changement de mot de passe
-- Inspecter les logs pour evaluer l'impact
-- Bloquer les acces si besoin
+- Inspecter les logs pour évaluer l'impact
+- Bloquer les accès si besoin
 
-**Aucune sanction interne ne devrait punir un signalement honnete.** Une
+**Aucune sanction interne ne devrait punir un signalement honnête.** Une
 culture de la honte produit le silence, et le silence produit des
-ransomwares non detectes pendant des semaines.
+ransomwares non détectés pendant des semaines.
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Le catalogue complet inclut :
+Cette démo Open Core couvre les bases. Le catalogue complet inclut :
 
-- Procedure formalisee de signalement (avec workflow et SLA)
-- Integration avec un SIEM (Splunk, Sentinel, Sekoia)
-- Plan de reponse a incident post-clic (CERT-FR templates)
+- Procédure formalisée de signalement (avec workflow et SLA)
+- Intégration avec un SIEM (Splunk, Sentinel, Sekoia)
+- Plan de réponse à incident post-clic (CERT-FR templates)
 - Communication de crise interne et externe
 - Coordination avec l'autorité (CNIL si fuite RGPD, ANSSI si opérateur régulé)
-- Module dedie aux administrateurs pour gerer le signalement
+- Module dédié aux administrateurs pour gérer le signalement
 
-Souscrivez a l'offre Cloud Humanix Academie.
+Souscrivez à l'offre Cloud Humanix Académie.

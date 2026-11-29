@@ -1,55 +1,55 @@
 ---
-title: "Ne JAMAIS reutiliser"
+title: "Ne JAMAIS réutiliser"
 durationMinutes: 5
 persona: "tous"
-objective: "Comprendre le risque du credential stuffing (reutilisation de mot de passe)"
+objective: "Comprendre le risque du credential stuffing (réutilisation de mot de passe)"
 xpReward: 40
 scenario: |
-  Une fuite de donnees touche un forum dont un collaborateur etait membre.
-  Son email + mot de passe sont publies sur un forum cybercriminel.
+  Une fuite de données touche un forum dont un collaborateur était membre.
+  Son email + mot de passe sont publiés sur un forum cybercriminel.
   Que peut faire l'attaquant ensuite ?
 choices:
   - id: "a"
     label: "Rien, c'est juste son compte du forum"
     outcome: "bad"
-    feedback: "Faux. Si le collaborateur a reutilise ce mot de passe ailleurs (boite mail pro, intranet...), tous ces comptes tombent."
+    feedback: "Faux. Si le collaborateur a réutilisé ce mot de passe ailleurs (boîte mail pro, intranet...), tous ces comptes tombent."
     points: -10
   - id: "b"
     label: "Tester le couple email/mot de passe sur 500 autres services (Gmail, Office 365, banques, RH...)"
     outcome: "good"
-    feedback: "Oui. C'est le credential stuffing, l'attaque la plus rentable du moment. 70 % des employes reutilisent leurs mots de passe."
+    feedback: "Oui. C'est le credential stuffing, l'attaque la plus rentable du moment. 70 % des employés réutilisent leurs mots de passe."
     points: 15
   - id: "c"
-    label: "Demander une rancon au forum pour qu'il efface les donnees"
+    label: "Demander une rançon au forum pour qu'il efface les données"
     outcome: "bad"
-    feedback: "Non, les donnees sont deja diffusees publiquement. La rancon ne marche que sur de nouvelles cibles."
+    feedback: "Non, les données sont déjà diffusées publiquement. La rançon ne marche que sur de nouvelles cibles."
     points: -5
 quizCorrectAnswer: "b"
 takeaway: |
-  Un mot de passe = un service. Si vous reutilisez, une seule fuite ouvre
-  tous vos comptes. Le gestionnaire de mots de passe rend cette regle facile.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+  Un mot de passe = un service. Si vous réutilisez, une seule fuite ouvre
+  tous vos comptes. Le gestionnaire de mots de passe rend cette règle facile.
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
-  Reutiliser un mot de passe transforme **une fuite** en **compromission generale**.
+  Réutiliser un mot de passe transforme **une fuite** en **compromission générale**.
 
-  Le mecanisme s'appelle le bourrage d'identifiants : un attaquant recupere un couple
+  Le mécanisme s'appelle le bourrage d'identifiants : un attaquant récupère un couple
   adresse/mot de passe dans une fuite, puis le teste automatiquement sur des centaines d'autres
-  services. L'operation est industrielle et coute presque rien.
+  services. L'opération est industrielle et coûte presque rien.
 
-  Entre **60 % et 70 %** des utilisateurs reutilisent leurs mots de passe. C'est ce qui rend
+  Entre **60 % et 70 %** des utilisateurs réutilisent leurs mots de passe. C'est ce qui rend
   l'attaque rentable.
 
-  **La regle : un service, un mot de passe.** Elle n'est tenable qu'avec un gestionnaire -- personne
+  **La règle : un service, un mot de passe.** Elle n'est tenable qu'avec un gestionnaire -- personne
   ne retient cinquante phrases de passe.
 
-  **Les options gratuites et serieuses :**
+  **Les options gratuites et sérieuses :**
 
-  - **Bitwarden** : gratuit, audit de securite, fonctionne partout ;
-  - **KeePassXC** : entierement hors ligne, base chiffree que vous gardez.
+  - **Bitwarden** : gratuit, audit de sécurité, fonctionne partout ;
+  - **KeePassXC** : entièrement hors ligne, base chiffrée que vous gardez.
 
-  **Le geste qui suit :** verifier si votre adresse figure dans une fuite connue, et changer en
-  priorite les mots de passe reutilises sur vos comptes sensibles -- messagerie d'abord, car c'est
-  elle qui permet de reinitialiser tous les autres.
+  **Le geste qui suit :** vérifier si votre adresse figure dans une fuite connue, et changer en
+  priorité les mots de passe réutilisés sur vos comptes sensibles -- messagerie d'abord, car c'est
+  elle qui permet de réinitialiser tous les autres.
 quiz:
   - question: "Qu'est-ce que le bourrage d'identifiants ?"
     choices:
@@ -57,13 +57,13 @@ quiz:
         label: "Deviner un mot de passe par force brute"
         correct: false
       - id: "b"
-        label: "Tester un couple email/mot de passe vole sur des centaines d'autres services"
+        label: "Tester un couple email/mot de passe volé sur des centaines d'autres services"
         correct: true
       - id: "c"
         label: "Saturer un formulaire de connexion"
         correct: false
-    explanation: "Aucune devinette : l'attaquant a deja le couple. Il l'essaie ailleurs, automatiquement, en misant sur la reutilisation."
-  - question: "Quel compte faut-il securiser en premier ?"
+    explanation: "Aucune devinette : l'attaquant a déjà le couple. Il l'essaie ailleurs, automatiquement, en misant sur la réutilisation."
+  - question: "Quel compte faut-il sécuriser en premier ?"
     choices:
       - id: "a"
         label: "La banque"
@@ -72,57 +72,57 @@ quiz:
         label: "La messagerie"
         correct: true
       - id: "c"
-        label: "Les reseaux sociaux"
+        label: "Les réseaux sociaux"
         correct: false
-    explanation: "La messagerie permet de reinitialiser tous les autres comptes. Qui la controle controle le reste, banque comprise."
+    explanation: "La messagerie permet de réinitialiser tous les autres comptes. Qui la contrôle contrôle le reste, banque comprise."
   - question: "Pourquoi un gestionnaire de mots de passe ?"
     choices:
       - id: "a"
-        label: "Parce qu'il genere des mots de passe plus solides"
+        label: "Parce qu'il génère des mots de passe plus solides"
         correct: false
       - id: "b"
-        label: "Parce que la regle « un service, un mot de passe » n'est pas tenable de memoire"
+        label: "Parce que la règle « un service, un mot de passe » n'est pas tenable de mémoire"
         correct: true
       - id: "c"
         label: "Parce qu'il change les mots de passe automatiquement"
         correct: false
-    explanation: "La regle est simple a enoncer et impossible a tenir sur cinquante comptes. Le gestionnaire est ce qui la rend applicable."
+    explanation: "La règle est simple à énoncer et impossible à tenir sur cinquante comptes. Le gestionnaire est ce qui la rend applicable."
 ---
 
-# Ne JAMAIS reutiliser
+# Ne JAMAIS réutiliser
 
-Le **credential stuffing** est l'attaque numero 1 mondiale en 2024-2026.
-Principe : prendre une base de credentials fuitee (il y en a des milliards
+Le **credential stuffing** est l'attaque numéro 1 mondiale en 2024-2026.
+Principe : prendre une base de credentials fuitée (il y en a des milliards
 en circulation), et tester chaque couple email+mdp sur des centaines de
-services populaires en automatise.
+services populaires en automatisé.
 
 ## Pourquoi c'est si efficace
 
-Selon plusieurs etudes publiques (Verizon DBIR, Have I Been Pwned), entre
-**60 % et 70 %** des utilisateurs reutilisent leurs mots de passe entre
+Selon plusieurs études publiques (Verizon DBIR, Have I Been Pwned), entre
+**60 % et 70 %** des utilisateurs réutilisent leurs mots de passe entre
 au moins 2 services. Pour les attaquants, c'est de l'argent gratuit.
 
-## Comment savoir si on est touche
+## Comment savoir si on est touché
 
-Le service **Have I Been Pwned** (gratuit, fonde par Troy Hunt, expert
-securite australien) permet de tester si un email apparait dans une fuite
-connue. Tres recommande.
+Le service **Have I Been Pwned** (gratuit, fondé par Troy Hunt, expert
+sécurité australien) permet de tester si un email apparaît dans une fuite
+connue. Très recommandé.
 
 ## Solution : un gestionnaire de mots de passe
 
 Au lieu de retenir 50 mots de passe, on en retient UN seul (le master
-password du gestionnaire) qui debloque tous les autres. Le gestionnaire
-genere automatiquement des mots de passe uniques et complexes pour chaque
+password du gestionnaire) qui débloque tous les autres. Le gestionnaire
+génère automatiquement des mots de passe uniques et complexes pour chaque
 service.
 
-Options open source recommandees :
+Options open source recommandées :
 
-- **Bitwarden** : gratuit, audit de securite, multi-plateforme
-- **KeePass** / **KeePassXC** : 100 % offline, base SQLite chiffree
+- **Bitwarden** : gratuit, audit de sécurité, multi-plateforme
+- **KeePass** / **KeePassXC** : 100 % offline, base SQLite chiffrée
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Le catalogue complet inclut :
-deploiement de gestionnaire en equipe, politique de rotation, gestion
+Cette démo Open Core couvre les bases. Le catalogue complet inclut :
+déploiement de gestionnaire en équipe, politique de rotation, gestion
 des credentials critiques, audit des fuites par tenant... Souscrivez
-a l'offre Cloud Humanix Academie.
+à l'offre Cloud Humanix Académie.

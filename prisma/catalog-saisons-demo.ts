@@ -26,7 +26,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
     slug: "mots-de-passe-bases",
     title: "Mots de passe : les bases",
     description:
-      "Les 3 regles d'or pour proteger ses comptes : longueur, unicite, double authentification. Source : recommandations publiques ANSSI.",
+      "Les 3 règles d'or pour protéger ses comptes : longueur, unicité, double authentification. Source : recommandations publiques ANSSI.",
     coverEmoji: "🔑",
     order: 1,
     audience: "tous",
@@ -39,7 +39,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "02-reutilisation",
-        title: "Ne JAMAIS reutiliser",
+        title: "Ne JAMAIS réutiliser",
         durationMinutes: 5,
         difficulty: "easy",
       },
@@ -53,16 +53,16 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
   },
   {
     slug: "reconnaitre-phishing",
-    title: "Reconnaitre un phishing",
+    title: "Reconnaître un phishing",
     description:
-      "Les 3 reflexes essentiels face a un email suspect : verifier le domaine, resister a l'urgence, signaler. Source : recommandations publiques CERT-FR.",
+      "Les 3 réflexes essentiels face à un email suspect : vérifier le domaine, résister à l'urgence, signaler. Source : recommandations publiques CERT-FR.",
     coverEmoji: "🎣",
     order: 2,
     audience: "tous",
     episodes: [
       {
         slug: "01-domaine",
-        title: "Verifier le domaine",
+        title: "Vérifier le domaine",
         durationMinutes: 5,
         difficulty: "easy",
       },
@@ -84,7 +84,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
     slug: "mobile-essentiels",
     title: "Mobile : les essentiels",
     description:
-      "Les 3 reflexes mobiles qui evitent 80% des incidents : verrouillage automatique, Wi-Fi public, permissions d'apps. Source : recommandations publiques ANSSI et CNIL.",
+      "Les 3 réflexes mobiles qui évitent 80% des incidents : verrouillage automatique, Wi-Fi public, permissions d'apps. Source : recommandations publiques ANSSI et CNIL.",
     coverEmoji: "📱",
     order: 3,
     audience: "tous",
@@ -97,13 +97,13 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "02-wifi-public",
-        title: "Le Wi-Fi du cafe qui s'appelle Free-Airport",
+        title: "Le Wi-Fi du café qui s'appelle Free-Airport",
         durationMinutes: 6,
         difficulty: "medium",
       },
       {
         slug: "03-permissions",
-        title: "La lampe-torche qui veut acceder aux contacts",
+        title: "La lampe-torche qui veut accéder aux contacts",
         durationMinutes: 5,
         difficulty: "easy",
       },
@@ -121,34 +121,34 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
   // -----------------------------------------------------------------------------
   {
     slug: "maitrise-ia",
-    title: "Maitrise de l'IA generative",
+    title: "Maîtrise de l'IA générative",
     description:
-      "12 episodes pour utiliser ChatGPT, Claude et consorts sans deleguer ton esprit critique. Hallucinations, atrophie cognitive, shadow AI, deepfakes, AI Act. Sources : textes officiels (reglement europeen sur l'IA, CNIL, ANSSI) et etudes publiees.",
+      "12 épisodes pour utiliser ChatGPT, Claude et consorts sans déléguer ton esprit critique. Hallucinations, atrophie cognitive, shadow AI, deepfakes, AI Act. Sources : textes officiels (règlement européen sur l'IA, CNIL, ANSSI) et études publiées.",
     coverEmoji: "🧠",
     order: 4,
     audience: "tous",
     episodes: [
       {
         slug: "01-hallucinations",
-        title: "Quand ChatGPT invente : la mecanique des hallucinations",
+        title: "Quand ChatGPT invente : la mécanique des hallucinations",
         durationMinutes: 6,
         difficulty: "easy",
       },
       {
         slug: "02-autorite-textuelle",
-        title: "Le piege de l'autorite textuelle",
+        title: "Le piège de l'autorité textuelle",
         durationMinutes: 5,
         difficulty: "easy",
       },
       {
         slug: "03-atrophie-critique",
-        title: "L'atrophie du muscle critique : que dit l'etude du MIT ?",
+        title: "L'atrophie du muscle critique : que dit l'étude du MIT ?",
         durationMinutes: 7,
         difficulty: "medium",
       },
       {
         slug: "04-mes-donnees-partent-ou",
-        title: "Mes donnees partent ou ?",
+        title: "Mes données partent où ?",
         durationMinutes: 6,
         difficulty: "medium",
       },
@@ -166,7 +166,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "07-biais-equite",
-        title: "Biais & equite : quand un LLM exclut sans le voir",
+        title: "Biais & équité : quand un LLM exclut sans le voir",
         durationMinutes: 6,
         difficulty: "medium",
       },
@@ -178,7 +178,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "09-verifier-sources",
-        title: "Verifier les sources : la methode des 3 sources",
+        title: "Vérifier les sources : la méthode des 3 sources",
         durationMinutes: 5,
         difficulty: "easy",
       },
@@ -190,13 +190,13 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "11-ai-act-2026",
-        title: "AI Act 2026 : ce qui change pour ton equipe",
+        title: "AI Act 2026 : ce qui change pour ton équipe",
         durationMinutes: 8,
         difficulty: "hard",
       },
       {
         slug: "12-charte-ia",
-        title: "Batir une charte IA pour ton entreprise",
+        title: "Bâtir une charte IA pour ton entreprise",
         durationMinutes: 7,
         difficulty: "medium",
       },
@@ -204,16 +204,16 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
   },
   {
     slug: "exposition-numerique",
-    title: "Exposition numerique",
+    title: "Exposition numérique",
     description:
-      "Comprendre et reduire son exposition : mots de passe fuites, fuites d'organisation, MFA, cloisonnement, droit a l'effacement. Declenchee par le verificateur d'exposition gratuit. Sources : cybermalveillance.gouv.fr, CNIL.",
+      "Comprendre et réduire son exposition : mots de passe fuités, fuites d'organisation, MFA, cloisonnement, droit à l'effacement. Déclenchée par le vérificateur d'exposition gratuit. Sources : cybermalveillance.gouv.fr, CNIL.",
     coverEmoji: "🔓",
     order: 3,
     audience: "tous",
     episodes: [
       {
         slug: "01-mot-de-passe-compromis",
-        title: "Ton mot de passe a fuite",
+        title: "Ton mot de passe a fuité",
         durationMinutes: 3,
         difficulty: "easy",
       },
@@ -225,7 +225,7 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "03-activer-la-mfa",
-        title: "La MFA, ton filet de securite",
+        title: "La MFA, ton filet de sécurité",
         durationMinutes: 4,
         difficulty: "medium",
       },
@@ -237,19 +237,19 @@ export const CATALOG_SAISONS_DEMO: CatalogSaison[] = [
       },
       {
         slug: "05-opt-out-data-brokers",
-        title: "Reprends la main sur tes donnees",
+        title: "Reprends la main sur tes données",
         durationMinutes: 5,
         difficulty: "medium",
       },
       {
         slug: "06-reflexes-apres-fuite",
-        title: "Les 72 heures apres une fuite",
+        title: "Les 72 heures après une fuite",
         durationMinutes: 4,
         difficulty: "medium",
       },
       {
         slug: "07-reduire-son-empreinte",
-        title: "Ton ombre numerique",
+        title: "Ton ombre numérique",
         durationMinutes: 5,
         difficulty: "medium",
       },

@@ -2,67 +2,67 @@
 title: "La double authentification"
 durationMinutes: 6
 persona: "tous"
-objective: "Activer la double authentification pour empecher les acces meme si le mot de passe fuit"
+objective: "Activer la double authentification pour empêcher les accès même si le mot de passe fuit"
 xpReward: 50
 scenario: |
-  Le mot de passe pro d'un collaborateur a fuite. L'attaquant tente de se
-  connecter a Office 365. Que se passe-t-il si la double authentification
-  est activee ?
+  Le mot de passe pro d'un collaborateur a fuité. L'attaquant tente de se
+  connecter à Office 365. Que se passe-t-il si la double authentification
+  est activée ?
 choices:
   - id: "a"
-    label: "L'attaquant entre, la 2FA ne sert a rien si le mdp est correct"
+    label: "L'attaquant entre, la 2FA ne sert à rien si le mdp est correct"
     outcome: "bad"
-    feedback: "Faux. La 2FA exige un second facteur (telephone, cle FIDO2). Sans ce facteur, meme avec le bon mdp, l'attaquant est bloque."
+    feedback: "Faux. La 2FA exige un second facteur (téléphone, clé FIDO2). Sans ce facteur, même avec le bon mdp, l'attaquant est bloqué."
     points: -10
   - id: "b"
-    label: "L'attaquant est bloque - il faudrait aussi le telephone du collaborateur"
+    label: "L'attaquant est bloqué - il faudrait aussi le téléphone du collaborateur"
     outcome: "good"
-    feedback: "Oui. La 2FA empeche 99 % des compromissions de compte selon Microsoft. C'est la mesure de securite numero 1 en 2026."
+    feedback: "Oui. La 2FA empêche 99 % des compromissions de compte selon Microsoft. C'est la mesure de sécurité numéro 1 en 2026."
     points: 20
   - id: "c"
     label: "La 2FA envoie un email, il suffit de hacker l'email"
     outcome: "bad"
-    feedback: "La 2FA moderne n'utilise pas l'email (faible). Elle utilise une app TOTP (Authy, Google Authenticator) ou une cle FIDO2."
+    feedback: "La 2FA moderne n'utilise pas l'email (faible). Elle utilise une app TOTP (Authy, Google Authenticator) ou une clé FIDO2."
     points: -5
 quizCorrectAnswer: "b"
 takeaway: |
   La double authentification (2FA) est la mesure la plus efficace contre
-  le piratage de compte. Active-la partout : email, banque, reseaux sociaux,
+  le piratage de compte. Active-la partout : email, banque, réseaux sociaux,
   outils pro.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
   La double authentification combine **quelque chose qu'on sait** (le mot de passe) et **quelque
-  chose qu'on a** (le telephone, une cle). Un mot de passe vole ne suffit alors plus.
+  chose qu'on a** (le téléphone, une clé). Un mot de passe volé ne suffit alors plus.
 
   Elle bloque environ **99,9 %** des compromissions de compte -- c'est, de loin, la mesure au
   meilleur rapport effort/protection.
 
-  **Les trois formes, de la plus faible a la plus solide :**
+  **Les trois formes, de la plus faible à la plus solide :**
 
-  - **le code par SMS** : mieux que rien, mais interceptable par detournement de carte SIM ;
-  - **l'application d'authentification** (code a six chiffres) : bon niveau, gratuit, hors ligne ;
-  - **la cle physique** : le seul mecanisme qui resiste aussi au hameconnage, parce que la cle
-    verifie l'adresse du site avant de repondre.
+  - **le code par SMS** : mieux que rien, mais interceptable par détournement de carte SIM ;
+  - **l'application d'authentification** (code à six chiffres) : bon niveau, gratuit, hors ligne ;
+  - **la clé physique** : le seul mécanisme qui résiste aussi au hameçonnage, parce que la clé
+    vérifie l'adresse du site avant de répondre.
 
-  **Par ou commencer :** la messagerie, puis la banque, puis les outils de travail. Et conserver
-  les codes de secours **ailleurs que dans le telephone** qui porte l'application.
+  **Par où commencer :** la messagerie, puis la banque, puis les outils de travail. Et conserver
+  les codes de secours **ailleurs que dans le téléphone** qui porte l'application.
 
-  **Le piege a connaitre :** un attaquant peut appeler en se faisant passer pour le support et
-  demander « le code que vous venez de recevoir ». Ce code ne se communique jamais, a personne.
+  **Le piège à connaître :** un attaquant peut appeler en se faisant passer pour le support et
+  demander « le code que vous venez de recevoir ». Ce code ne se communique jamais, à personne.
 quiz:
   - question: "Que combine la double authentification ?"
     choices:
       - id: "a"
-        label: "Deux mots de passe differents"
+        label: "Deux mots de passe différents"
         correct: false
       - id: "b"
         label: "Quelque chose qu'on sait et quelque chose qu'on a"
         correct: true
       - id: "c"
-        label: "Un mot de passe et une question secrete"
+        label: "Un mot de passe et une question secrète"
         correct: false
-    explanation: "Deux facteurs de nature differente. Une question secrete reste « quelque chose qu'on sait » -- et se devine souvent."
-  - question: "Quelle forme resiste aussi au hameconnage ?"
+    explanation: "Deux facteurs de nature différente. Une question secrète reste « quelque chose qu'on sait » -- et se devine souvent."
+  - question: "Quelle forme résiste aussi au hameçonnage ?"
     choices:
       - id: "a"
         label: "Le code par SMS"
@@ -71,68 +71,68 @@ quiz:
         label: "L'application d'authentification"
         correct: false
       - id: "c"
-        label: "La cle physique"
+        label: "La clé physique"
         correct: true
-    explanation: "La cle verifie l'adresse du site avant de repondre. Un faux site n'obtient rien, meme si l'utilisateur y consent."
-  - question: "Le « support » vous appelle et demande le code recu par SMS. Que faites-vous ?"
+    explanation: "La clé vérifie l'adresse du site avant de répondre. Un faux site n'obtient rien, même si l'utilisateur y consent."
+  - question: "Le « support » vous appelle et demande le code reçu par SMS. Que faites-vous ?"
     choices:
       - id: "a"
         label: "Je le donne, l'appel vient du support"
         correct: false
       - id: "b"
-        label: "Je ne le communique jamais, a personne"
+        label: "Je ne le communique jamais, à personne"
         correct: true
       - id: "c"
-        label: "Je le donne apres avoir verifie le numero affiche"
+        label: "Je le donne après avoir vérifié le numéro affiché"
         correct: false
-    explanation: "Aucun service legitime ne demande ce code. Et le numero affiche se falsifie -- c'est meme la premiere chose que fait l'attaquant."
+    explanation: "Aucun service légitime ne demande ce code. Et le numéro affiché se falsifie -- c'est même la première chose que fait l'attaquant."
 ---
 
 # La double authentification
 
-Aussi appelee **2FA** (Two-Factor Authentication) ou **MFA**
+Aussi appelée **2FA** (Two-Factor Authentication) ou **MFA**
 (Multi-Factor Authentication). Principe : pour se connecter, il faut
 **quelque chose qu'on sait** (le mot de passe) **ET quelque chose qu'on a**
-(un telephone, une cle physique).
+(un téléphone, une clé physique).
 
 ## Pourquoi c'est crucial
 
-Microsoft a publie en 2019 une etude qui a fait date : la 2FA bloque
-**99,9 %** des compromissions de compte. Meme si le mot de passe est
+Microsoft a publié en 2019 une étude qui a fait date : la 2FA bloque
+**99,9 %** des compromissions de compte. Même si le mot de passe est
 faible ou fuit, l'attaquant ne peut pas se connecter sans le second
 facteur.
 
-## Les 3 types de 2FA, du moins securise au plus securise
+## Les 3 types de 2FA, du moins sécurisé au plus sécurisé
 
-### 1. SMS - A EVITER
+### 1. SMS - À ÉVITER
 
-Code envoye par SMS. Vulnerable au "SIM swapping" (l'attaquant convainc
-l'operateur de transferer le numero sur sa propre carte SIM). NIST
-deconseille depuis 2017.
+Code envoyé par SMS. Vulnérable au "SIM swapping" (l'attaquant convainc
+l'opérateur de transférer le numéro sur sa propre carte SIM). NIST
+déconseille depuis 2017.
 
-### 2. TOTP (app authenticator) - TRES RECOMMANDE
+### 2. TOTP (app authenticator) - TRÈS RECOMMANDÉ
 
-Une app sur le telephone (Authy, Google Authenticator, Microsoft
-Authenticator) genere un code a 6 chiffres toutes les 30 secondes,
-calcule localement avec une cle partagee a l'inscription. Pas de
-reseau requis, pas de SIM swapping.
+Une app sur le téléphone (Authy, Google Authenticator, Microsoft
+Authenticator) génère un code à 6 chiffres toutes les 30 secondes,
+calculé localement avec une clé partagée à l'inscription. Pas de
+réseau requis, pas de SIM swapping.
 
-### 3. FIDO2 / Passkey - IDEAL
+### 3. FIDO2 / Passkey - IDÉAL
 
-Cle physique (YubiKey) ou cle embarquee (Windows Hello, Touch ID,
-Android). Impossible a hameconner : la cle ne fonctionne que sur le
+Clé physique (YubiKey) ou clé embarquée (Windows Hello, Touch ID,
+Android). Impossible à hameçonner : la clé ne fonctionne que sur le
 vrai site, jamais sur un site de phishing.
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Le catalogue complet inclut :
+Cette démo Open Core couvre les bases. Le catalogue complet inclut :
 
-- Deploiement de TOTP en equipe (par groupe AD)
-- Politique de cles FIDO2 (achat, distribution, recuperation)
-- Gestion des cas de perte de telephone
-- WebAuthn (passkeys synchronisees Apple/Google/Microsoft)
+- Déploiement de TOTP en équipe (par groupe AD)
+- Politique de clés FIDO2 (achat, distribution, récupération)
+- Gestion des cas de perte de téléphone
+- WebAuthn (passkeys synchronisées Apple/Google/Microsoft)
 - Step-up authentication pour les actions sensibles
-- Quiz/scenarios specifiques par metier
+- Quiz/scénarios spécifiques par métier
 
-Souscrivez a l'offre Cloud Humanix Academie pour le catalogue complet
+Souscrivez à l'offre Cloud Humanix Académie pour le catalogue complet
 (27 saisons, 159 modules).
