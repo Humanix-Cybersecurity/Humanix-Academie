@@ -86,25 +86,53 @@ jobs:
       # Pas de `npm ci` : `npm audit` travaille sur package-lock.json.
       # On évite d'installer 600+ paquets pour une vérification de lockfile.
       - name: Audit HIGH/CRITICAL (production uniquement)
+        id: audit
         # Passe par le script et non `npm audit` directement : il applique les
         # acceptations DATEES de .trivyignore.yaml, source unique partagee
         # avec Trivy. Une acceptation perimee fait echouer meme si l'avis a
         # disparu -- elle ne peut donc pas dormir.
-        run: node scripts/audit-npm.mjs --omit-dev
+        #
+        # Le code de sortie du script est transmis aux rappels (une etape ne
+        # voit pas le code d'une autre), puis rendu tel quel : l'etape echoue
+        # toujours quand le script echoue. 1 = avis non accepte ou acceptation
+        # perimee ; 2 = AUDIT NON FAIT, npm n'a pas rendu de rapport.
+        run: |
+          code=0
+          node scripts/audit-npm.mjs --omit-dev || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
 
-      - name: Rapport détaillé si échec
-        if: failure()
+      # Deux rappels, pour qu'un run rouge dise vrai sur sa cause. Il n'y en
+      # avait qu'un, qui annonçait une CVE pour n'importe quel échec du job, y
+      # compris un audit qui n'avait pas eu lieu.
+      - name: Rapport détaillé si un avis reste à traiter
+        if: failure() && steps.audit.outputs.code == '1'
         run: |
           {
-            echo "## npm audit — vulnérabilités à traiter"
+            echo "## npm audit — avis ou acceptation à traiter"
             echo ""
-            echo "Une CVE HIGH/CRITICAL touche une dépendance de production."
+            echo "Un avis HIGH/CRITICAL sans acceptation touche une dépendance de"
+            echo "production, ou une acceptation de risque est périmée : le journal"
+            echo "de l'étape d'audit dit lequel."
             echo ""
             echo '```'
             npm audit --omit=dev --audit-level=high 2>&1 | head -100 || true
             echo '```'
             echo ""
             echo "Piste : \`npm audit fix\`, ou bump ciblé si le correctif casse l'API."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Signaler un audit qui n'a pas eu lieu
+        if: failure() && steps.audit.outputs.code != '1'
+        run: |
+          {
+            echo "## npm audit — AUDIT NON FAIT"
+            echo ""
+            echo "npm n'a pas rendu de rapport, ou une étape a échoué avant l'audit."
+            echo "Ce run ne dit rien des dépendances, ni en bien ni en mal."
+            echo ""
+            echo "Lire le journal de l'étape en échec (registre npm injoignable,"
+            echo "verrou absent), puis relancer le workflow."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
