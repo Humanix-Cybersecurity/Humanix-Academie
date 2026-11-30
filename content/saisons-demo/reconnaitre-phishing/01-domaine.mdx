@@ -1,59 +1,59 @@
 ---
-title: "Verifier le domaine"
+title: "Vérifier le domaine"
 durationMinutes: 5
 persona: "tous"
-objective: "Apprendre a identifier un domaine d'expediteur frauduleux"
+objective: "Apprendre à identifier un domaine d'expéditeur frauduleux"
 xpReward: 40
 scenario: |
-  Un email arrive dans la boite pro. Expediteur affiche :
+  Un email arrive dans la boîte pro. Expéditeur affiché :
   "Microsoft Office 365 <security@m1crosoft-support.com>".
   Le sujet : "Votre compte sera suspendu dans 24 h - cliquez ici."
   Que faut-il faire ?
 choices:
   - id: "a"
-    label: "Cliquer pour eviter la suspension - le delai est court"
+    label: "Cliquer pour éviter la suspension - le délai est court"
     outcome: "bad"
-    feedback: "Piege. L'urgence est le levier numero 1 du phishing. Toujours prendre 30 secondes pour verifier avant d'agir."
+    feedback: "Piège. L'urgence est le levier numéro 1 du phishing. Toujours prendre 30 secondes pour vérifier avant d'agir."
     points: -15
   - id: "b"
-    label: "Verifier l'orthographe du domaine (m1crosoft avec un 1 au lieu de l'i) puis signaler en interne"
+    label: "Vérifier l'orthographe du domaine (m1crosoft avec un 1 au lieu de l'i) puis signaler en interne"
     outcome: "good"
-    feedback: "Bingo. m1crosoft-support.com n'appartient pas a Microsoft. C'est un homoglyphe typique du phishing."
+    feedback: "Bingo. m1crosoft-support.com n'appartient pas à Microsoft. C'est un homoglyphe typique du phishing."
     points: 20
   - id: "c"
-    label: "Repondre a l'email en demandant confirmation"
+    label: "Répondre à l'email en demandant confirmation"
     outcome: "bad"
-    feedback: "Mauvaise idee. Repondre confirme l'attaquant que l'adresse est active. Et il peut envoyer un nouveau piege en reponse."
+    feedback: "Mauvaise idée. Répondre confirme l'attaquant que l'adresse est active. Et il peut envoyer un nouveau piège en réponse."
     points: -5
 quizCorrectAnswer: "b"
 takeaway: |
-  Avant tout clic : 1) verifier l'orthographe du domaine 2) verifier le
+  Avant tout clic : 1) vérifier l'orthographe du domaine 2) vérifier le
   ton (urgence, peur) 3) en cas de doute, contacter par un canal alternatif.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
-  Le nom affiche d'un expediteur ne prouve rien : il se choisit librement. **Seul le domaine
-  compte**, et il faut le lire caractere par caractere.
+  Le nom affiché d'un expéditeur ne prouve rien : il se choisit librement. **Seul le domaine
+  compte**, et il faut le lire caractère par caractère.
 
   **Les substitutions classiques :**
 
-  - `microsoft.com` devient `m1crosoft.com` (un « 1 » a la place du « i ») ;
+  - `microsoft.com` devient `m1crosoft.com` (un « 1 » à la place du « i ») ;
   - `paypal.com` devient `paypa1.com` ;
   - `google.com` devient `gooogle.com`.
 
-  A la lecture rapide, aucune ne saute aux yeux. C'est tout l'interet.
+  À la lecture rapide, aucune ne saute aux yeux. C'est tout l'intérêt.
 
-  **Ou regarder :** la partie juste avant le premier `/` d'un lien, et ce qui suit le `@` d'une
-  adresse. Tout le reste -- sous-domaines, chemin, texte affiche -- est choisi par l'expediteur et
+  **Où regarder :** la partie juste avant le premier `/` d'un lien, et ce qui suit le `@` d'une
+  adresse. Tout le reste -- sous-domaines, chemin, texte affiché -- est choisi par l'expéditeur et
   ne prouve rien. `microsoft.com.securite-login.xyz` est un site `securite-login.xyz`.
 
-  **Le reflexe qui remplace l'expertise :** ne pas suivre le lien. Ouvrir le site par ses propres
-  moyens -- favori, adresse tapee a la main, application. Si le message etait vrai, l'information
+  **Le réflexe qui remplace l'expertise :** ne pas suivre le lien. Ouvrir le site par ses propres
+  moyens -- favori, adresse tapée à la main, application. Si le message était vrai, l'information
   s'y trouvera aussi.
 quiz:
-  - question: "Ou se trouve l'information qui compte dans un lien ?"
+  - question: "Où se trouve l'information qui compte dans un lien ?"
     choices:
       - id: "a"
-        label: "Dans le texte affiche du lien"
+        label: "Dans le texte affiché du lien"
         correct: false
       - id: "b"
         label: "Dans le domaine, juste avant le premier /"
@@ -61,7 +61,7 @@ quiz:
       - id: "c"
         label: "Dans le cadenas du navigateur"
         correct: false
-    explanation: "Le texte affiche est libre, et le cadenas atteste seulement du chiffrement -- un site frauduleux en a un aussi."
+    explanation: "Le texte affiché est libre, et le cadenas atteste seulement du chiffrement -- un site frauduleux en a un aussi."
   - question: "`microsoft.com.securite-login.xyz` : quel est le vrai site ?"
     choices:
       - id: "a"
@@ -71,26 +71,26 @@ quiz:
         label: "securite-login.xyz"
         correct: true
       - id: "c"
-        label: "Impossible a savoir"
+        label: "Impossible à savoir"
         correct: false
-    explanation: "Le domaine se lit de droite a gauche : c'est ce qui precede immediatement l'extension qui compte. Tout ce qui est avant n'est qu'un sous-domaine choisi librement."
-  - question: "Quel reflexe remplace l'expertise technique ?"
+    explanation: "Le domaine se lit de droite à gauche : c'est ce qui précède immédiatement l'extension qui compte. Tout ce qui est avant n'est qu'un sous-domaine choisi librement."
+  - question: "Quel réflexe remplace l'expertise technique ?"
     choices:
       - id: "a"
-        label: "Passer la souris sur le lien pour verifier"
+        label: "Passer la souris sur le lien pour vérifier"
         correct: false
       - id: "b"
         label: "Ne pas suivre le lien et ouvrir le site par ses propres moyens"
         correct: true
       - id: "c"
-        label: "Verifier la presence du cadenas"
+        label: "Vérifier la présence du cadenas"
         correct: false
-    explanation: "Survoler aide, mais suppose de savoir lire un domaine. Ouvrir le site soi-meme ne demande aucune competence et fonctionne a tous les coups."
+    explanation: "Survoler aide, mais suppose de savoir lire un domaine. Ouvrir le site soi-même ne demande aucune compétence et fonctionne à tous les coups."
 ---
 
-# Verifier le domaine
+# Vérifier le domaine
 
-Le **phishing** (hameconnage) est la porte d'entree de plus de 80 % des
+Le **phishing** (hameçonnage) est la porte d'entrée de plus de 80 % des
 cyberattaques en entreprise (source : Verizon DBIR 2024). L'attaquant
 imite une marque de confiance pour soutirer un mot de passe ou de
 l'argent.
@@ -99,7 +99,7 @@ l'argent.
 
 ### 1. Homoglyphes
 
-Remplacer une lettre par un caractere similaire :
+Remplacer une lettre par un caractère similaire :
 
 - `microsoft.com` → `m1crosoft.com` (1 au lieu de i)
 - `paypal.com` → `paypa1.com`
@@ -108,37 +108,37 @@ Remplacer une lettre par un caractere similaire :
 
 ### 2. Sous-domaine trompeur
 
-Le vrai domaine est a droite. Exemple :
+Le vrai domaine est à droite. Exemple :
 
 - **microsoft.support-securite.com** : le vrai domaine est
   `support-securite.com`, PAS `microsoft.com`. C'est juste un sous-domaine
-  nomme `microsoft`.
-- Regle : lire de droite a gauche, le domaine est ce qui precede
-  immediatement `.com` / `.fr` / `.org` etc.
+  nommé `microsoft`.
+- Règle : lire de droite à gauche, le domaine est ce qui précède
+  immédiatement `.com` / `.fr` / `.org` etc.
 
-### 3. TLD different
+### 3. TLD différent
 
 - `microsoft.com` (officiel) vs `microsoft.co` (suspect) vs `microsoft.support` (suspect)
 - Si vous connaissez le domaine officiel (`.com`, `.fr`...), tout autre TLD est suspect.
 
-### 4. Caracteres Unicode (IDN)
+### 4. Caractères Unicode (IDN)
 
 Domaines comme `аррlе.com` qui utilisent des lettres cyrilliques (а р р) visuellement
 identiques aux latines (a p p). Les navigateurs modernes affichent un
 warning, mais pas tous.
 
-## Verifier en 10 secondes
+## Vérifier en 10 secondes
 
-1. **Survoler le lien** (sans cliquer) → l'URL reelle s'affiche en bas
-2. **Lire l'URL de droite a gauche** pour identifier le vrai domaine
+1. **Survoler le lien** (sans cliquer) → l'URL réelle s'affiche en bas
+2. **Lire l'URL de droite à gauche** pour identifier le vrai domaine
 3. **Chercher les fautes** d'orthographe dans le domaine
 4. **En cas de doute** : ne pas cliquer, ouvrir un nouvel onglet et taper
    l'URL officielle manuellement
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Le catalogue complet inclut :
-spear phishing par persona metier, fraude au president, deepfakes audio,
-simulation de campagne phishing personnalisee par metier, vishing
-(phishing telephonique), smishing (SMS), quishing (QR code), reponse a
-incident apres clic... Souscrivez a l'offre Cloud Humanix Academie.
+Cette démo Open Core couvre les bases. Le catalogue complet inclut :
+spear phishing par persona métier, fraude au président, deepfakes audio,
+simulation de campagne phishing personnalisée par métier, vishing
+(phishing téléphonique), smishing (SMS), quishing (QR code), réponse à
+incident après clic... Souscrivez à l'offre Cloud Humanix Académie.

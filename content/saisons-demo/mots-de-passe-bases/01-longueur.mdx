@@ -5,19 +5,19 @@ persona: "tous"
 objective: "Comprendre pourquoi un mot de passe long est plus solide qu'un mot de passe complexe"
 xpReward: 40
 scenario: |
-  Un collaborateur doit creer un mot de passe pour acceder a un outil interne.
-  L'interface propose 3 options de complexite. Laquelle est la plus solide
-  face a une attaque par force brute moderne ?
+  Un collaborateur doit créer un mot de passe pour accéder à un outil interne.
+  L'interface propose 3 options de complexité. Laquelle est la plus solide
+  face à une attaque par force brute moderne ?
 choices:
   - id: "a"
-    label: "P@ssw0rd!  (8 caracteres avec symboles)"
+    label: "P@ssw0rd!  (8 caractères avec symboles)"
     outcome: "bad"
-    feedback: "8 caracteres, meme avec symboles, se casse en quelques heures avec un GPU moderne. La complexite seule ne suffit pas."
+    feedback: "8 caractères, même avec symboles, se casse en quelques heures avec un GPU moderne. La complexité seule ne suffit pas."
     points: -5
   - id: "b"
-    label: "correct horse battery staple  (28 caracteres, mots simples)"
+    label: "correct horse battery staple  (28 caractères, mots simples)"
     outcome: "good"
-    feedback: "28 caracteres meme avec des mots du dictionnaire = des siecles a casser. La longueur prime sur la complexite."
+    feedback: "28 caractères même avec des mots du dictionnaire = des siècles à casser. La longueur prime sur la complexité."
     points: 15
   - id: "c"
     label: "Jean-Dupont1985  (date de naissance + nom)"
@@ -26,21 +26,21 @@ choices:
     points: -10
 quizCorrectAnswer: "b"
 takeaway: |
-  Privilegier la longueur (16+ caracteres) sur la complexite. Une phrase de
-  passe simple a memoriser est plus solide qu'un mot de passe complexe court.
-licence: "CC BY-SA 4.0 - Humanix Academie Community Edition"
+  Privilégier la longueur (16+ caractères) sur la complexité. Une phrase de
+  passe simple à mémoriser est plus solide qu'un mot de passe complexe court.
+licence: "CC BY-SA 4.0 - Humanix Académie Community Edition"
 debrief: |
-  La force d'un mot de passe tient d'abord a sa **longueur**, pas a sa complexite.
+  La force d'un mot de passe tient d'abord à sa **longueur**, pas à sa complexité.
 
-  Une attaque par force brute progresse par essais : chaque caractere ajoute multiplie le nombre de
+  Une attaque par force brute progresse par essais : chaque caractère ajouté multiplie le nombre de
   combinaisons. Chaque substitution exotique, elle, ne fait que doubler ou tripler -- et elle rend le
-  mot de passe impossible a retenir, donc note quelque part.
+  mot de passe impossible à retenir, donc noté quelque part.
 
-  | Mot de passe | Resistance approximative |
+  | Mot de passe | Résistance approximative |
   | --- | --- |
-  | 8 caracteres complexes | quelques heures |
-  | 12 caracteres complexes | quelques mois |
-  | 16 caracteres, meme simples | des annees |
+  | 8 caractères complexes | quelques heures |
+  | 12 caractères complexes | quelques mois |
+  | 16 caractères, même simples | des années |
 
   **La phrase de passe est le meilleur compromis** : quatre mots sans rapport donnent une longueur
   confortable, se retiennent sans effort, et se tapent vite.
@@ -48,10 +48,10 @@ debrief: |
   **Ce qui ne marche pas :** remplacer les `a` par des `@` et les `e` par des `3`. Les outils
   d'attaque connaissent ces substitutions depuis vingt ans -- elles sont dans leurs dictionnaires.
 quiz:
-  - question: "Qu'est-ce qui protege le plus un mot de passe ?"
+  - question: "Qu'est-ce qui protège le plus un mot de passe ?"
     choices:
       - id: "a"
-        label: "Les caracteres speciaux et les chiffres"
+        label: "Les caractères spéciaux et les chiffres"
         correct: false
       - id: "b"
         label: "Sa longueur"
@@ -59,23 +59,23 @@ quiz:
       - id: "c"
         label: "Le fait de le changer tous les mois"
         correct: false
-    explanation: "Chaque caractere ajoute multiplie le nombre de combinaisons. Une substitution exotique ne fait que doubler -- et rend le mot de passe impossible a retenir."
+    explanation: "Chaque caractère ajouté multiplie le nombre de combinaisons. Une substitution exotique ne fait que doubler -- et rend le mot de passe impossible à retenir."
   - question: "« Correct horse battery staple » : bon ou mauvais mot de passe ?"
     choices:
       - id: "a"
         label: "Mauvais : que des mots du dictionnaire"
         correct: false
       - id: "b"
-        label: "Bon : 28 caracteres, et facile a retenir"
+        label: "Bon : 28 caractères, et facile à retenir"
         correct: true
       - id: "c"
         label: "Mauvais : pas de majuscule ni de chiffre"
         correct: false
-    explanation: "Vingt-huit caracteres resistent des annees, meme composes de mots simples. Et un mot de passe qu'on retient est un mot de passe qu'on n'ecrit pas sur un post-it."
+    explanation: "Vingt-huit caractères résistent des années, même composés de mots simples. Et un mot de passe qu'on retient est un mot de passe qu'on n'écrit pas sur un post-it."
   - question: "Remplacer les « a » par des « @ » renforce-t-il un mot de passe ?"
     choices:
       - id: "a"
-        label: "Oui, ca ajoute des caracteres speciaux"
+        label: "Oui, ça ajoute des caractères spéciaux"
         correct: false
       - id: "b"
         label: "Non : ces substitutions sont dans les dictionnaires d'attaque"
@@ -83,39 +83,39 @@ quiz:
       - id: "c"
         label: "Oui, mais seulement si on en met plusieurs"
         correct: false
-    explanation: "Les outils testent ces substitutions en priorite. Elles n'ajoutent presque rien a la resistance et beaucoup a la difficulte de memorisation."
+    explanation: "Les outils testent ces substitutions en priorité. Elles n'ajoutent presque rien à la résistance et beaucoup à la difficulté de mémorisation."
 ---
 
 # La longueur compte
 
-Avant les annees 2010, les attaques par force brute prenaient des semaines
-pour casser un mot de passe de 8 caracteres complexes. Aujourd'hui, avec
+Avant les années 2010, les attaques par force brute prenaient des semaines
+pour casser un mot de passe de 8 caractères complexes. Aujourd'hui, avec
 les GPUs grand public, c'est l'affaire de **quelques heures**.
 
 Source publique : recommandations ANSSI 2021 sur les mots de passe.
 
 ## Pourquoi la longueur prime
 
-Chaque caractere supplementaire multiplie le nombre de combinaisons par
-~80 (alphabet + chiffres + symboles courants). Passer de 8 a 12 caracteres
+Chaque caractère supplémentaire multiplie le nombre de combinaisons par
+~80 (alphabet + chiffres + symboles courants). Passer de 8 à 12 caractères
 multiplie le temps de craquage par 40 millions.
 
 En pratique :
 
-- 8 caracteres complexes : quelques heures
-- 12 caracteres complexes : quelques mois
-- 16 caracteres meme simples : des annees
-- 20+ caracteres : siecles
+- 8 caractères complexes : quelques heures
+- 12 caractères complexes : quelques mois
+- 16 caractères même simples : des années
+- 20+ caractères : siècles
 
 ## Phrase de passe
 
-Une phrase de passe (passphrase) combine longueur ET memorisation. Exemple :
+Une phrase de passe (passphrase) combine longueur ET mémorisation. Exemple :
 "chien-rouge-table-2025" est plus long qu'un "P@ssw0rd!" et infiniment plus
-facile a retenir.
+facile à retenir.
 
 ## Pour aller plus loin
 
-Cette demo Open Core couvre les bases. Pour le catalogue complet
+Cette démo Open Core couvre les bases. Pour le catalogue complet
 (gestionnaire de mots de passe, fuites de credentials, passkeys, double
-authentification, 2FA TOTP, WebAuthn...), souscrivez a l'offre Cloud
-Humanix Academie.
+authentification, 2FA TOTP, WebAuthn...), souscrivez à l'offre Cloud
+Humanix Académie.
