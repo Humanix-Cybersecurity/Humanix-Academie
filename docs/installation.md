@@ -158,11 +158,15 @@ Pour la liste complète des variables, voir [configuration.md](./configuration.m
 docker compose up -d
 ```
 
-Cela lance trois services :
+Cela lance quatre services :
 
+- `haproxy` - reverse proxy : TLS, redirection vers HTTPS, en-têtes de sécurité
+  (ports 80 et 443). Il attend ton certificat dans
+  `infra/haproxy/certs/wildcard.pem` (cf.
+  [infra/haproxy/certs/README.md](../infra/haproxy/certs/README.md))
 - `postgres` - base de données
-- `app` - application Next.js (port 3000)
-- `caddy` - reverse proxy avec TLS auto Let's Encrypt (ports 80 et 443)
+- `tts` - synthèse vocale
+- `app` - application Next.js (port 3000, joignable par le proxy seulement)
 
 ### Étape 4 - Initialise la base de données
 
@@ -190,7 +194,9 @@ docker compose exec postgres psql -U humanix -d humanix \
 
 ### Étape 5 - Premier accès
 
-Ouvre `https://academie.tonentreprise.fr` (ou `http://localhost:3000` en local).
+Ouvre `https://academie.tonentreprise.fr`. Le port 3000 de l'application n'est
+pas publié sur l'hôte : tout passe par HAProxy. Pour un essai sur ton poste,
+prends plutôt le Mode 0, qui génère un certificat local.
 
 Le premier compte d'administration est celui de `BOOTSTRAP_ADMIN_EMAIL`
 (étape 2). Il n'y a pas d'identifiants par défaut : sur la page `/connexion`,
@@ -323,6 +329,12 @@ server {
 }
 ```
 
+> **Tiens ton reverse proxy à jour** : c'est le seul composant exposé à
+> Internet. Exemple récent : la série « nginx2root » de novembre 2026. Sa
+> faille principale, CVE-2026-123007, touche tout nginx qui sert en HTTP/2,
+> comme la configuration ci-dessus. Elle est corrigée dans nginx 1.30.7 et
+> 1.31.9 ; Ubuntu a publié ses paquets corrigés le 2026-11-19.
+
 ---
 
 ## Mode 3 - Kubernetes (production multi-nœuds)
@@ -378,12 +390,13 @@ Couvre :
 - TLS 1.2 minimum (1.3 recommandé)
 - HSTS activé avec `max-age=31536000`
 - CSP strict : `frame-ancestors 'none'`, `default-src 'self'`
-- Configuration de référence dans `infra/caddy/Caddyfile.production`
+- Configuration de référence dans `infra/haproxy/haproxy.cfg`
 
 ### 3. Réseau
 
 - PostgreSQL **JAMAIS** exposé sur Internet (port 5432 fermé au public)
-- Réseau Docker segmenté : `frontend` (web + caddy) et `backend` (web + db)
+- Réseau Docker segmenté : `humanix_frontend` (haproxy + app) et
+  `humanix_backend` (app + postgres + tts)
 - Firewall hôte (ufw, firewalld) qui ne laisse passer que 80, 443, 22
 
 ### 4. Sauvegardes

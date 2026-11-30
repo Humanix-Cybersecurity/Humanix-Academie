@@ -36,7 +36,15 @@ services:
   # HAPROXY - frontend public, sécurité L4/L7
   # =====================================================================
   haproxy:
-    image: haproxy:2.9-alpine
+    # Branche 3.2 : LTS, maintenue jusqu'au deuxième trimestre 2030, et c'est
+    # aussi celle du paquet d'Ubuntu 26.04. Le tag de branche est voulu, sans
+    # digest : chaque `docker compose pull` ramène les correctifs de la branche.
+    #
+    # Cette ligne disait `haproxy:2.9-alpine` jusqu'au 2026-11-19. La 2.9
+    # n'était plus maintenue depuis le premier trimestre 2025 (dernière image :
+    # 2.9.15, du 2025-03-21) et rien ne le signalait. À chaque release,
+    # relire le tableau des branches sur https://www.haproxy.org/.
+    image: haproxy:3.2-alpine
     container_name: humanix-haproxy
     restart: unless-stopped
     environment:
