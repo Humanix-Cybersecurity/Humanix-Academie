@@ -293,6 +293,24 @@ updates:
           - "patch"
     ignore:
       # Bloquer les MAJORS sur les actions (souvent breaking côté inputs)
+      #
+      # CE BLOC NE PROPOSE DONC RIEN, ET C'EST À SAVOIR (30 novembre 2026)
+      #
+      # Les workflows désignent leurs actions par étiquette majeure
+      # (`actions/checkout@v6`). Dependabot garde la précision de la
+      # référence : sur une étiquette majeure, la seule montée possible est
+      # une MAJOR, justement bloquée ici. Aucune PR n'est jamais sortie de ce
+      # bloc.
+      #
+      # Conséquence : une action dépréciée par version majeure n'est signalée
+      # par personne. `github/codeql-action` v3 annonçait sa fin dans les
+      # journaux des publications et de la veille planifiée, depuis
+      # septembre 2026 au moins, et il a fallu lire un journal pour une
+      # autre raison pour le voir.
+      #
+      # Les MAJORS des actions se montent à la main : relire de temps en temps
+      # les avertissements des journaux (« deprecated », « forced to run on
+      # Node.js ») et comparer les `uses:` aux dernières versions amont.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
