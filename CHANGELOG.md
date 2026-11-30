@@ -6,6 +6,153 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.18.0] - 2026-11-30 🔎 Ce que le produit affirme a été vérifié sur sources, et la veille de sécurité ne dit plus vert sans avoir regardé
+
+Trente et un commits depuis la 1.17.0. Le premier motif de cette version est
+la justesse de ce que le produit écrit. NIS2 n'est pas transposée en France
+et le site disait le contraire ; des contacts d'urgence étaient faux ou
+morts ; la saison sur l'IA citait des études introuvables ; une partie de
+l'interface s'affichait sans accents. Tout a été relu sur les sources, texte
+par texte. Avec cela : le compose d'auto-hébergement passe à HAProxy 3.2,
+comme la 1.17.0 l'annonçait, les saisons de démonstration sont servies
+rédigées partout, et trois contrôles de sécurité du dépôt, qui pouvaient
+finir verts sans avoir rien analysé, échouent désormais franchement.
+
+### Security
+
+- **HAProxy 3.2 pour l'auto-hébergement.** Le `docker-compose.yml` du dépôt
+  livrait `haproxy:2.9-alpine`, une branche que son éditeur ne maintient plus
+  depuis le premier trimestre 2025 : sa dernière version date du
+  21 mars 2025. Il passe à la branche 3.2, maintenue jusqu'au deuxième
+  trimestre 2030, par un tag de branche que chaque `docker compose pull` met
+  à jour. La configuration ne change pas. La FAQ et le guide d'installation
+  décrivaient un proxy Caddy que ce compose ne contient pas : ils disent
+  maintenant ce qui s'y trouve, et que le certificat est à fournir. Le
+  service hébergé n'est pas concerné, il passe par le HAProxy de son hôte.
+  (#1065)
+- **nodemailer 10.6.1.** La 10.4.1 corrige deux avis de gravité moyenne sur
+  l'analyse des adresses de destinataires (GHSA-2g53-87p2-4qq8,
+  GHSA-3q53-mvfw-q9v8). Ici nodemailer n'envoie que par le SMTP d'un client,
+  vers les adresses que son administration a saisies, sans liste de domaines
+  autorisés à contourner. (#1057)
+- **DOMPurify 3.5.0**, par `isomorphic-dompurify` 4.8.0 : deux avis, de
+  gravité moyenne et basse, sur l'option `SAFE_FOR_TEMPLATES`
+  (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j), que le produit n'active pas.
+  (#1057)
+- **vite 8.3.8, à la racine et dans le connecteur MCP** : plus aucune version
+  dans la plage de l'avis GHSA-p4f5-76q4-ffq7, que la 1.17.0 rangeait dans
+  « Connu ». vite ne sert ici qu'aux tests. (#1056, #1067)
+- **typescript-eslint 8.73.0**, dont l'analyseur accepte enfin minimatch 11 :
+  l'avis GHSA-g3hv-75wg-m249, de gravité moyenne et limité à l'outillage de
+  développement, est fermé. (#1061)
+
+### Added
+
+- **Les neuf modules manquants de la saison « Maîtrise de l'IA » sont
+  écrits.** Neuf des douze modules de cette saison de démonstration
+  s'affichaient en contenu générique. Chacun a maintenant son scénario, ses
+  quatre choix commentés, son débrief et son quiz, avec des sources réelles.
+  (#1042)
+
+### Changed
+
+- **Les saisons de démonstration sont servies rédigées hors mode démo.** Le
+  service hébergé propose aussi les cinq saisons de démonstration, et le
+  produit y renvoie de lui-même après une simulation de phishing ou une
+  exposition détectée. Leurs 28 modules sortaient pourtant en contenu
+  générique dès que le catalogue commercial était présent. Le chargeur
+  cherche maintenant chaque module dans le catalogue commercial, puis dans
+  les saisons de démonstration, et une reprise n'est proposée que si le
+  contenu servi permet de la reprendre. (#1040)
+- **Le lecteur rend une puce repliée comme une puce, et une citation comme un
+  bloc.** Les contenus sont écrits avec des lignes repliées : une puce sur
+  deux lignes était coupée, une liste numérotée repartait de 1, et chaque
+  ligne d'une citation donnait son propre encadré. Sur les 476 débriefs du
+  catalogue, 3 288 suites de puce sortaient en paragraphe : plus aucune.
+  (#1036, #1037)
+- **Les textes du produit sont accentués.** Modèles RGPD, questionnaire
+  d'éligibilité NIS2, attestation d'exercice de crise, pages publiques,
+  écrans d'administration, fiches d'urgence, catalogue et modules de
+  démonstration : une partie de l'interface s'affichait sans accents. Les
+  libellés des référentiels envoyés à CISO Assistant le sont aussi, sans
+  créer de doublons chez les clients déjà synchronisés. (#1046, #1047,
+  #1048, #1049, #1058)
+
+### Fixed
+
+- **NIS2 n'est pas transposée en France, et le site disait le contraire.**
+  Des pages publiques, le README, le Pack NIS2 et des PDF que des clients
+  signent affirmaient que la directive s'applique en France « depuis octobre
+  2024 », ou citaient une loi de transposition qui n'existe pas. Le 17
+  octobre 2024 était l'échéance donnée aux États ; au 30 novembre 2026, le
+  projet de loi attend encore sa commission mixte paritaire. Chaque passage
+  dit maintenant ce que la directive prévoit, et que ces obligations ne
+  s'appliqueront en France qu'une fois la loi en vigueur. Le contenu des
+  saisons est corrigé de la même façon, occurrence par occurrence, contre le
+  texte de la directive. (#1034, #1035, #1039, #1050)
+- **Des contacts et des liens d'urgence étaient faux ou morts.** Le Pack NIS2
+  et les pages d'urgence donnaient pour le CERT-FR une adresse sans entrée
+  DNS, pour Cybermalveillance.gouv.fr le numéro d'Info Escroqueries, et
+  trois liens vers des pages d'erreur. Le bouton « Appeler maintenant » de
+  `/urgence-cyber` composait un numéro factice, sous une note interne
+  affichée en production. Chaque coordonnée a été relue sur la page de
+  l'organisme : le CERT-FR au 3218 ou au 09 70 83 32 18, l'assistance de
+  Cybermalveillance sur 17cyber.gouv.fr, le 3018 de 9 h à 23 h. (#1045,
+  #1051)
+- **La saison « Maîtrise de l'IA » citait des études introuvables.** Ses
+  trois modules d'origine et la page `/maitrise-ia` prêtaient des chiffres à
+  des études que rien ne retrouve. Ils sont retirés, ou remplacés par des
+  sources vérifiées. L'outil Maturité IA de la console se comparait à une
+  « médiane des PME » écrite en dur dans le code : la comparaison disparaît.
+  (#1043, #1044)
+- **Le contenu sur le règlement européen sur l'IA suit son calendrier réel**,
+  celui du règlement (UE) 2026/1744 de juillet 2026, et le marquage CE n'y
+  est plus demandé au déployeur. Trois bonnes réponses de quiz étaient
+  fausses ou sans source : elles sont corrigées. (#1050, #1051)
+- **`/comparatif` annonçait 503 épisodes rédigés pour 476 modules** : le
+  compteur prenait les enquêtes pour des modules. (#1041)
+- **Trois contrôles de sécurité du dépôt pouvaient finir verts sans avoir
+  rien analysé.** La veille planifiée prenait tout échec du tirage de l'image
+  pour un tag absent, et sautait l'analyse. La garde d'audit npm lisait le
+  message d'erreur de npm comme un rapport vide : c'est arrivé une fois, le 4
+  septembre. Et le résumé d'un échec annonçait une faille même quand l'audit
+  n'avait pas eu lieu. Les trois échouent désormais franchement, en disant
+  pourquoi. (#1060, #1063, #1064)
+
+### Exploitation
+
+Aucun changement de schéma.
+
+**Instances auto-hébergées** : `docker compose pull` puis
+`docker compose up -d` suffisent pour passer à HAProxy 3.2. La configuration
+et l'emplacement du certificat ne changent pas.
+
+Côté service hébergé : en production, le semis ne réécrit pas les titres et
+descriptions des cinq saisons de démonstration. Ils sont alignés par une mise
+à jour ciblée, après la livraison.
+
+### Dépendances
+
+- next et `eslint-config-next` 16.4.6 : les réponses des routes d'API sont
+  désormais compressées. (#1052)
+- `isomorphic-dompurify` 4.8.0, qui amène jsdom 31.0.1, `papaparse` 5.7.1,
+  `recharts` 3.11.0 et `undici` 8.13.1. (#1057)
+- Outils de développement : vitest 5.1.1, prettier 3.10.1, postcss 8.5.33.
+  (#1053, #1056)
+- Intégration continue : `codeql-action` v4, la v3 n'étant plus mise à jour à
+  partir de décembre, puis `actions/checkout` et `actions/setup-node` v7.
+  (#1059, #1066)
+
+### Connu
+
+- **L'avis picomatch de la 1.17.0 n'en était pas un** : GitHub l'a retiré le
+  18 novembre, et l'acceptation datée qui le couvrait est supprimée. (#1062)
+- **zlib dans l'image** : CVE-2026-4738, de gravité moyenne, corrigée par
+  Alpine mais pas encore dans l'image de base `node:24-alpine`. Elle partira
+  avec la prochaine image de base.
+- **Le guide d'installation** promet encore un mode Kubernetes, un tableau de
+  bord Grafana et Node 20, qui ne correspondent pas au dépôt.
+
 ## [1.17.0] - 2026-11-20 🔒 Le compose d'auto-hébergement ne porte plus de secret, et une image n'est taguée qu'après avoir démarré
 
 Seize commits depuis la 1.16.2. Le premier motif de cette version est un
