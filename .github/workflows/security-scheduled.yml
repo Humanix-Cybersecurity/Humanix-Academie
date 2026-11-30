@@ -65,10 +65,10 @@ jobs:
     if: github.repository_owner == 'Humanix-Cybersecurity'
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           # Node 24 et non 20 : la CI doit tester CE QUE LA PRODUCTION EXECUTE.
           #
@@ -152,7 +152,7 @@ jobs:
     steps:
       # Necessaire pour .trivyignore.yaml (acceptations de risque datees).
       - name: Checkout (pour .trivyignore.yaml)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: false
 

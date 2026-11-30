@@ -189,7 +189,7 @@ jobs:
         # L'image OSS doit tourner sans. Le Dockerfile gere ce cas via
         # `mkdir -p content-pro` et resolveContentRoot() bascule sur les
         # 2 saisons demo CC BY-SA.
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: false
           fetch-depth: 0 # Tags pour metadata-action
@@ -362,7 +362,7 @@ jobs:
       IMAGE: ${{ needs.preflight.outputs.ghcr_image }}@${{ needs.publish.outputs.digest }}
     steps:
       - name: Checkout (pour scripts/essai-image.sh et docker/postgres)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: false
 
@@ -431,7 +431,7 @@ jobs:
       CANDIDAT: ${{ needs.preflight.outputs.ghcr_image }}@${{ needs.publish.outputs.digest }}
     steps:
       - name: Checkout (pour scripts/publier-tags.sh)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: false
 
@@ -555,7 +555,7 @@ jobs:
     steps:
       # Necessaire pour .trivyignore.yaml (acceptations de risque datees).
       - name: Checkout (pour .trivyignore.yaml)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           submodules: false
 

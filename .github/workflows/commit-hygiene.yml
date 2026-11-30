@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # Historique complet : il faut pouvoir énumérer les commits entre la
           # base et la tête de la PR.
