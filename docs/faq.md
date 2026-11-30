@@ -156,13 +156,20 @@ Programme de divulgation responsable : [/.well-known/security.txt](https://human
 
 ### 12. Comment exposer en HTTPS sur Internet ?
 
-Le `docker-compose.yml` inclut **Caddy** comme reverse proxy avec **TLS auto
-Let's Encrypt**. Tu n'as qu'à :
+Le `docker-compose.yml` inclut **HAProxy** comme reverse proxy : il termine
+TLS, redirige le port 80 vers le 443 et pose les en-têtes de sécurité. Il
+n'obtient pas le certificat tout seul, c'est à toi de le lui fournir :
 
-1. Pointer ton DNS sur l'IP du serveur (ex: `academie.tonentreprise.fr → 1.2.3.4`)
-2. Ajuster le `Caddyfile` (pré-configuré avec un placeholder)
-3. `docker compose up -d`
-4. Caddy obtient le certificat TLS automatiquement au premier accès
+1. Pointe ton DNS sur l'IP du serveur (ex: `academie.tonentreprise.fr → 1.2.3.4`)
+2. Obtiens un certificat (Let's Encrypt avec `acme.sh` ou `certbot`, ou celui
+   de ton autorité interne)
+3. Dépose-le dans `infra/haproxy/certs/wildcard.pem`, certificat complet et
+   clé privée concaténés dans un seul fichier (cf.
+   [infra/haproxy/certs/README.md](../infra/haproxy/certs/README.md))
+4. `docker compose up -d`
+
+Le renouvellement est à ta charge : le README ci-dessus montre comment
+`acme.sh` recharge HAProxy sans coupure.
 
 ### 13. Comment intégrer notre SSO Entra/Okta/Google ?
 

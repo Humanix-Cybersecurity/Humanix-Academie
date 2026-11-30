@@ -43,7 +43,7 @@ const COMPONENTS: Component[] = [
     emoji: "🛡️",
     name: "Reverse-proxy frontal",
     role: "Terminaison TLS, rate-limit, WAF léger, redirect HTTPS",
-    tech: "HAProxy 2.9 (bare-metal)",
+    tech: "HAProxy 3.2 (bare-metal)",
     location: "Scaleway Paris 🇫🇷",
     notes:
       "Seul composant exposé Internet. TLS 1.3 only. HSTS preload. Rate-limit 600 req / 200 err / 150 conn par 10s par IP via stick-table.",
@@ -176,7 +176,7 @@ export default function ArchitecturePage() {
                            │ HTTPS (TLS 1.3, HSTS preload)
                            ▼
                 ┌──────────────────────┐
-                │  HAProxy 2.9         │  ★ seul composant exposé
+                │  HAProxy 3.2         │  ★ seul composant exposé
                 │  bare-metal frontal  │     rate-limit, WAF léger
                 │  Scaleway Paris 🇫🇷  │     stick-table 10s window
                 └──────────┬───────────┘
