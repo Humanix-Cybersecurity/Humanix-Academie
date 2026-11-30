@@ -20,7 +20,23 @@
 //   DISPARU -- il faut alors venir retirer l'entree a la main. Une
 //   acceptation oubliee devient donc bruyante, jamais silencieuse.
 //
+// CE QU'UN VERT VEUT DIRE
+//
+//   npm a rendu un RAPPORT d'audit, sur des dependances, et ce rapport ne
+//   contient aucun avis HIGH/CRITICAL non accepte. Rien d'autre ne donne
+//   le ✓.
+//
+//   `npm audit` sort en code non nul dans deux cas a ne pas confondre : il
+//   a trouve quelque chose (le rapport est sur stdout), ou il n'a PAS PU
+//   auditer -- registre injoignable, verrou absent. Dans ce second cas
+//   stdout porte un JSON d'erreur, sans `vulnerabilities`. Jusqu'au 30
+//   novembre 2026 ce JSON etait lu comme un rapport vide : le controle
+//   exige de toutes les PR finissait vert sans avoir rien audite.
+//
 // Usage : node scripts/audit-npm.mjs [--prefix <dir>] [--omit-dev]
+//
+// Codes de sortie : 0 rien a signaler ; 1 avis non accepte, ou acceptation
+// perimee ; 2 AUDIT NON FAIT (pas de rapport : ce n'est pas un resultat).
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -68,23 +84,90 @@ function lireAcceptations() {
   return acceptations.filter((a) => a.expire);
 }
 
-function auditJson() {
+/**
+ * Ce qui distingue un rapport d'audit du JSON d'erreur de npm.
+ *
+ * Releve sur npm 11 : un rapport porte `vulnerabilities` (un objet, vide
+ * quand tout va bien) et `metadata.dependencies.total` ; une erreur porte
+ * `error`, parfois `message`, et rien de cela.
+ */
+function estUnRapport(lu) {
+  return (
+    lu !== null &&
+    typeof lu === "object" &&
+    !("error" in lu) &&
+    lu.vulnerabilities !== null &&
+    typeof lu.vulnerabilities === "object" &&
+    !Array.isArray(lu.vulnerabilities) &&
+    typeof lu.metadata?.dependencies?.total === "number"
+  );
+}
+
+/** Ce que npm dit de son echec, quand il en dit quelque chose. */
+function raisonDeNpm(lu) {
+  const erreur = lu?.error;
+  const morceaux = [erreur?.code, erreur?.summary, lu?.message, erreur?.detail]
+    .filter((m) => typeof m === "string" && m.trim() !== "")
+    .map((m) => m.trim().replace(/\s*\n\s*/g, " "));
+  return morceaux.length > 0
+    ? morceaux.join(" -- ")
+    : "npm n'a rendu ni rapport ni message d'erreur";
+}
+
+/** Lance `npm audit` : rend son rapport, ou la raison de son absence. */
+function tenterAudit() {
   const argv = ["audit", "--json", "--audit-level=high"];
   if (omitDev) argv.push("--omit=dev");
   if (prefix) argv.push("--prefix", prefix);
+  let sortie;
   try {
-    return JSON.parse(
-      execFileSync("npm", argv, {
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-      }),
-    );
+    sortie = execFileSync("npm", argv, {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
   } catch (e) {
     // `npm audit` sort en code non nul DES QU'il trouve quelque chose : ce
-    // n'est pas une erreur, c'est son resultat. Le JSON est sur stdout.
-    if (e.stdout) return JSON.parse(e.stdout);
-    throw e;
+    // n'est pas une erreur, c'est son resultat, et le rapport est sur
+    // stdout. Il sort AUSSI en code non nul quand il n'a pas pu auditer :
+    // c'est la forme de ce qu'il a ecrit qui tranche, plus bas.
+    if (typeof e.stdout !== "string") {
+      return { raison: `npm n'a pas pu etre lance (${e.code ?? e.message})` };
+    }
+    sortie = e.stdout;
   }
+  if (sortie.trim() === "") {
+    return { raison: "npm audit n'a rien ecrit sur sa sortie" };
+  }
+  let lu;
+  try {
+    lu = JSON.parse(sortie);
+  } catch {
+    return { raison: "la sortie de npm audit n'est pas du JSON" };
+  }
+  if (!estUnRapport(lu)) return { raison: raisonDeNpm(lu) };
+  if (lu.metadata.dependencies.total === 0) {
+    return { raison: "le rapport ne porte sur aucune dependance" };
+  }
+  return { rapport: lu };
+}
+
+/**
+ * Le rapport d'audit, ou l'arret en code 2.
+ *
+ * Pas de rapport, pas de verdict : on ne conclut ni "rien trouve" ni
+ * "vulnerable", on dit que l'audit n'a pas eu lieu.
+ */
+function auditJson() {
+  const { rapport: obtenu, raison } = tenterAudit();
+  if (obtenu) return obtenu;
+  console.error(
+    `\n✗ AUDIT ${cible}NON FAIT : npm audit n'a pas rendu de rapport.\n`,
+  );
+  console.error(`   ${raison}`);
+  console.error(
+    "\n  Ce n'est pas un resultat : rien n'a ete verifie. Relancer ; si l'echec\n  persiste, lire ce que npm a ecrit ci-dessus.\n",
+  );
+  process.exit(2);
 }
 
 const aujourdhui = new Date().toISOString().slice(0, 10);
@@ -175,4 +258,6 @@ if (restantes.length > 0) {
   process.exit(1);
 }
 
-console.log(`✓ Aucune vulnerabilite ${cible}HIGH/CRITICAL non acceptee.`);
+console.log(
+  `✓ Aucune vulnerabilite ${cible}HIGH/CRITICAL non acceptee (${rapport.metadata.dependencies.total} dependances auditees).`,
+);
