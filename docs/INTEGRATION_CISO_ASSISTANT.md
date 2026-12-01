@@ -1,6 +1,6 @@
 # Intégration CISO Assistant ↔ Humanix Académie
 
-> **Statut** : connecteur validé bout-en-bout contre CISO Assistant Community (mai 2026).
+> **Statut** : le connecteur se connecte par jeton d'accès personnel. Cette connexion est couverte par des tests avec doublures ; elle n'a été essayée contre aucune instance réelle. Le dernier essai contre une instance date de mai 2026, avant ce mode de connexion.
 > **Page publique** : [`/integrations/ciso-assistant`](./app/integrations/ciso-assistant/page.tsx)
 > **Connecteur** : [`connectors/ciso-assistant/`](./connectors/ciso-assistant/)
 
@@ -21,7 +21,7 @@ CISO Assistant.
 Connecteur Python autonome qui :
 
 1. Pull `/api/v1/evidence-export` côté Humanix (bundle JSON multi-framework)
-2. Auth Knox côté CISO Assistant (`POST /api/iam/login/`)
+2. S'authentifie auprès de CISO Assistant par un jeton d'accès personnel (`Authorization: Token <jeton>`)
 3. Crée ou récupère un folder `"Humanix Académie"` (`GET/POST /api/folders/`)
 4. Pour chaque contrôle : upsert idempotent (`GET /api/evidences/?folder=...` → `PATCH` si name match, sinon `POST`)
 
@@ -86,11 +86,18 @@ Découverts en validant le connecteur contre CISO Assistant Community v2.x. Tous
 
 ### Authentification
 
-Auth Knox standard côté CISO Assistant : `POST /api/iam/login/` avec `{username, password}` → token. Header subsequent `Authorization: Token <hash>`. Compatible Knox 4.x et 5.x.
+Le connecteur envoie un jeton d'accès personnel de CISO Assistant dans l'en-tête `Authorization: Token <jeton>` de chaque appel. Ce jeton existe depuis la version 2.5.8 de CISO Assistant. C'est le seul mode de connexion du script Python (`CISO_TOKEN`) comme de la console d'administration (`/admin/integrations/ciso-assistant`, où le jeton est rangé chiffré).
 
-### Test bout-en-bout
+- **Où le créer** (chemin relevé dans la version 4.3.5) : icône du profil, « My profile », « Settings », onglet « Security settings », bloc « Personal Access Tokens », bouton « Generate new token ». Le jeton n'est affiché qu'une fois, à sa création.
+- **Durée** : de 1 à 365 jours dans l'interface, 30 par défaut. Le jeton expire : à l'échéance, la synchronisation s'arrête jusqu'à la saisie d'un nouveau jeton.
+- **Limites** : cinq jetons en cours au plus par personne ; un utilisateur « tiers » n'y a pas droit.
+- **Offre hébergée par l'éditeur de CISO Assistant** : l'API n'y est ouverte qu'aux adresses autorisées (« Settings », « Infrastructure »). L'adresse d'où part le connecteur doit y figurer.
 
-Validé contre CISO Assistant Community lancé via `bash docker-compose.sh` (HTTPS 8443, backend Django + Caddy + Qdrant + Huey). Un run typique :
+Le jeton n'est écrit dans aucun journal : ni dans le journal de synchronisation que la console diffuse, ni dans le journal d'audit, ni dans la sortie du script, même quand CISO Assistant le recopie dans une réponse d'erreur.
+
+### Dernier essai contre une instance (mai 2026)
+
+Mené contre CISO Assistant Community lancé via `bash docker-compose.sh` (HTTPS 8443, backend Django + Caddy + Qdrant + Huey), avant le passage au jeton d'accès personnel. Aucun essai contre une instance réelle n'a été refait depuis. Un run d'alors :
 
 ```
 Bundle reçu : 7 contrôles, 6 compliants, 0 non-évalués

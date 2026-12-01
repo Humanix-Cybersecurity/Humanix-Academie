@@ -26,9 +26,11 @@
 // 3. Quand le timer expire, on appelle `runLiveSync(tenantId, lastEvent)` :
 //    - Verifie connexion + toggle (re-read DB au cas ou l'admin l'a coupe)
 //    - Trouve les frameworks deja synces au moins une fois (sinon no-op)
-//    - Pour chaque framework : login -> ensureFolder -> loadExistingEvidences
-//      -> upsertEvidence en boucle. PAS de PDF, PAS de Findings/Risk/
-//      Incidents/Metrology/Teams/Campaigns (trop couteux pour du temps reel).
+//    - Sans jeton d'acces personnel sur la connexion (enregistree avant ce
+//      mode de connexion) : rien n'est tente, l'audit dit pourquoi.
+//    - ensureFolder -> loadExistingEvidences, puis pour chaque framework
+//      upsertEvidence en boucle. PAS de PDF, PAS de Findings/Risk/
+//      Incidents/Metrology/Teams (trop couteux pour du temps reel).
 //    - Met a jour CisoAssistantConnection.lastLiveSyncAt + liveSyncCount
 //    - AuditLog CISO_LIVE_SYNC avec metadonnees (event, framework, ok/fail).
 //
@@ -46,18 +48,24 @@
 // SAFETY
 // ======
 // - Si une sync manuelle est deja running pour le tenant, on skip
-//   (evite collision de session Knox et race sur loadExistingEvidences).
+//   (evite la course sur loadExistingEvidences).
 // - Si la sync live elle-meme est deja en cours (drapeau in-memory), on skip.
 // - Tous les catch sont silencieux : un echec live ne degrade jamais le
 //   user-facing event.
+// - Le jeton ne sort pas d'ici : tout message ecrit a l'audit ou dans la
+//   console passe par maskToken, avant toute troncature.
 
 import { AuditAction, AuditOutcome, AuditSeverity } from "@prisma/client";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/audit";
 import { SUPPORTED_FRAMEWORKS, type FrameworkRef } from "@/lib/mapping-grc";
 import { buildCisoBundle } from "./build-bundle";
-import { CisoAssistantClient } from "./client";
-import { decryptCisoPassword } from "./encryption";
+import {
+  CisoAssistantClient,
+  TOKEN_REQUIRED_MESSAGE,
+  maskToken,
+} from "./client";
+import { readCisoToken } from "./encryption";
 
 export type LiveEvent =
   "episode.completed" | "phishing.reported" | "phishing.user_clicked";
@@ -144,12 +152,33 @@ async function runLiveSync(
     return;
   }
 
+  // 4. Connexion enregistree sans jeton (avant ce mode de connexion) : on ne
+  //    tente RIEN, ni lecture des donnees ni requete, et l'audit dit quoi
+  //    faire.
+  if (!conn.tokenEnc) {
+    await auditLog({
+      action: AuditAction.CISO_LIVE_SYNC,
+      outcome: AuditOutcome.FAILURE,
+      severity: AuditSeverity.WARNING,
+      tenantId,
+      target: { type: "ciso_connection", label: conn.baseUrl },
+      message: `Live sync impossible : ${TOKEN_REQUIRED_MESSAGE}`,
+      metadata: { triggerEvent, reason: "auth_failed" },
+    }).catch(() => {});
+    return;
+  }
+
   inFlight.add(tenantId);
   const startedAt = Date.now();
   const baseUrl =
     process.env.NEXT_PUBLIC_BASE_URL || "https://humanix-academie.fr";
+  // Connu des qu'il est dechiffre ; sert a masquer tout message d'echec.
+  let token: string | null = null;
 
   try {
+    token = readCisoToken(conn);
+    if (!token) throw new Error(TOKEN_REQUIRED_MESSAGE);
+
     const tenant = await db.tenant.findUniqueOrThrow({
       where: { id: tenantId },
       select: { id: true, name: true, createdAt: true },
@@ -169,17 +198,15 @@ async function runLiveSync(
         .slice(0, 10),
     };
 
-    const password = decryptCisoPassword(conn.passwordEnc);
     const client = new CisoAssistantClient({
       baseUrl: conn.baseUrl,
-      username: conn.username,
-      password,
+      token,
       folderName: conn.folderName,
       verifySSL: conn.verifySSL,
     });
 
-    // Login + folder une seule fois pour tous les frameworks du tenant.
-    await client.login();
+    // Folder une seule fois pour tous les frameworks du tenant. Premier
+    // appel authentifie : un jeton refuse s'arrete ici, avant toute ecriture.
     await client.ensureFolder();
     await client.loadExistingEvidences();
 
@@ -212,7 +239,7 @@ async function runLiveSync(
       });
     }
 
-    // 4. Telemetrie : update connexion + audit log
+    // 5. Telemetrie : update connexion + audit log
     await db.cisoAssistantConnection.update({
       where: { tenantId },
       data: {
@@ -250,7 +277,11 @@ async function runLiveSync(
     });
   } catch (err) {
     // Echec global : on log mais on ne re-throw pas. Live mode est best-effort.
-    const msg = err instanceof Error ? err.message : String(err);
+    // Masque AVANT la troncature de l'entree d'audit.
+    const msg = maskToken(
+      err instanceof Error ? err.message : String(err),
+      token,
+    );
     console.error("[ciso-live] sync failed for tenant", tenantId, msg);
     await auditLog({
       action: AuditAction.CISO_LIVE_SYNC,

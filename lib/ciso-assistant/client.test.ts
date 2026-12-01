@@ -2,7 +2,7 @@
 // Tests du garde anti-SSRF du client CISO Assistant.
 //
 // Le baseUrl CISO est configure par un admin TENANT et chaque requete porte
-// le token Knox dans l'en-tete Authorization (cf. request() + uploadAttachment).
+// le jeton d'acces personnel dans l'en-tete Authorization (cf. send()).
 // Politique VOLONTAIREMENT differente du dispatcher webhook : un CISO Assistant
 // peut etre legitimement auto-heberge sur un reseau prive (RFC1918 / ULA / CGNAT
 // AUTORISES), mais les plages JAMAIS legitimes (loopback, link-local/metadata
@@ -41,7 +41,7 @@ vi.mock("undici", async (importOriginal) => ({
 }));
 const mockLookup = dnsPromises.lookup as unknown as ReturnType<typeof vi.fn>;
 
-describe("isForbiddenCisoIp - garde SSRF (exfiltration token Knox)", () => {
+describe("isForbiddenCisoIp - garde SSRF (exfiltration du jeton)", () => {
   it("BLOQUE loopback / unspecified", () => {
     expect(isForbiddenCisoIp("127.0.0.1")).toBe(true);
     expect(isForbiddenCisoIp("127.42.42.42")).toBe(true);
@@ -69,7 +69,7 @@ describe("isForbiddenCisoIp - garde SSRF (exfiltration token Knox)", () => {
 
   it("BLOQUE l'IPv4-mapped IPv6 vers loopback/metadata (dotted ET hex)", () => {
     // Coeur du fix : sans extraction hex, ::ffff:a9fe:a9fe (== metadata cloud)
-    // passait pour une IP publique -> exfiltration du token Knox.
+    // passait pour une IP publique -> exfiltration du jeton.
     expect(isForbiddenCisoIp("::ffff:169.254.169.254")).toBe(true);
     expect(isForbiddenCisoIp("::ffff:a9fe:a9fe")).toBe(true);
     expect(isForbiddenCisoIp("::ffff:127.0.0.1")).toBe(true);
@@ -105,8 +105,7 @@ describe("isForbiddenCisoIp - garde SSRF (exfiltration token Knox)", () => {
 describe("CisoAssistantClient - garde SSRF + epinglage IP (anti DNS-rebinding)", () => {
   const baseConn = {
     baseUrl: "https://ciso.example.com",
-    username: "admin",
-    password: "secret",
+    token: "jeton-d-essai",
     folderName: "Humanix Académie",
     verifySSL: true,
   };
@@ -140,7 +139,7 @@ describe("CisoAssistantClient - garde SSRF + epinglage IP (anti DNS-rebinding)",
     // fetchSpy est deja le double du module undici (cf. vi.mock en tete).
     const client = new CisoAssistantClient(baseConn);
     await expect(client.ensureFolder()).rejects.toThrow("ciso_host_forbidden");
-    // Le token Knox ne part JAMAIS : aucune connexion n'a ete ouverte.
+    // Le jeton ne part JAMAIS : aucune connexion n'a ete ouverte.
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -223,8 +222,7 @@ describe("CisoAssistantClient - une redirection n'est jamais suivie", () => {
   // de vraies connexions dans lib/net/pinned-agent.test.ts.
   const conn = {
     baseUrl: "https://ciso.example.com",
-    username: "admin",
-    password: "secret",
+    token: "jeton-d-essai",
     folderName: "Humanix Académie",
     verifySSL: true,
   };
@@ -252,24 +250,33 @@ describe("CisoAssistantClient - une redirection n'est jamais suivie", () => {
   });
 
   it.each([301, 302, 303, 307, 308])(
-    "login : un HTTP %i est un echec explicite, sans 2e requete",
+    "une ecriture : un HTTP %i est un echec explicite, sans 2e requete",
     async (status) => {
+      // Ce contrat etait tenu sur login(), retire avec la connexion par mot
+      // de passe. Il l'est maintenant sur une autre ecriture qui passe par
+      // request() : un POST dont le corps ne doit pas etre rejoue ailleurs.
       fetchSpy.mockResolvedValue(
-        redirectResponse(status, "http://[::1]:8000/api/iam/login/"),
+        redirectResponse(
+          status,
+          "http://[::1]:8000/api/metrology/custom-metric-samples/",
+        ),
       );
       const client = new CisoAssistantClient(conn);
 
-      const err = await client.login().catch((e: unknown) => e);
+      const err = await client
+        .pushMetricSample({ metricInstanceId: "mi-1", value: 1 })
+        .catch((e: unknown) => e);
 
       expect(err).toBeInstanceOf(CisoError);
       expect((err as CisoError).reason).toBe("redirect_refused");
       expect((err as CisoError).message).toBe(
-        `Redirection HTTP ${status} refusée sur POST /api/iam/login/ ` +
-          "vers http://[::1]:8000/api/iam/login/ : " +
+        `Redirection HTTP ${status} refusée sur ` +
+          "POST /api/metrology/custom-metric-samples/ " +
+          "vers http://[::1]:8000/api/metrology/custom-metric-samples/ : " +
           "saisissez l'adresse finale dans « URL de base ».",
       );
-      // Une seule requete : ni les identifiants ni le token ne sont rejoues
-      // vers la destination annoncee par Location.
+      // Une seule requete : ni le corps ni le jeton ne sont rejoues vers la
+      // destination annoncee par Location.
       expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(sentInit().method).toBe("POST");
       expect(sentInit().redirect).toBe("manual");
@@ -298,7 +305,7 @@ describe("CisoAssistantClient - une redirection n'est jamais suivie", () => {
     );
     const client = new CisoAssistantClient(conn);
 
-    const err = await client.login().catch((e: unknown) => e);
+    const err = await client.ensureFolder().catch((e: unknown) => e);
 
     expect(err).toBeInstanceOf(CisoError);
     expect((err as CisoError).message.length).toBeLessThan(350);
@@ -308,7 +315,7 @@ describe("CisoAssistantClient - une redirection n'est jamais suivie", () => {
   it("testCisoConnection remonte le motif redirect_refused, pas « Erreur inconnue »", async () => {
     // Cas reel : URL de base en http:// devant un serveur qui force https.
     fetchSpy.mockResolvedValue(
-      redirectResponse(301, "https://ciso.example.com/api/iam/login/"),
+      redirectResponse(301, "https://ciso.example.com/api/folders/"),
     );
 
     const result = await testCisoConnection({
@@ -320,8 +327,8 @@ describe("CisoAssistantClient - une redirection n'est jamais suivie", () => {
       ok: false,
       reason: "redirect_refused",
       error:
-        "Redirection HTTP 301 refusée sur POST /api/iam/login/ " +
-        "vers https://ciso.example.com/api/iam/login/ : " +
+        "Redirection HTTP 301 refusée sur GET /api/folders/ " +
+        "vers https://ciso.example.com/api/folders/ : " +
         "saisissez l'adresse finale dans « URL de base ».",
     });
     expect(fetchSpy).toHaveBeenCalledTimes(1);

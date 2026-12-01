@@ -20,7 +20,7 @@ export const metadata = {
   title:
     "Connecteur CISO Assistant - Toutes les fonctionnalités | Humanix Académie",
   description:
-    "Référence complète du connecteur Humanix × CISO Assistant : 17 surfaces métier alimentées, 12 interrupteurs indépendants, alignement OpenAPI, PDF signés Ed25519, synchronisation en temps réel. Tout est documenté.",
+    "Référence complète du connecteur Humanix × CISO Assistant : 16 surfaces métier alimentées, 11 interrupteurs indépendants, alignement OpenAPI, PDF signés Ed25519, synchronisation en temps réel. Tout est documenté.",
 };
 
 // ============================================================================
@@ -180,7 +180,7 @@ const FEATURES: Feature[] = [
         </p>
       </>
     ),
-    endpoints: ["POST /api/evidences/{id}/attachment/"],
+    endpoints: ["POST /api/evidences/{id}/upload/"],
     useCase:
       "L'auditeur certifie une preuve sans avoir à demander d'accès à votre instance Humanix. Indépendance totale de la chaîne de confiance.",
     category: "audit",
@@ -270,8 +270,9 @@ const FEATURES: Feature[] = [
             <strong>Lien</strong> vers l'AppliedControl agrégateur (M2M)
           </li>
           <li>
-            <strong>Owner</strong> : User CISO Assistant correspondant à l'
-            <code>ownerEmail</code> du tenant (si toggle owner actif)
+            <strong>Owner</strong> : l'acteur CISO Assistant de l'utilisateur
+            correspondant à l'<code>ownerEmail</code> du tenant (si toggle owner
+            actif)
           </li>
         </ul>
       </>
@@ -355,7 +356,8 @@ const FEATURES: Feature[] = [
             jour)
           </li>
           <li>
-            <code>owners</code> : User CISO Assistant si syncOwnerAsActor actif
+            <code>owners</code> : l'acteur du responsable si syncOwnerAsActor
+            actif
           </li>
         </ul>
       </>
@@ -485,13 +487,13 @@ const FEATURES: Feature[] = [
     icon: "👤",
     version: "v1.5",
     shortDescription:
-      "Crée l'utilisateur CISO Assistant correspondant à l'adresse du responsable, et l'affecte automatiquement comme responsable sur toutes les preuves, constats, scénarios de risque, incidents, métriques et actifs.",
+      "Retrouve ou crée l'utilisateur CISO Assistant correspondant à l'adresse du responsable, puis affecte son acteur comme responsable sur toutes les preuves, constats, scénarios de risque, incidents, métriques et actifs.",
     toggleName: "syncOwnerAsActor",
     effect: (
       <>
         <p>
           Si l'<code>ownerEmail</code> du tenant est renseigné, on appelle{" "}
-          <code>resolveOwnerUser(email)</code> qui :
+          <code>resolveOwner(email)</code> qui :
         </p>
         <ol>
           <li>Cherche l'utilisateur par email côté CISO Assistant</li>
@@ -504,20 +506,35 @@ const FEATURES: Feature[] = [
             )
           </li>
           <li>
-            Retourne le User UUID (<strong>pas</strong> Actor UUID - le schéma
-            OpenAPI confirme que les champs <code>owner</code> attendent des
-            User refs)
+            Cherche son <strong>acteur</strong> par{" "}
+            <code>GET /api/actors/</code> : l'élément de type <code>user</code>{" "}
+            dont <code>specific.id</code> est l'identifiant de l'utilisateur.
+            Depuis la version 3.10.0 de CISO Assistant, les champs{" "}
+            <code>owner</code> attendent un identifiant d'acteur, pas
+            d'utilisateur
           </li>
         </ol>
         <p>
-          Le User est ensuite injecté dans le champ <code>owner</code>{" "}
+          L'acteur est ensuite injecté dans le champ <code>owner</code>{" "}
           (singulier) sur les evidences, applied controls, findings, risk
           scénarios, metric instances et asset workforce, et dans{" "}
           <code>owners</code> (pluriel) sur les incidents.
         </p>
+        <p>
+          Si aucun acteur ne correspond, aucun responsable n'est envoyé et le
+          journal de synchronisation le signale : le reste est écrit
+          normalement. Sur une instance sans route <code>/api/actors/</code>{" "}
+          (avant la version 3.10.0), c'est l'identifiant de l'utilisateur qui
+          est envoyé, comme ces versions l'attendent. Non essayé contre une
+          instance réelle.
+        </p>
       </>
     ),
-    endpoints: ["GET /api/users/?email={email}", "POST /api/users/"],
+    endpoints: [
+      "GET /api/users/?email={email}",
+      "POST /api/users/",
+      "GET /api/actors/?search={email}",
+    ],
     useCase:
       "Exigence audit ISO 27001 §7.5 : chaque preuve doit avoir un responsable nommé. Le toggle permet de respecter cette exigence sans pop-up manuel.",
     category: "people",
@@ -643,6 +660,11 @@ const FEATURES: Feature[] = [
           RiskScenarios via le M2M <code>threats</code>.
         </p>
         <p>
+          CISO Assistant ne filtre pas cette liste par <code>ref_id</code> : le
+          connecteur lit les menaces du dossier et y retrouve lui-même celle qui
+          porte la référence.
+        </p>
+        <p>
           Données dérivées du{" "}
           <Link
             href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/connectors/ciso-assistant-frameworks/humanix-human-threats-catalog-v1.yaml"
@@ -657,7 +679,7 @@ const FEATURES: Feature[] = [
       </>
     ),
     endpoints: [
-      "GET /api/threats/?folder={folderId}&ref_id={refId}",
+      "GET /api/threats/?folder={folderId}",
       "POST /api/threats/",
       "PATCH /api/threats/{id}/",
     ],
@@ -739,61 +761,15 @@ const FEATURES: Feature[] = [
           » dans la sidebar CISO Assistant, sans risque de confusion avec
           d'autres connecteurs ou imports manuels.
         </p>
+        <p>
+          CISO Assistant ne filtre pas cette liste par <code>label</code> : le
+          connecteur la lit et y retrouve lui-même l'étiquette.
+        </p>
       </>
     ),
-    endpoints: [
-      "GET /api/filtering-labels/?label={label}",
-      "POST /api/filtering-labels/",
-    ],
+    endpoints: ["GET /api/filtering-labels/", "POST /api/filtering-labels/"],
     useCase:
       "Permet à un RSSI multi-source (Humanix + autre outil GRC) de garder une vue claire « qu'est-ce qui vient d'où ». Filtrage natif.",
-    category: "automation",
-  },
-  {
-    slug: "campaigns",
-    title: "Campagnes phishing → Campaigns",
-    icon: "🎣",
-    version: "v1.9",
-    shortDescription:
-      "Pour chaque campagne d'hameçonnage Humanix active ou récente (90 jours), crée et maintient une campagne CISO Assistant rattachée aux référentiels et au périmètre par défaut.",
-    toggleName: "syncCampaigns",
-    effect: (
-      <>
-        <p>
-          Le RSSI suit toutes ses campagnes phishing simulé / smishing dans son
-          cockpit GRC habituel, sans replonger dans Humanix. Status mappé :
-        </p>
-        <ul>
-          <li>
-            <code>scheduledAt &gt; now</code> → <code>draft</code>
-          </li>
-          <li>
-            <code>isActive</code> ou <code>scheduledAt &le; now</code> →{" "}
-            <code>in_progress</code>
-          </li>
-          <li>
-            <code>sentAt</code> et non actif → <code>done</code>
-          </li>
-        </ul>
-        <p>
-          Comme <code>CampaignWrite.frameworks</code> et{" "}
-          <code>CampaignWrite.perimeters</code> sont required côté Django, on
-          crée automatiquement un Perimeter{" "}
-          <em>« Humanix Académie · scope par défaut »</em> dans le folder, et on
-          liste tous les Frameworks chargés. Idempotent par nom.
-        </p>
-      </>
-    ),
-    endpoints: [
-      "GET /api/frameworks/",
-      "GET /api/perimeters/?folder={folderId}",
-      "POST /api/perimeters/",
-      "GET /api/campaigns/?folder={folderId}",
-      "POST /api/campaigns/",
-      "PATCH /api/campaigns/{id}/",
-    ],
-    useCase:
-      "Le RSSI évite le double pilotage : Humanix programme les campagnes phishing, mais CISO Assistant les suit en cockpit GRC central.",
     category: "automation",
   },
   // ============== AUDIT ==============
@@ -812,13 +788,14 @@ const FEATURES: Feature[] = [
         </p>
         <ul>
           <li>
-            <code>CISO_CONNECTION_CONFIGURED</code> - sauvegarde des creds
+            <code>CISO_CONNECTION_CONFIGURED</code> - enregistrement de la
+            connexion
           </li>
           <li>
             <code>CISO_CONNECTION_TESTED</code> - bouton « Tester la connexion »
           </li>
           <li>
-            <code>CISO_CONNECTION_DELETED</code> - suppression des creds
+            <code>CISO_CONNECTION_DELETED</code> - suppression de la connexion
           </li>
           <li>
             <code>CISO_SYNC_STARTED</code> - lancement manuel d'une sync
@@ -847,10 +824,19 @@ const FEATURES: Feature[] = [
     icon: "🔐",
     version: "v1.0",
     shortDescription:
-      "Le mot de passe CISO Assistant est chiffré en AES-256-GCM avec une clé dérivée par HKDF à partir d'AUTH_SECRET. Format de stockage : iv:authTag:texte_chiffré (tout en base64).",
+      "Le jeton d'accès personnel CISO Assistant est chiffré en AES-256-GCM avec une clé dérivée par HKDF à partir d'AUTH_SECRET. Format de stockage : iv:chiffré (deux parties en base64url, le sceau d'authenticité à la fin de la seconde).",
     defaultOn: true,
     effect: (
       <>
+        <p>
+          La connexion se fait par un jeton d'accès personnel, créé dans CISO
+          Assistant (version 2.5.8 ou plus récente) et envoyé dans l'en-tête{" "}
+          <code>Authorization: Token</code> de chaque appel. Aucun autre secret
+          n'est demandé. Le jeton expire : à l'échéance, la synchronisation
+          s'arrête jusqu'à la saisie d'un nouveau jeton. Non essayé contre une
+          instance réelle : cette connexion est couverte par des tests avec
+          doublures.
+        </p>
         <p>
           Aucun secret en clair en base de données. La clé de chiffrement est
           dérivée à la volée à partir de <code>AUTH_SECRET</code> via HKDF
@@ -859,11 +845,11 @@ const FEATURES: Feature[] = [
         <p>Avantages :</p>
         <ul>
           <li>
-            Si la DB est dumpée, le password reste illisible (clé jamais en DB)
+            Si la DB est dumpée, le jeton reste illisible (clé jamais en DB)
           </li>
           <li>
             Rotation simple : changer <code>AUTH_SECRET</code> = invalider tous
-            les passwords stockés (à reconfigurer)
+            les jetons stockés (à ressaisir)
           </li>
           <li>Pas de dépendance KMS externe - on reste hébergeable on-prem</li>
         </ul>
@@ -1143,8 +1129,14 @@ export default function CisoAssistantFeaturesPage() {
           </li>
           <li>
             <strong>Évaluations de conformité complètes</strong> - coquille trop
-            lourde à entretenir automatiquement. Le RSSI les crée à la main et y
-            rattache nos preuves.
+            lourde à entretenir automatiquement. Le connecteur n'en crée aucune
+            : le RSSI les crée à la main et y rattache nos preuves.
+          </li>
+          <li>
+            <strong>Campagnes d'hameçonnage</strong> - elles ne sont plus
+            transmises, et l'interrupteur <code>syncCampaigns</code> a disparu :
+            créer une campagne dans CISO Assistant y crée une évaluation de
+            conformité par référentiel chargé, avec toutes ses exigences.
           </li>
         </ul>
       </section>

@@ -26,8 +26,7 @@ function reponse(status: number, corps: unknown): Response {
 function clientSimule(repondre: (a: Appel) => Response) {
   const client = new CisoAssistantClient({
     baseUrl: "https://ciso.example.com",
-    username: "admin",
-    password: "secret",
+    token: "jeton-d-essai",
     folderName: "Humanix Académie",
     verifySSL: true,
   });

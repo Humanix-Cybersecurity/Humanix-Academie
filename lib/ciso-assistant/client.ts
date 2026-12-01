@@ -5,7 +5,10 @@
 // Port du connecteur Python `connectors/ciso-assistant/humanix_ciso_connector.py`
 // vers TS pour qu'il tourne dans le process Next.js (sync triggeree depuis
 // l'admin UI). Memes responsabilites :
-//   - Auth Knox (POST /api/iam/login/) -> token persiste en memoire
+//   - Authentification par jeton d'acces personnel CISO Assistant, envoye
+//     tel quel dans « Authorization: Token <jeton> ». La route de connexion
+//     par compte et mot de passe n'existe plus en amont depuis la v3.18.3 ;
+//     le jeton, lui, existe depuis la v2.5.8.
 //   - Folder "Humanix Académie" (GET/POST /api/folders/) cree au premier run
 //   - Upsert idempotent (GET /api/evidences/?folder=... -> PATCH ou POST)
 //   - Mapping status conformite Humanix -> workflow CISO Assistant
@@ -40,15 +43,16 @@ import {
   type PinnedAddress,
 } from "@/lib/net/pinned-agent";
 import type { CisoEvidence } from "./build-bundle";
+import { TOKEN_REQUIRED_MESSAGE, maskToken } from "./token";
 
 /**
  * SSRF : le baseUrl CISO est configure par un admin TENANT et chaque requete
- * porte le token Knox dans l'en-tete Authorization. Un baseUrl pointe vers le
- * endpoint de metadonnees cloud (169.254.169.254) ou le loopback exfiltrerait
- * ce token / les creds IAM de l'infra Humanix. On bloque donc les plages
- * JAMAIS legitimes pour un CISO Assistant - loopback, lien-local/metadata,
- * unspecified, multicast - tout en autorisant le RFC1918 (un CISO Assistant
- * peut etre legitimement auto-heberge sur un reseau prive).
+ * porte le jeton d'acces dans l'en-tete Authorization. Un baseUrl pointe vers
+ * le endpoint de metadonnees cloud (169.254.169.254) ou le loopback
+ * exfiltrerait ce jeton / les creds IAM de l'infra Humanix. On bloque donc
+ * les plages JAMAIS legitimes pour un CISO Assistant - loopback,
+ * lien-local/metadata, unspecified, multicast - tout en autorisant le RFC1918
+ * (un CISO Assistant peut etre legitimement auto-heberge sur un reseau prive).
  */
 /**
  * Extrait l'IPv4 embarquee dans un litteral IPv6 mapped/compat (queue dotted
@@ -128,8 +132,8 @@ async function assertCisoHostAllowed(
  * Le baseUrl est valide puis epingle (assertCisoHostAllowed + agent epingle),
  * mais suivre un 30x reviendrait a laisser le serveur d'en face designer une
  * 2e destination que personne n'a validee et a y rejouer la requete : le
- * token Knox quand l'origine est la meme, le corps (identifiants du login,
- * PDF de preuve) sur un 307/308.
+ * jeton d'acces quand l'origine est la meme, le corps (PDF de preuve) sur un
+ * 307/308.
  *
  * Reproduit de bout en bout le 2026-11-09 sur undici 8.12.3 : un baseUrl
  * valide qui repondait `307 Location: http://127.0.0.1:port/` atteignait le
@@ -144,15 +148,21 @@ async function assertCisoHostAllowed(
  * Django), et un 301/302 suivi transformait deja un POST en GET sans corps.
  * Le cas reel est une URL de base en http:// devant un serveur qui force
  * https, ou un portail d'authentification pose devant l'API : le message dit
- * quoi corriger au lieu d'un "Login echec 405" incomprehensible.
+ * quoi corriger au lieu d'un echec incomprehensible sur l'appel suivant.
+ *
+ * L'adresse annoncee par Location est citee, donc masquee d'abord (une
+ * redirection peut recopier le jeton dans son adresse), tronquee ensuite.
  */
 function redirectRefusedMessage(
   method: string,
   path: string,
   r: { status: number; headers: { get(name: string): string | null } },
+  token: string,
 ): string {
   const location = r.headers.get("location");
-  const target = location ? ` vers ${location.slice(0, 200)}` : "";
+  const target = location
+    ? ` vers ${maskToken(location, token).slice(0, 200)}`
+    : "";
   return (
     `Redirection HTTP ${r.status} refusée sur ${method} ${path}${target} : ` +
     "saisissez l'adresse finale dans « URL de base »."
@@ -161,11 +171,36 @@ function redirectRefusedMessage(
 
 export type CisoConnectionInput = {
   baseUrl: string;
-  username: string;
-  password: string;
+  /** Jeton d'acces personnel CISO Assistant, envoye tel quel. */
+  token: string;
   folderName: string;
   verifySSL: boolean;
 };
+
+// Le message d'une connexion sans jeton et le masque du jeton vivent dans
+// ./token, qui n'importe rien : le formulaire de la console, composant
+// client, les lit sans tirer ce fichier-ci (undici, node:dns) dans le paquet
+// du navigateur. Ils sont reexportes ici pour le code du serveur.
+export { TOKEN_MASK, TOKEN_REQUIRED_MESSAGE, maskToken } from "./token";
+
+/** Ce que le client lit d'une reponse de l'instance, jeton masque. */
+type InstanceResponse = {
+  status: number;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+};
+
+/**
+ * Ce que rend resolveOwner() : l'identifiant a ecrire dans « owner » (ou
+ * « owners » sur un incident), et de quoi il s'agit.
+ *   - actor : l'acteur de l'utilisateur (CISO Assistant v3.10.0 et suivantes)
+ *   - user  : l'utilisateur lui-meme (instance sans route /api/actors/)
+ *   - none  : rien a envoyer, avec la raison a ecrire au journal
+ */
+export type OwnerResolution =
+  | { kind: "actor"; id: string; userId: string }
+  | { kind: "user"; id: string }
+  | { kind: "none"; reason: string };
 
 /**
  * Metadonnees evidence-level pour conformite audit (ISO 27001 §7.5, NIS2 §21,
@@ -232,9 +267,11 @@ export function mapStatusToCiso(humanixStatus: string): string {
 /**
  * Client minimal pour CISO Assistant.
  *
- * Tous les appels sont stateful : appeler `login()` puis `ensureFolder()`
- * puis `loadExistingEvidences()` avant `upsertEvidence()`. Le constructeur
- * ne fait pas de requete reseau.
+ * Tous les appels sont stateful : appeler `ensureFolder()` puis
+ * `loadExistingEvidences()` avant `upsertEvidence()`. Le constructeur ne
+ * fait pas de requete reseau. Il n'y a pas d'ouverture de session : chaque
+ * requete porte le jeton, et `ensureFolder()`, premier appel de toute
+ * synchronisation, est celui qui dit si l'instance l'accepte.
  */
 /**
  * Cle de rapprochement d'un nom d'objet CISO Assistant : le nom sans ses
@@ -262,30 +299,29 @@ export class CisoAssistantClient {
    * verifySSL=true, on ne laisse plus undici re-resoudre le hostname. */
   private pinnedAgent: Agent | null = null;
   private pinnedKey: string | null = null;
-  private token: string | null = null;
   private folderId: string | null = null;
   private existingByName: Map<string, { id: string }> | null = null;
-  /** User.id (UUID) de l'owner (RSSI/DPO) resolu via resolveOwnerUser().
-   * Si defini, est inclus comme `owner` (ou `owners` pour Incident) sur
-   * tous les artefacts crees. Note v2.1 : on stockait l'Actor.id avant,
-   * mais le schema OpenAPI confirme que `owner: array<uuid>` attend des
-   * User UUIDs -- pas Actor UUIDs. */
-  public ownerUserId: string | null = null;
-  /** Compat backward : ownerActorId redirige sur ownerUserId. A retirer
-   * apres la prochaine release majeure du connecteur (callers externes). */
-  public get ownerActorId(): string | null {
-    return this.ownerUserId;
-  }
-  public set ownerActorId(v: string | null) {
-    this.ownerUserId = v;
-  }
+  /** Identifiant du responsable (RSSI/DPO) resolu par resolveOwner(). Si
+   * defini, il est ecrit dans `owner` (ou `owners` pour Incident) sur tous
+   * les artefacts. Depuis la v3.10.0 de CISO Assistant ces champs pointent
+   * vers un ACTEUR (core.Actor), plus vers un utilisateur : y ecrire
+   * l'identifiant d'un utilisateur fait refuser toute l'ecriture. */
+  public ownerId: string | null = null;
   /** Liste d'ids FilteringLabel a attacher a chaque write artefact (
    * evidences, applied-controls, findings, risk-scenarios, incidents,
    * metric-* ). Resolus une fois par sync. */
   public filteringLabelIds: string[] = [];
 
   constructor(conn: CisoConnectionInput) {
+    // Sans jeton, aucune requete ne doit pouvoir partir de ce client.
+    if (!conn.token || !conn.token.trim()) {
+      throw new CisoError("auth_failed", TOKEN_REQUIRED_MESSAGE);
+    }
     this.conn = { ...conn, baseUrl: conn.baseUrl.replace(/\/+$/, "") };
+  }
+
+  private mask(text: string): string {
+    return maskToken(text, this.conn.token);
   }
 
   /**
@@ -320,27 +356,26 @@ export class CisoAssistantClient {
     return this.pinnedAgent;
   }
 
-  private async request(
+  /**
+   * Envoie UNE requete a l'instance, jeton compris, sans suivre de
+   * redirection. Seul point de sortie du client : request() pour le JSON,
+   * uploadAttachment() pour le fichier.
+   */
+  private async send(
     method: string,
     path: string,
-    body?: unknown,
+    headers: Record<string, string>,
+    body?: BodyInit,
   ): Promise<Response> {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    };
-    if (this.token) {
-      headers.Authorization = `Token ${this.token}`;
-    }
     const init: RequestInit = {
       method,
-      headers,
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      headers: { ...headers, Authorization: `Token ${this.conn.token}` },
+      ...(body !== undefined && { body }),
       // Aucune redirection suivie : cf. redirectRefusedMessage.
       redirect: "manual",
     };
     // Anti-SSRF / DNS-rebinding : on revalide l'IP resolue du baseUrl avant
-    // CHAQUE requete (le token Knox est attache ci-dessus, il ne doit jamais
+    // CHAQUE requete (le jeton est attache ci-dessus, il ne doit jamais
     // partir vers loopback/metadata), PUIS on epingle la connexion sur cette
     // IP exacte. undici ne re-resout plus le hostname de son cote : plus de
     // fenetre TOCTOU. Le Host header / SNI restent le hostname du baseUrl.
@@ -349,54 +384,116 @@ export class CisoAssistantClient {
     // fetch() de Next.js (undici sous-jacent).
     (init as RequestInit & { dispatcher?: unknown }).dispatcher =
       this.pinnedDispatcher(addresses);
-    const r = (await fetchUndici(
-      `${this.conn.baseUrl}${path}`,
-      init as never,
-    )) as unknown as Response;
+    try {
+      return (await fetchUndici(
+        `${this.conn.baseUrl}${path}`,
+        init as never,
+      )) as unknown as Response;
+    } catch (err) {
+      // Une erreur de transport peut citer la valeur d'un en-tete refuse,
+      // donc le jeton : on ne laisse sortir qu'un message masque, sans garder
+      // l'erreur d'origine en `cause`.
+      throw new CisoError(
+        classifyFetchError(err),
+        this.mask(describeFetchError(err)),
+      );
+    }
+  }
+
+  /**
+   * Tout ce qui revient de l'instance est lu au travers du masque : ces corps
+   * sont cites dans les messages d'erreur, donc dans le journal de
+   * synchronisation que la console diffuse. Le masque passe ici, avant toute
+   * troncature par l'appelant.
+   */
+  private read(method: string, path: string, r: Response): InstanceResponse {
+    return {
+      status: r.status,
+      text: async () => this.mask(await r.text()),
+      json: async () => {
+        const text = this.mask(await r.text());
+        try {
+          return JSON.parse(text) as unknown;
+        } catch {
+          throw new CisoError(
+            "schema_error",
+            `Réponse inattendue de l'instance : ${method} ${path.split("?")[0]} ` +
+              `a rendu autre chose que du JSON (HTTP ${r.status}). ` +
+              "Vérifiez « URL de base ».",
+          );
+        }
+      },
+    };
+  }
+
+  private async request(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<InstanceResponse> {
+    const r = await this.send(
+      method,
+      path,
+      { "Content-Type": "application/json", Accept: "application/json" },
+      body !== undefined ? JSON.stringify(body) : undefined,
+    );
     if (isRedirectStatus(r.status)) {
       // Le corps d'un 30x ne sera jamais lu : on le libere pour rendre le
       // socket au pool epingle, puis on echoue explicitement.
       await r.body?.cancel().catch(() => {});
       throw new CisoError(
         "redirect_refused",
-        redirectRefusedMessage(method, path, r),
+        redirectRefusedMessage(method, path, r, this.conn.token),
       );
     }
-    return r;
+    return this.read(method, path, r);
   }
 
-  /** Auth Knox via /api/iam/login/. */
-  async login(): Promise<void> {
-    const r = await this.request("POST", "/api/iam/login/", {
-      username: this.conn.username,
-      password: this.conn.password,
-    });
-    if (r.status !== 200) {
-      const text = await r.text();
-      throw new CisoError(
-        r.status === 401 ? "auth_failed" : "unknown",
-        `Login echec ${r.status} : ${text.slice(0, 200)}`,
-      );
-    }
-    const data = (await r.json()) as { token?: string; access?: string };
-    const token = data.token ?? data.access;
-    if (!token) {
-      throw new CisoError("schema_error", "Reponse /login/ sans champ 'token'");
-    }
-    this.token = token;
-  }
-
-  /** Cree ou retrouve le folder Humanix dans le scope racine. */
+  /**
+   * Cree ou retrouve le folder Humanix dans le scope racine.
+   *
+   * C'est le premier appel authentifie de toute synchronisation, et celui du
+   * bouton « Tester la connexion » : il dit si le jeton est accepte (401 ou
+   * 403 : refuse, expire ou revoque) et si c'est bien l'API qui repond.
+   */
   async ensureFolder(): Promise<string> {
     const r = await this.request("GET", "/api/folders/");
-    if (r.status !== 200) {
-      throw new CisoError("unknown", `GET /api/folders/ failed: ${r.status}`);
+    if (r.status === 401 || r.status === 403) {
+      // Sur l'offre hebergee par l'editeur, l'API n'est ouverte qu'aux
+      // adresses autorisees : un 403 peut venir de la, pas du jeton.
+      const autreCause =
+        r.status === 403
+          ? " Sur l'offre hébergée par l'éditeur, un refus 403 peut aussi " +
+            "venir d'une adresse non autorisée (« Settings », « Infrastructure »)."
+          : "";
+      throw new CisoError(
+        "auth_failed",
+        `Jeton refusé, expiré ou révoqué (HTTP ${r.status}) : créez-en un ` +
+          "nouveau dans CISO Assistant et enregistrez-le dans la " +
+          "configuration de la connexion." +
+          autreCause,
+      );
     }
-    const data = (await r.json()) as {
-      results?: Array<{ id: string; name: string }>;
-    };
-    const list = data.results ?? (Array.isArray(data) ? (data as any) : []);
-    for (const f of list) {
+    if (r.status !== 200) {
+      throw new CisoError(
+        "schema_error",
+        `Réponse inattendue de l'instance : HTTP ${r.status} sur ` +
+          "GET /api/folders/. Vérifiez « URL de base ».",
+      );
+    }
+    const data = (await r.json()) as
+      { results?: unknown } | Array<{ id: string; name: string }> | null;
+    const list = Array.isArray(data) ? data : data?.results;
+    if (!Array.isArray(list)) {
+      // Ni liste ni {results} : ce n'est pas l'API. On ne cree surtout pas
+      // un dossier a l'aveugle.
+      throw new CisoError(
+        "schema_error",
+        "Réponse inattendue de l'instance : GET /api/folders/ ne rend pas " +
+          "de liste. Vérifiez « URL de base ».",
+      );
+    }
+    for (const f of list as Array<{ id: string; name: string }>) {
       if (f.name === this.conn.folderName) {
         this.folderId = f.id;
         return f.id;
@@ -431,7 +528,11 @@ export class CisoAssistantClient {
       `/api/evidences/?folder=${encodeURIComponent(this.folderId)}`,
     );
     if (r.status !== 200) {
-      throw new CisoError("unknown", `GET /api/evidences/ failed ${r.status}`);
+      throw new CisoError(
+        "schema_error",
+        `Réponse inattendue de l'instance : HTTP ${r.status} sur ` +
+          "GET /api/evidences/.",
+      );
     }
     const data = (await r.json()) as {
       results?: Array<{ id: string; name: string }>;
@@ -517,7 +618,7 @@ export class CisoAssistantClient {
       folder: this.folderId,
       expiry_date: audit.expiryDate,
       ...(link && { link }),
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -607,7 +708,7 @@ export class CisoAssistantClient {
       priority: 3, // PriorityEnum (1..4)
       effort: "L", // EffortEnum
       eta,
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -705,7 +806,7 @@ export class CisoAssistantClient {
       ...(args.appliedControlId && {
         applied_controls: [args.appliedControlId],
       }),
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -748,19 +849,30 @@ export class CisoAssistantClient {
   }
 
   // =========================================================================
-  // v1.5 - Actor sync. Resout (et cree si necessaire) un User CISO Assistant
-  // pour l'ownerEmail configure, retrouve son Actor associe, et expose son
-  // id pour assignation owner sur evidences/findings/scenarios.
+  // v1.5 - Responsable. Resout (et cree si necessaire) l'utilisateur CISO
+  // Assistant de l'ownerEmail configure, puis son ACTEUR, dont l'identifiant
+  // est celui que « owner » / « owners » attendent depuis la v3.10.0.
   // =========================================================================
 
   /**
-   * Resout l'Actor.id du user owner configure (ownerEmail). Si le User
-   * CISO Assistant n'existe pas, on le cree (necessite permissions admin
-   * sur le token courant). Retourne null en cas d'echec - les appels
-   * upsertEvidence/Finding/Scenario fonctionnent sans owner aussi.
+   * Resout ce qu'il faut ecrire dans « owner » pour l'adresse du responsable.
+   *
+   * Depuis la v3.10.0 de CISO Assistant, « owner » et « owners » pointent
+   * vers core.Actor : un objet a part, lie a un utilisateur, avec son propre
+   * identifiant. L'utilisateur ne porte pas l'identifiant de son acteur, et
+   * /api/users/ ne le rend pas : il se lit dans GET /api/actors/, ou
+   * l'acteur d'un utilisateur est l'element de type « user » dont
+   * « specific.id » est l'identifiant de cet utilisateur.
+   *
+   * Si l'utilisateur n'existe pas, on le cree (necessite les droits
+   * d'administration sur le jeton) : l'amont cree son acteur avec lui.
+   *
+   * Ne leve pas pour un responsable introuvable : rend { kind: "none" } avec
+   * la raison, et les ecritures partent sans responsable. Envoyer a la place
+   * l'identifiant de l'utilisateur ferait refuser chaque ecriture.
    */
-  async resolveOwnerUser(ownerEmail: string): Promise<string | null> {
-    // 1. Trouver le User par email
+  async resolveOwner(ownerEmail: string): Promise<OwnerResolution> {
+    // 1. Trouver l'utilisateur par son adresse
     const userList = await this.request(
       "GET",
       `/api/users/?email=${encodeURIComponent(ownerEmail)}`,
@@ -774,7 +886,7 @@ export class CisoAssistantClient {
       );
       if (exact) userId = exact.id;
     }
-    // 2. Creer le User si absent
+    // 2. Le creer s'il est absent
     if (!userId) {
       const create = await this.request("POST", "/api/users/", {
         email: ownerEmail,
@@ -782,20 +894,54 @@ export class CisoAssistantClient {
         is_third_party: false,
       });
       if (![200, 201].includes(create.status)) {
-        return null; // permissions insuffisantes, instance fermee, etc.
+        // droits insuffisants, instance fermee, etc.
+        return {
+          kind: "none",
+          reason:
+            "utilisateur introuvable dans CISO Assistant, et sa création " +
+            `a été refusée (HTTP ${create.status})`,
+        };
       }
       const created = (await create.json()) as { id: string };
       userId = created.id;
     }
-    // 3. Schema OpenAPI : `owner: array<string uuid>` attend des User
-    //    UUIDs, pas Actor UUIDs. L'endpoint /api/actors/ est un read-only
-    //    aggregator pour l'UI -- pas pour ownership. On retourne userId.
-    return userId;
-  }
-
-  /** @deprecated utilise resolveOwnerUser. Garde pour compat backward. */
-  async resolveOwnerActor(ownerEmail: string): Promise<string | null> {
-    return this.resolveOwnerUser(ownerEmail);
+    // 3. Son acteur. A la lecture du code amont, ?search= reduit la liste a
+    //    la v4.3.5, et aucune recherche n'est declaree sur cette vue a la
+    //    v3.16.3 (la liste revient alors entiere, une page de 5 000 lignes
+    //    par defaut). Dans les deux cas c'est ICI qu'on rapproche, sur
+    //    l'identifiant de l'utilisateur ; `next` n'est pas suivi.
+    const actorList = await this.request(
+      "GET",
+      `/api/actors/?search=${encodeURIComponent(ownerEmail)}`,
+    );
+    if (actorList.status === 404) {
+      // Pas de route /api/actors/ : instance anterieure a la v3.10.0, ou
+      // « owner » attend encore l'identifiant de l'utilisateur.
+      return { kind: "user", id: userId };
+    }
+    if (actorList.status !== 200) {
+      return {
+        kind: "none",
+        reason: `GET /api/actors/ a répondu HTTP ${actorList.status}`,
+      };
+    }
+    const actors = (await actorList.json()) as
+      { results?: unknown } | unknown[] | null;
+    const list = Array.isArray(actors) ? actors : actors?.results;
+    const actor = (Array.isArray(list) ? list : []).find(
+      (a: { type?: unknown; specific?: { id?: unknown } | null }) =>
+        a?.type === "user" && a.specific?.id === userId,
+    ) as { id?: unknown } | undefined;
+    if (typeof actor?.id !== "string" || !actor.id) {
+      return {
+        kind: "none",
+        reason:
+          "aucun acteur de CISO Assistant ne correspond à cet utilisateur " +
+          "(la liste des acteurs écarte les comptes « tiers » et, selon la " +
+          "version, les comptes désactivés)",
+      };
+    }
+    return { kind: "actor", id: actor.id, userId };
   }
 
   // =========================================================================
@@ -890,7 +1036,7 @@ export class CisoAssistantClient {
       // au cas par cas.
       current_proba: 2,
       current_impact: 2,
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -938,159 +1084,6 @@ export class CisoAssistantClient {
       JSON.stringify(payload).slice(0, 300),
     );
     return { ok: false };
-  }
-
-  // =========================================================================
-  // v1.9 - Campaigns sync. Cree/maintient une Campaign CISO Assistant
-  // par PhishingCampaign Humanix. Idempotent par name. Mapping statut :
-  //   - !sentAt + scheduledAt > now -> draft
-  //   - !sentAt + scheduledAt <= now -> in_progress
-  //   - sentAt + isActive -> in_progress
-  //   - sentAt + !isActive -> done
-  // =========================================================================
-
-  /**
-   * Retourne la liste des Framework IDs disponibles (publishables de
-   * libraries chargees dans CISO Assistant). Permet de scoper les
-   * Campaigns aux frameworks reels (champ M2M obligatoire cote Django).
-   */
-  async listFrameworkIds(): Promise<string[]> {
-    const r = await this.request("GET", "/api/frameworks/");
-    if (r.status !== 200) return [];
-    const data = (await r.json()) as any;
-    const items = data.results ?? (Array.isArray(data) ? data : []);
-    return items.map((f: any) => f.id).filter(Boolean);
-  }
-
-  /**
-   * Cree ou retrouve un Perimeter "Humanix Académie" dans le folder courant.
-   * Perimeter = scope organisationnel cote CISO Assistant ; sert de pivot
-   * obligatoire (M2M) pour les Campaigns. Idempotent par name.
-   *
-   * Retourne null si le module Perimeters n'existe pas (404 -> instance
-   * trop ancienne) ou si la creation echoue (permissions).
-   */
-  async ensureDefaultPerimeter(): Promise<{
-    id: string | null;
-    status?: number;
-    error?: string;
-  }> {
-    if (!this.folderId) return { id: null, error: "folderId manquant" };
-    const name = `Humanix Académie · scope par défaut`;
-    const list = await this.request(
-      "GET",
-      `/api/perimeters/?folder=${encodeURIComponent(this.folderId)}`,
-    );
-    if (list.status === 404) {
-      const txt = await list.text();
-      return {
-        id: null,
-        status: 404,
-        error: `Endpoint /api/perimeters/ inexistant (${txt.slice(0, 120)})`,
-      };
-    }
-    if (list.status === 200) {
-      const data = (await list.json()) as any;
-      const items = data.results ?? (Array.isArray(data) ? data : []);
-      const exact = items.find((p: any) => p.name === name);
-      if (exact) return { id: exact.id };
-    }
-    const r = await this.request("POST", "/api/perimeters/", {
-      name,
-      description:
-        "Périmètre par défaut Humanix Académie - sert de pivot pour les " +
-        "Campaigns de phishing simulé synchronisées depuis Humanix.",
-      folder: this.folderId,
-    });
-    if (![200, 201].includes(r.status)) {
-      const txt = await r.text();
-      return {
-        id: null,
-        status: r.status,
-        error: `POST /api/perimeters/ HTTP ${r.status} : ${txt.slice(0, 200)}`,
-      };
-    }
-    const created = (await r.json()) as { id: string };
-    return { id: created.id };
-  }
-
-  async ensureCampaign(args: {
-    name: string;
-    description: string;
-    status: "draft" | "in_progress" | "in_review" | "done" | "deprecated";
-    dueDate?: string; // YYYY-MM-DD
-    perimeterIds: string[]; // M2M obligatoire cote Django
-    frameworkIds: string[]; // M2M obligatoire cote Django
-  }): Promise<{
-    ok: boolean;
-    id?: string;
-    action?: "POST" | "PATCH";
-    status?: number;
-    error?: string;
-  }> {
-    if (!this.folderId)
-      return { ok: false, error: "folderId manquant (ensureFolder absent ?)" };
-    const list = await this.request(
-      "GET",
-      `/api/campaigns/?folder=${encodeURIComponent(this.folderId)}`,
-    );
-    if (list.status === 404) {
-      const txt = await list.text();
-      return {
-        ok: false,
-        status: 404,
-        error: `Endpoint /api/campaigns/ inexistant - instance CISO Assistant trop ancienne ou module non activé (${txt.slice(0, 120)})`,
-      };
-    }
-    let existing: any | undefined;
-    if (list.status === 200) {
-      const data = (await list.json()) as any;
-      const items = data.results ?? (Array.isArray(data) ? data : []);
-      existing = items.find((c: any) => c.name === args.name);
-    } else if (list.status === 401 || list.status === 403) {
-      const txt = await list.text();
-      return {
-        ok: false,
-        status: list.status,
-        error: `GET /api/campaigns/ refusé (${list.status}) - permissions insuffisantes : ${txt.slice(0, 120)}`,
-      };
-    }
-    const payload: Record<string, unknown> = {
-      name: args.name,
-      description: args.description,
-      folder: this.folderId,
-      status: args.status,
-      perimeters: args.perimeterIds,
-      frameworks: args.frameworkIds,
-      ...(args.dueDate && { due_date: args.dueDate }),
-    };
-    if (existing) {
-      const r = await this.request(
-        "PATCH",
-        `/api/campaigns/${existing.id}/`,
-        payload,
-      );
-      if ([200, 201].includes(r.status)) {
-        return { ok: true, action: "PATCH", id: existing.id };
-      }
-      const txt = await r.text();
-      return {
-        ok: false,
-        status: r.status,
-        error: `PATCH /api/campaigns/${existing.id}/ HTTP ${r.status} : ${txt.slice(0, 200)}`,
-      };
-    }
-    const r = await this.request("POST", "/api/campaigns/", payload);
-    if ([200, 201].includes(r.status)) {
-      const created = (await r.json()) as { id: string };
-      return { ok: true, action: "POST", id: created.id };
-    }
-    const txt = await r.text();
-    return {
-      ok: false,
-      status: r.status,
-      error: `POST /api/campaigns/ HTTP ${r.status} : ${txt.slice(0, 200)}`,
-    };
   }
 
   // =========================================================================
@@ -1384,7 +1377,7 @@ export class CisoAssistantClient {
       if (exact) {
         // Self-healing : backfill owner / filtering_labels si vides.
         const needsOwner =
-          this.ownerUserId &&
+          this.ownerId &&
           (!Array.isArray(exact.owner) || exact.owner.length === 0);
         const needsLabels =
           args.labelIds &&
@@ -1393,7 +1386,7 @@ export class CisoAssistantClient {
             exact.filtering_labels.length === 0);
         if (needsOwner || needsLabels) {
           const patch: Record<string, unknown> = {};
-          if (needsOwner) patch.owner = [this.ownerUserId];
+          if (needsOwner) patch.owner = [this.ownerId];
           if (needsLabels) patch.filtering_labels = args.labelIds;
           await this.request(
             "PATCH",
@@ -1416,7 +1409,7 @@ export class CisoAssistantClient {
       status: "active",
       collection_frequency: "monthly",
       ...(args.targetValue !== undefined && { target_value: args.targetValue }),
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
     });
     if (![200, 201].includes(r.status)) {
       const txt = await r.text();
@@ -1511,7 +1504,7 @@ export class CisoAssistantClient {
       detection: "internally_detected", // DetectionEnum
       reported_at: nowIso,
       occurred_at: nowIso,
-      ...(this.ownerUserId && { owners: [this.ownerUserId] }),
+      ...(this.ownerId && { owners: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -1560,27 +1553,18 @@ export class CisoAssistantClient {
     filename: string,
     pdfBuffer: Buffer,
   ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
-    // Anti-SSRF / DNS-rebinding : uploadAttachment fait un fetch() DIRECT (hors
-    // request()), il faut donc revalider l'IP resolue du baseUrl ICI AUSSI puis
-    // epingler la connexion dessus -- le token Knox est attache plus bas et ne
-    // doit jamais partir vers loopback/metadata, ni via une 2e resolution.
-    const addresses = await assertCisoHostAllowed(this.conn.baseUrl);
-    const url = `${this.conn.baseUrl}/api/evidences/${evidenceId}/upload/`;
-    const headers: Record<string, string> = {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    };
-    if (this.token) headers.Authorization = `Token ${this.token}`;
-    const init: RequestInit = {
-      method: "POST",
-      headers,
-      body: pdfBuffer as unknown as BodyInit,
-      // Meme regle que request() : aucune redirection suivie.
-      redirect: "manual",
-    };
-    (init as RequestInit & { dispatcher?: unknown }).dispatcher =
-      this.pinnedDispatcher(addresses);
-    const r = await fetchUndici(url, init as never);
+    // Meme envoi que request() : jeton, garde anti-SSRF, connexion epinglee,
+    // aucune redirection suivie. Seuls le corps et ses en-tetes different.
+    const path = `/api/evidences/${evidenceId}/upload/`;
+    const r = await this.send(
+      "POST",
+      path,
+      {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+      pdfBuffer as unknown as BodyInit,
+    );
     if ([200, 201, 204].includes(r.status)) {
       return { ok: true };
     }
@@ -1589,17 +1573,13 @@ export class CisoAssistantClient {
       return {
         ok: false,
         status: r.status,
-        error: redirectRefusedMessage(
-          "POST",
-          `/api/evidences/${evidenceId}/upload/`,
-          r,
-        ),
+        error: redirectRefusedMessage("POST", path, r, this.conn.token),
       };
     }
     return {
       ok: false,
       status: r.status,
-      error: (await r.text()).slice(0, 300),
+      error: this.mask(await r.text()).slice(0, 300),
     };
   }
 
@@ -1663,7 +1643,7 @@ export class CisoAssistantClient {
       type: "PR", // AssetWriteTypeEnum: 'PR' (Primary) | 'SP' (Supporting)
       ref_id: "humanix.workforce",
       is_business_function: true,
-      ...(this.ownerUserId && { owner: [this.ownerUserId] }),
+      ...(this.ownerId && { owner: [this.ownerId] }),
       ...(this.filteringLabelIds.length > 0 && {
         filtering_labels: this.filteringLabelIds,
       }),
@@ -1932,10 +1912,6 @@ export class CisoError extends Error {
   }
 }
 
-/**
- * Test rapide d'une connexion : login + ensureFolder + count evidences.
- * Utilise par le bouton "Tester la connexion" dans l'UI admin.
- */
 function describeFetchError(err: unknown): string {
   // Node fetch (undici) emballe les vraies erreurs dans err.cause. Sans
   // extraction, l'UI affiche juste "fetch failed" et personne ne sait quoi
@@ -1968,7 +1944,9 @@ function classifyFetchError(
     msg.includes("etimedout") ||
     msg.includes("getaddrinfo") ||
     msg.includes("network") ||
-    msg.includes("connect timeout")
+    msg.includes("connect timeout") ||
+    // Le nom d'hote du baseUrl ne se resout pas (assertCisoHostAllowed).
+    msg.includes("ciso_host_unresolvable")
   ) {
     return "unreachable";
   }
@@ -1979,17 +1957,30 @@ function classifyFetchError(
     msg.includes("cert_") ||
     msg.includes("depth_zero_self_signed")
   ) {
-    return "schema_error"; // Cert SSL : on suggère de decocher la verif
+    // Certificat refuse : la connexion ne s'etablit pas. Le message cite la
+    // cause ; en local, decocher la verification du certificat.
+    return "unreachable";
   }
   return "unknown";
 }
 
+/**
+ * Test rapide d'une connexion, par le bouton « Tester la connexion » de la
+ * console : les deux lectures que toute synchronisation fait de toute facon
+ * (le dossier, puis ses preuves). Il n'y a pas d'ouverture de session a
+ * essayer : c'est la premiere lecture qui dit si le jeton est accepte.
+ *
+ * Trois echecs se distinguent :
+ *   - auth_failed  : jeton refuse, expire ou revoque (401 ou 403), ou
+ *                    connexion sans jeton ;
+ *   - unreachable  : instance injoignable ;
+ *   - schema_error : l'instance repond, mais pas ce que l'API doit rendre.
+ */
 export async function testCisoConnection(
   conn: CisoConnectionInput,
 ): Promise<TestConnectionResult> {
-  const client = new CisoAssistantClient(conn);
   try {
-    await client.login();
+    const client = new CisoAssistantClient(conn);
     const folderId = await client.ensureFolder();
     const existing = await client.loadExistingEvidences();
     return { ok: true, folderId, existingEvidences: existing };
@@ -1997,6 +1988,8 @@ export async function testCisoConnection(
     if (err instanceof CisoError) {
       return { ok: false, reason: err.reason, error: err.message };
     }
+    // Hors de send(), qui masque et classe ses propres erreurs, il ne reste
+    // que les codes fixes d'assertCisoHostAllowed : rien qui cite le jeton.
     return {
       ok: false,
       reason: classifyFetchError(err),

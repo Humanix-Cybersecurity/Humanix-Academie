@@ -37,6 +37,12 @@
 //      * Mode « Voir en tant que » read-only avec consentement explicite
 //  - Chiffres du catalogue : lib/catalogue-chiffres.ts, une seule source,
 //    testée contre content-pro quand le submodule est présent.
+//
+// 1er decembre 2026 - connecteur CISO Assistant : l'envoi des campagnes est
+// retire (creer une campagne dans CISO Assistant y cree une evaluation de
+// conformite par referentiel charge). Restent 16 surfaces ; le nombre de
+// routes citees est compte dans lib/ciso-assistant/client.ts par
+// app/integrations/ciso-assistant/pages.test.ts.
 
 import { Fragment } from "react";
 import Link from "next/link";
@@ -461,9 +467,9 @@ const ROWS: Row[] = [
   },
   {
     category: "Intégrations",
-    feature: "Connecteur GRC natif (CISO Assistant) - 17 surfaces v2.2",
+    feature: "Connecteur GRC natif (CISO Assistant) - 16 surfaces v2.2",
     humanix: win(
-      "Oui - Evidences + PDF Ed25519, Findings, RiskScenarios, Incidents, Métrologie, Dashboard, Asset Workforce, Threats catalog, Teams, Campaigns, Live Mode temps réel. 24 endpoints OpenAPI alignés.",
+      "Oui - Evidences + PDF Ed25519, Findings, RiskScenarios, Incidents, Métrologie, Dashboard, Asset Workforce, Threats catalog, Teams, Live Mode temps réel. 22 routes de l'API CISO Assistant appelées.",
     ),
     knowbe4: loss("Non"),
     cyberGuru: loss("Non"),

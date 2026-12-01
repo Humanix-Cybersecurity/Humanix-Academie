@@ -119,9 +119,9 @@ docker compose exec app sh -c 'case "$AUTH_SECRET" in demo-secret-change-me*) ec
 `AUTH_SECRET` ne signe pas que les sessions. En changer :
 
 - déconnecte tout le monde ;
-- rend illisibles les mots de passe SMTP (`/admin/smtp`) et CISO Assistant
-  (`/admin/integrations/ciso-assistant`) enregistrés : ils sont chiffrés avec
-  une clé qui en dérive, il faut les ressaisir ;
+- rend illisibles le mot de passe SMTP (`/admin/smtp`) et le jeton CISO
+  Assistant (`/admin/integrations/ciso-assistant`) enregistrés : ils sont
+  chiffrés avec une clé qui en dérive, il faut les ressaisir ;
 - invalide les invitations et les liens de connexion déjà envoyés, à
   renvoyer ;
 - invalide les liens de désinscription des mails déjà envoyés, et les liens

@@ -5,7 +5,9 @@
 // Acces : ADMIN / RSSI / SUPERADMIN du tenant. Cf. layout admin.
 //
 // Sections :
-//   1. Form de configuration (Base URL, username, password, folder, SSL).
+//   1. Form de configuration (URL de base, jeton d'acces personnel, folder,
+//      SSL). Le jeton n'est jamais renvoye au navigateur : le formulaire ne
+//      recoit que `hasToken`.
 //   2. Boutons "Tester la connexion" + "Supprimer la connexion".
 //   3. Bouton "Synchroniser" par framework (ouvre le terminal SSE).
 //   4. Historique des 20 derniers runs (status, framework, OK/Total, durée).
@@ -35,9 +37,9 @@ const STATUS_BADGES: Record<string, { label: string; color: string }> = {
 
 const TEST_STATUS_LABELS: Record<string, string> = {
   ok: "OK",
-  auth_failed: "Authentification refusée",
+  auth_failed: "Jeton refusé ou absent",
   unreachable: "Inaccessible",
-  schema_error: "Schéma incompatible",
+  schema_error: "Réponse inattendue",
   redirect_refused: "Redirection refusée",
   unknown: "Erreur inconnue",
 };
@@ -115,7 +117,7 @@ export default async function CisoAssistantAdminPage() {
           connection
             ? {
                 baseUrl: connection.baseUrl,
-                username: connection.username,
+                hasToken: Boolean(connection.tokenEnc),
                 folderName: connection.folderName,
                 ownerEmail: connection.ownerEmail,
                 verifySSL: connection.verifySSL,
@@ -126,7 +128,6 @@ export default async function CisoAssistantAdminPage() {
                 createIncidents: connection.createIncidents,
                 pushMetrologySamples: connection.pushMetrologySamples,
                 syncGroupsAsTeams: connection.syncGroupsAsTeams,
-                syncCampaigns: connection.syncCampaigns,
                 enableLiveMode: connection.enableLiveMode,
                 lastLiveSyncAt:
                   connection.lastLiveSyncAt?.toISOString() ?? null,
@@ -213,12 +214,13 @@ export default async function CisoAssistantAdminPage() {
         </h3>
         <ol className="text-sm text-gray-600 dark:text-gray-400 space-y-1.5 list-decimal pl-5">
           <li>
-            Connectez votre instance CISO Assistant ci-dessus (URL + un compte
-            avec droits d'écriture sur les evidences).
+            Connectez votre instance CISO Assistant ci-dessus : son URL et un
+            jeton d'accès personnel, créé dans CISO Assistant par une personne
+            qui peut y écrire les preuves.
           </li>
           <li>
-            Cliquez sur <strong>Tester la connexion</strong> pour vérifier
-            qu'Humanix peut s'authentifier et créer un folder dédié.
+            Cliquez sur <strong>Tester la connexion</strong> pour vérifier que
+            le jeton est accepté et qu'Humanix peut créer un folder dédié.
           </li>
           <li>
             Sélectionnez un framework (ISO 27001:2022, NIS2, RGPD, ANSSI HG ou
@@ -247,8 +249,9 @@ export default async function CisoAssistantAdminPage() {
             /admin/audit
           </a>{" "}
           (actions <code>CISO_CONNECTION_*</code> et <code>CISO_SYNC_*</code>).
-          Le password CISO Assistant est chiffré AES-256-GCM avec une clé
-          dérivée par HKDF de <code>AUTH_SECRET</code>.
+          Le jeton d'accès personnel est chiffré en AES-256-GCM avec une clé
+          dérivée par HKDF de <code>AUTH_SECRET</code>, et n'est jamais
+          réaffiché.
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
           Chaque preuve uploadée dans CISO Assistant est accompagnée d'un{" "}

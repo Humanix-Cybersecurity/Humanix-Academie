@@ -65,8 +65,9 @@ openssl rand -base64 32
   refuse de démarrer
 - Ne recopie jamais une valeur d'exemple, celle de cette page comprise : le
   conteneur refuse de démarrer avec les valeurs que ce dépôt a publiées
-- Régénérer = déconnecter tout le monde, et rendre illisibles les mots de
-  passe SMTP et CISO Assistant enregistrés (voir [upgrade.md](./upgrade.md))
+- Régénérer = déconnecter tout le monde, et rendre illisibles le mot de
+  passe SMTP et le jeton CISO Assistant enregistrés (voir
+  [upgrade.md](./upgrade.md))
 - Ne JAMAIS commiter en git (gitignore couvre `.env`)
 - Stocker dans un secret manager en production
 
