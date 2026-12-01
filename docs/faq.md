@@ -232,8 +232,10 @@ Oui, **intégration native** via le connecteur officiel
 (`connectors/ciso-assistant/`). Voir
 [docs/INTEGRATION_CISO_ASSISTANT.md](./INTEGRATION_CISO_ASSISTANT.md).
 
-CISO Assistant peut puller les preuves de conformité Humanix (campagnes de
-sensibilisation, scores, registres) en pur format OSCAL standard.
+Le connecteur pousse vers CISO Assistant les preuves de conformité Humanix
+(suivi de la sensibilisation, scores, statut de chaque contrôle) au format
+`ciso-assistant-v1`. Un export OSCAL existe aussi : il est valide au schéma
+officiel du NIST, et son import dans un outil tiers n'a pas été essayé.
 
 ### 19. Compatible avec mon SIEM (Sentinel, Splunk, Sekoia) ?
 
@@ -242,7 +244,7 @@ Oui :
 - **Microsoft Sentinel** : workbook officiel + KQL fournis
 - **Splunk** : format HEC + SPL
 - **Sekoia.io / QRadar / Wazuh / Graylog / Elastic** : format CEF v1
-- **OSCAL** : format générique pour tout outil GRC compatible NIST
+- **OSCAL** : document Assessment Results valide au schéma officiel du NIST (import dans un outil tiers non essayé)
 
 Voir [docs/INTEGRATIONS_ECOSYSTEME.md](./INTEGRATIONS_ECOSYSTEME.md).
 

@@ -177,7 +177,7 @@ export const TIERS: PricingTier[] = [
       "Option hébergement SecNumCloud",
       "Marque blanche complète + portail revendeur multi-clients",
       "Veille des fuites de données salariés (RSSI · encadré DPA)",
-      "Connecteurs souverains 🇫🇷 (Sekoia, HarfangLab, Vade)",
+      "Connecteurs souverains 🇫🇷 (Sekoia, HarfangLab, Mailinblack)",
       "Objectif de disponibilité 99,9 %",
       "Support prioritaire + accompagnement DPO",
       "Onboarding sur site + ateliers présentiels",

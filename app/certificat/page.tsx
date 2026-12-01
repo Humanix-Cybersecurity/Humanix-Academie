@@ -280,9 +280,9 @@ export default function CertificatPage() {
                 Pour l'auditeur
               </p>
               <p className="text-sm text-primary-900 dark:text-primary-200">
-                Export <strong>OSCAL v1.1.2</strong> (NIST) intégrable
-                directement dans CISO Assistant. Mapping technique préétabli
-                vers les contrôles NIS2.
+                Export <strong>OSCAL v1.1.2</strong> (NIST), valide au schéma
+                officiel. Vers CISO Assistant, un connecteur dédié pousse les
+                preuves. Mapping technique préétabli vers les contrôles NIS2.
               </p>
             </div>
           </div>

@@ -53,7 +53,7 @@ type Integration = {
     | "Standards"
     | "Agents IA";
   status: IntegrationStatus | "on-demand";
-  origin: "FR" | "EU" | "US" | "Standard";
+  origin: "FR" | "EU" | "UK" | "US" | "Standard";
   description: string;
   href?: string;
   releasedAt?: string;
@@ -81,7 +81,7 @@ const INTEGRATIONS: Integration[] = [
     status: "live",
     origin: "Standard",
     description:
-      "Format pivot officiel NIST. Compatibilité instantanée avec Eramba, OpenSCAP, RegScale et tout outil OSCAL-aware. Sortie via /api/v1/evidence-export?format=oscal-v1.",
+      "Format d'échange du NIST. Le document est valide au schéma officiel (Assessment Results 1.1.2) ; son import dans un outil tiers n'a pas été essayé. Sortie via /api/v1/evidence-export?format=oscal-v1.",
     href: "/integrations/ciso-assistant",
     releasedAt: "Mai 2026",
     emoji: "📜",
@@ -252,11 +252,13 @@ const INTEGRATIONS: Integration[] = [
     category: "Email security",
     // Beta : jamais essaye avec un compte reel de l'un ou de l'autre.
     status: "beta",
-    origin: "FR",
+    // Ni drapeau ni origine : c'est un recepteur generique, et Vade n'est
+    // plus un editeur francais (Hornetsecurity en 2024, Proofpoint en 2025).
+    origin: "Standard",
     description:
       "Pont HTTP : le signalement d'un message bloqué devient une formation pour ses destinataires. Aucun des deux éditeurs ne documente de webhook sortant : un relais reste à votre charge.",
     href: "/integrations/mailinblack-vade",
-    emoji: "🇫🇷",
+    emoji: "✉️",
   },
   // ============ Sur demande - hors-FR ============
   {
@@ -266,7 +268,7 @@ const INTEGRATIONS: Integration[] = [
     status: "on-demand",
     origin: "US",
     description:
-      "GRC US automatisé (SOC2, ISO 27001). Connecteur sur-mesure facturé en prestation séparée - ou consommation directe via format OSCAL existant.",
+      "GRC US automatisé (SOC2, ISO 27001). Connecteur sur-mesure facturé en prestation séparée.",
     emoji: "🇺🇸",
   },
   {
@@ -275,7 +277,8 @@ const INTEGRATIONS: Integration[] = [
     category: "GRC / Conformité",
     status: "on-demand",
     origin: "US",
-    description: "GRC US automatisé. Idem : sur-mesure ou via format OSCAL.",
+    description:
+      "GRC US automatisé. Connecteur sur-mesure facturé en prestation séparée.",
     emoji: "🇺🇸",
   },
   {
@@ -285,7 +288,7 @@ const INTEGRATIONS: Integration[] = [
     status: "on-demand",
     origin: "US",
     description:
-      "GRC grand compte. Connecteur sur-mesure facturé en prestation séparée. Format OSCAL consommable directement.",
+      "GRC grand compte. Connecteur sur-mesure facturé en prestation séparée.",
     emoji: "🇺🇸",
   },
   {
@@ -293,10 +296,12 @@ const INTEGRATIONS: Integration[] = [
     name: "Eramba",
     category: "GRC / Conformité",
     status: "on-demand",
-    origin: "EU",
+    // Eramba Ltd est a Londres ; sa documentation ne montre qu'un import
+    // CSV. Avant : une autre nationalite, et lecteur d'OSCAL « sans dev ».
+    origin: "UK",
     description:
-      "GRC open-source suisse. Compatible directement via format OSCAL v1.1.2 - aucun dev nécessaire côté Humanix.",
-    emoji: "🇪🇺",
+      "GRC à édition communautaire open source, édité à Londres. Connecteur sur-mesure facturé en prestation séparée.",
+    emoji: "🇬🇧",
   },
   {
     slug: "crowdstrike",
@@ -541,9 +546,11 @@ function IntegrationCard({ integration }: { integration: Integration }) {
         ? "🇫🇷 FR"
         : origin === "EU"
           ? "🇪🇺 UE"
-          : origin === "US"
-            ? "🇺🇸 US"
-            : "📐 Standard"}
+          : origin === "UK"
+            ? "🇬🇧 UK"
+            : origin === "US"
+              ? "🇺🇸 US"
+              : "📐 Standard"}
     </span>
   );
 

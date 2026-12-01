@@ -502,10 +502,11 @@ export default function ManifestePage() {
                     </h3>
                     <p className="text-sm text-gray-600 dark:text-gray-300">
                       Format OSCAL v1.1.2 du NIST exporté sur un endpoint
-                      simple. Compatible CISO Assistant, Eramba, RegScale. Plus
-                      jamais de copier-coller manuel pour ton audit ISO 27001,
-                      NIS2 ou Sapin II (1 M€ d'amende encourue en cas de défaut
-                      de formation anti-corruption).
+                      simple, valide au schéma officiel. Pour CISO Assistant, un
+                      connecteur dédié pousse les preuves. Plus jamais de
+                      copier-coller manuel pour ton audit ISO 27001, NIS2 ou
+                      Sapin II (1 M€ d'amende encourue en cas de défaut de
+                      formation anti-corruption).
                     </p>
                   </div>
                   <div className="sm:col-span-2">
@@ -515,7 +516,7 @@ export default function ManifestePage() {
     evidence-export?framework=NIS2&format=oscal-v1"
 
 → assessment-results.json (NIST OSCAL v1.1.2)
-→ Import direct CISO Assistant en 1 clic.`}
+→ valide au schéma officiel du NIST.`}
                     </pre>
                   </div>
                 </div>

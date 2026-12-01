@@ -249,7 +249,7 @@ export function recommendPlan(
         monthlyPrice: "Sur devis",
         annualEstimate: "À partir de ~5 000 € HT / an",
         rationale:
-          "Pour les ETI : déploiement multi-tenant (filiales), SSO SAML/SCIM enterprise, option SecNumCloud, white-label, SLA 99,9 %, DPO partagé, connecteurs souverains FR (Sekoia, HarfangLab, Vade).",
+          "Pour les ETI : déploiement multi-tenant (filiales), SSO SAML/SCIM enterprise, option SecNumCloud, white-label, SLA 99,9 %, DPO partagé, connecteurs souverains FR (Sekoia, HarfangLab, Mailinblack).",
         ctaUrl: "/contact",
       };
   }

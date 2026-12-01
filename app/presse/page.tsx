@@ -35,7 +35,7 @@ const PITCH_30S = `Humanix Académie est la première plateforme française open
 
 const PITCH_2MIN = `90 % des cyberattaques passent par un humain - peu importe la taille de la structure visée, du particulier piégé au grand groupe. 90 % des outils pour former cet humain viennent des États-Unis et coûtent 8 000 € à 30 000 € par an, hors de portée de l'écrasante majorité.
 
-Humanix Académie comble ce vide. C'est une plateforme de cybersensibilisation 100 % française, pensée pour s'adapter à tout contexte : un particulier qui veut protéger sa famille, une association qui débute, une équipe de 15 personnes, une PME, une collectivité, un grand groupe. Modules de 5 minutes, gamification, mascotte évolutive, contenu en français, intégrations natives avec les outils français du quotidien (Lucca pour le HR, GLPI pour l'ITSM, Sekoia.io pour le SIEM, HarfangLab pour l'EDR, Mailinblack et Vade pour l'anti-phishing).
+Humanix Académie comble ce vide. C'est une plateforme de cybersensibilisation 100 % française, pensée pour s'adapter à tout contexte : un particulier qui veut protéger sa famille, une association qui débute, une équipe de 15 personnes, une PME, une collectivité, un grand groupe. Modules de 5 minutes, gamification, mascotte évolutive, contenu en français, intégrations natives avec les outils français du quotidien (Lucca pour le HR, GLPI pour l'ITSM, Sekoia.io pour le SIEM, HarfangLab pour l'EDR, Mailinblack pour l'anti-phishing).
 
 Le 26 mai 2026, Humanix-Cybersecurity ouvre l'intégralité du code source de la plateforme sous licence GNU AGPLv3, sur le modèle de CISO Assistant (intuitem) et OpenCTI (Filigran). La plateforme devient gratuite en self-host pour toute organisation qui souhaite l'héberger elle-même. Une offre cloud souveraine reste disponible à partir de 0 € par mois (forever-free, 5 utilisateurs), 19 € par mois (15 utilisateurs), ou 3 € par utilisateur par mois (Pro standard) pour les structures qui préfèrent que Humanix gère l'infrastructure.
 
@@ -61,9 +61,11 @@ const FAITS_CLES = [
   { label: "Hébergement", value: "France garantie (Scaleway Paris)" },
   { label: "IA utilisée", value: "Mistral AI (souverain français)" },
   {
-    label: "Connecteurs natifs livrés",
+    // Les chiffres sont ceux du hub /integrations : app/integrations/
+    // annonces.test.ts echoue s'ils s'en ecartent.
+    label: "Connecteurs natifs",
     value:
-      "11 (CISO Assistant, OSCAL, SCIM v2, Sentinel, Splunk, Lucca, GLPI, Sekoia, HarfangLab, Mailinblack, Vade)",
+      "14 livrés (CISO Assistant, format OSCAL, webhooks signés, SCIM v2, Outlook, Gmail, serveur MCP, Sentinel, Splunk, format CEF, Lucca, GLPI, CyberMalveillance.gouv.fr, Sekoia.io) et 2 en bêta (HarfangLab, pont pour les filtres de messagerie)",
   },
   {
     label: "Conformité",
@@ -106,7 +108,7 @@ const FAQ_JOURNALISTES = [
   },
   {
     q: "Quels sont vos partenariats annoncés ?",
-    a: "Aucun partenariat commercial signé à ce jour. Côté technique, Humanix Académie expose des connecteurs natifs vers plusieurs outils souverains français (CISO Assistant d'intuitem, Sekoia.io, HarfangLab, Mailinblack, Vade Secure, Lucca, GLPI). Ces connecteurs sont prêts à l'emploi côté Humanix - libre à chaque éditeur de les utiliser ou de discuter d'une intégration plus poussée. Référencement auprès de CyberMalveillance.gouv.fr (GIP ACYMA) à instruire après le launch.",
+    a: "Aucun partenariat commercial signé à ce jour. Côté technique, Humanix Académie expose des connecteurs natifs vers plusieurs outils souverains français (CISO Assistant d'intuitem, Sekoia.io, Lucca, GLPI), prêts à l'emploi côté Humanix. Deux autres sont en bêta, jamais essayés sur un compte réel de l'éditeur : HarfangLab, et un pont pour les filtres de messagerie comme Mailinblack. Libre à chaque éditeur de les utiliser ou de discuter d'une intégration plus poussée. Référencement auprès de CyberMalveillance.gouv.fr (GIP ACYMA) à instruire après le launch.",
   },
   {
     q: "Combien de personnes derrière le projet ?",

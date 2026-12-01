@@ -74,7 +74,8 @@ En cas de contrôle AFA, l'entreprise doit fournir :
 Humanix génère tout ça automatiquement via :
 
 ```bash
-# Export OSCAL pour import direct dans CISO Assistant
+# Export OSCAL (document valide au schéma officiel du NIST ; pour
+# CISO Assistant, le format par défaut `ciso-assistant-v1`)
 GET /api/v1/evidence-export?framework=SAPIN2&format=oscal-v1
 
 # Rapport PDF dédié pour audit AFA

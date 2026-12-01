@@ -202,12 +202,12 @@ export default function CisoAssistantIntegrationPage() {
               correspondances NIS2, RGPD, ANSSI Hygiène Informatique et NIST CSF
               arrivent ensuite. Contribution future sur{" "}
               <a
-                href="https://github.com/intuitem/risk-libraries"
+                href="https://github.com/intuitem/ciso-assistant-community/tree/main/backend/library/libraries"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-accent-500 underline"
               >
-                intuitem/risk-libraries
+                les bibliothèques de ciso-assistant-community
               </a>
               .
             </p>
@@ -535,9 +535,9 @@ export default function CisoAssistantIntegrationPage() {
             </summary>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
               Non. Le format <code>ciso-assistant-v1</code> est documenté et
-              stable. N'importe quel outil GRC - Eramba, MetricStream,
-              ServiceNow GRC, ou un script maison - peut consommer le service.
-              Le format <code>raw</code> donne accès aux données brutes.
+              stable : un autre outil GRC ou un script maison peut le lire,
+              moyennant une intégration à écrire. Le format <code>raw</code>{" "}
+              donne accès aux données brutes.
             </p>
           </details>
           <details className="card">
