@@ -88,7 +88,10 @@ export async function GET(req: Request) {
   const frameworkParam = url.searchParams.get("framework");
   const formatParam = url.searchParams.get("format") ?? "ciso-assistant-v1";
   const controlsParam = url.searchParams.get("controls");
-  const sinceParam = url.searchParams.get("since");
+  // Pas de parametre `since`. La route en lisait un, le controlait et le
+  // recopiait dans le journal, mais ne filtrait rien avec : un export est un
+  // instantane, ses preuves n'ont pas de date. Un parametre qui ne fait rien
+  // est une promesse non tenue ; il est retire, et ignore s'il est envoye.
 
   if (!frameworkParam) {
     return NextResponse.json(
@@ -124,13 +127,6 @@ export async function GET(req: Request) {
   const controlsFilter = controlsParam
     ? new Set(controlsParam.split(",").map((s) => s.trim()))
     : null;
-  const sinceDate = sinceParam ? new Date(sinceParam) : null;
-  if (sinceDate && Number.isNaN(sinceDate.getTime())) {
-    return NextResponse.json(
-      { error: "invalid_since", message: "Format ISO 8601 attendu." },
-      { status: 400 },
-    );
-  }
 
   // ----- 4. Données tenant + metriques -----
   const tenant = await db.tenant.findUnique({
@@ -211,7 +207,6 @@ export async function GET(req: Request) {
           format: formatParam,
           controls_count: evidences.length,
           api_key_id: auth.apiKeyId,
-          ...(sinceDate && { since: sinceDate.toISOString() }),
         },
       },
     })

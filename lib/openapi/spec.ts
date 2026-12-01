@@ -213,11 +213,15 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
       ConformityScore: objet({
         conformityScore: {
           type: "integer",
+          minimum: 0,
+          maximum: 100,
           description:
             "40 % de `activationRate`, plus 60 % de `completedEpisodes` rapporté à `totalEpisodes` (en pourcentage).",
         },
         activationRate: {
           type: "integer",
+          minimum: 0,
+          maximum: 100,
           description:
             "`activatedSeats` rapporté à `totalSeats`, en pourcentage.",
         },
@@ -228,16 +232,16 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
         activatedSeats: {
           type: "integer",
           description:
-            "Comptes de l'organisation, quel que soit leur rôle, qui ont terminé au moins un épisode.",
+            "Sièges dont le compte a terminé au moins un épisode. Les autres comptes de l'organisation (administration, RSSI, encadrement, comptes désactivés) ne sont pas comptés.",
         },
         completedEpisodes: {
           type: "integer",
           description:
-            "Épisodes terminés, tous comptes de l'organisation confondus.",
+            "Épisodes terminés par les sièges, parmi ceux des saisons publiées que l'organisation voit.",
         },
         totalEpisodes: {
           type: "integer",
-          description: "Épisodes publiés multipliés par `totalSeats`.",
+          description: "Épisodes de ces saisons multipliés par `totalSeats`.",
         },
         verdict: {
           type: "string",
@@ -565,7 +569,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
       get: {
         summary: "Score de conformité global",
         description:
-          "Score global de l'organisation. Il ne dépend d'aucun référentiel : l'état d'un référentiel, contrôle par contrôle, est rendu par `/evidence-export`.",
+          "Score global de l'organisation, de 0 à 100, calculé sur ses comptes d'apprenant actifs. Il ne dépend d'aucun référentiel : l'état d'un référentiel, contrôle par contrôle, est rendu par `/evidence-export`.",
         tags: ["Compliance"],
         responses: {
           "200": {
@@ -587,7 +591,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
         description: `État de chaque contrôle d'un référentiel que Humanix sait prouver, avec ses preuves, dans le format demandé :
 - \`ciso-assistant-v1\` (défaut) : JSON, résumé et contrôles ;
 - \`raw\` : JSON, avec les métriques brutes de l'organisation ;
-- \`oscal-v1\` : OSCAL Assessment Results (NIST) ;
+- \`oscal-v1\` : OSCAL Assessment Results, modèle 1.1.2 du NIST. Un contrôle évalué y a un constat, \`satisfied\` ou \`not-satisfied\` ; un contrôle non évalué n'en a pas et figure dans \`exclude-controls\` ;
 - \`splunk-cim-v1\` : NDJSON au modèle Splunk CIM, un événement par contrôle ;
 - \`sentinel-cef-v1\` : lignes CEF (Sentinel, QRadar, Sekoia), une par contrôle.
 
@@ -622,13 +626,6 @@ Limité à 10 appels par heure et par organisation. Chaque appel est journalisé
               "Références de contrôles séparées par des virgules : seuls ces contrôles sont rendus.",
             schema: { type: "string", example: "A.6.3,A.5.24" },
           },
-          {
-            name: "since",
-            in: "query",
-            description:
-              "Date ISO 8601. Elle est contrôlée (`400` si elle est illisible) et consignée dans le journal ; elle ne filtre pas le résultat.",
-            schema: date,
-          },
         ],
         responses: {
           "200": {
@@ -642,7 +639,8 @@ Limité à 10 appels par heure et par organisation. Chaque appel est journalisé
               "application/oscal+json": {
                 schema: {
                   type: "object",
-                  description: "Document OSCAL Assessment Results.",
+                  description:
+                    "Document OSCAL Assessment Results, valide au schéma JSON du modèle 1.1.2. Il n'existe pas de plan d'évaluation au format OSCAL : `import-ap` désigne la ressource de `back-matter` qui décrit la méthode.",
                   additionalProperties: true,
                 },
               },
@@ -661,7 +659,7 @@ Limité à 10 appels par heure et par organisation. Chaque appel est journalisé
             },
           },
           "400": erreur(
-            "Paramètre absent ou refusé : `missing_parameter`, `unsupported_framework`, `unsupported_format`, `invalid_since`.",
+            "Paramètre absent ou refusé : `missing_parameter`, `unsupported_framework`, `unsupported_format`.",
           ),
           ...ERREURS_CLE,
           "404": erreur("`tenant_not_found`."),

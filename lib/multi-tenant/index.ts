@@ -12,6 +12,7 @@
 // il faut TOUJOURS verifier que l'utilisateur courant a bien le droit de
 // voir ce tenant via canAccessTenant().
 
+import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
 
 export type TenantNode = {
@@ -180,14 +181,14 @@ export async function buildConsolidatedStats(rootTenantId: string): Promise<{
 }> {
   const tenantIds = await getDescendantTenantIds(rootTenantId);
 
-  const [users, progress, allTenants] = await Promise.all([
+  const [users, toutesProgressions, allTenants] = await Promise.all([
     db.user.findMany({
       where: { tenantId: { in: tenantIds }, isActive: true, role: "LEARNER" },
       select: { id: true, tenantId: true, riskScore: true },
     }),
     db.progress.findMany({
       where: { tenantId: { in: tenantIds }, status: "COMPLETED" },
-      select: { tenantId: true, userId: true },
+      select: { tenantId: true, userId: true, episodeId: true },
     }),
     db.tenant.findMany({
       where: { id: { in: tenantIds } },
@@ -195,6 +196,13 @@ export async function buildConsolidatedStats(rootTenantId: string): Promise<{
     }),
   ]);
 
+  // Seules comptent les progressions des sieges : sans ce tri, la page
+  // pouvait afficher plus de sieges actives que de sieges
+  // (cf. lib/conformite/score-global.ts).
+  const progress = progressionsComptees(
+    toutesProgressions,
+    users.map((u) => u.id),
+  );
   const totalSeats = users.length;
   const activatedSeats = new Set(progress.map((p) => p.userId)).size;
   const completedEpisodes = progress.length;

@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
+import {
+  calculerScoreConformite,
+  progressionsComptees,
+} from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
 import { ConformityReport } from "@/lib/pdf-report";
 
@@ -19,7 +23,7 @@ export async function GET() {
   }
   const tenantId = await getCurrentTenantId();
 
-  const [tenant, users, saisons, allProgress] = await Promise.all([
+  const [tenant, users, saisons, toutesProgressions] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenantId } }),
     db.user.findMany({ where: { tenantId, role: "LEARNER", isActive: true } }),
     // Multi-tenant : saisons globales + custom du tenant uniquement
@@ -41,12 +45,27 @@ export async function GET() {
   if (!tenant)
     return NextResponse.json({ error: "tenant_not_found" }, { status: 404 });
 
-  const totalSeats = users.length;
-  const seenAtLeastOne = new Set(allProgress.map((p) => p.user.id)).size;
-  const activationRate =
-    totalSeats === 0 ? 0 : Math.round((seenAtLeastOne / totalSeats) * 100);
-  const completedEpisodes = allProgress.length;
-  const totalEpisodes = saisons.reduce((s, sa) => s + sa.episodes.length, 0);
+  // Une seule population pour tout le rapport : les comptes d'apprenant
+  // actifs, et leurs seules progressions sur les episodes de ces saisons.
+  // Avant, les episodes termines par les autres comptes (administration,
+  // RSSI, comptes desactives) entraient dans le score imprime sur ce PDF
+  // (cf. lib/conformite/score-global.ts).
+  const sieges = users.map((u) => u.id);
+  const episodes = saisons.flatMap((s) => s.episodes.map((e) => e.id));
+  const allProgress = progressionsComptees(
+    toutesProgressions,
+    sieges,
+    episodes,
+  );
+  const score = calculerScoreConformite({
+    sieges,
+    episodes,
+    terminees: allProgress,
+  });
+  const { totalSeats, activationRate, completedEpisodes, conformityScore } =
+    score;
+  const seenAtLeastOne = score.activatedSeats;
+  const totalEpisodes = episodes.length;
   // Sur le rapport NIS2/conformité : on utilise le score de MAITRISE (riskScore
   // moyen, borne 0..100) plutot que la moyenne des Progress.score qui est de
   // l'XP brute (peut depasser 100, faux ami sur un PDF de conformité). L'XP
@@ -57,11 +76,6 @@ export async function GET() {
       : Math.round(
           users.reduce((s, u) => s + (u.riskScore ?? 50), 0) / totalSeats,
         );
-  const conformityScore = Math.round(
-    activationRate * 0.4 +
-      (completedEpisodes / Math.max(totalEpisodes * totalSeats, 1)) * 100 * 0.6,
-  );
-
   const saisonsBreakdown = saisons.map((s) => {
     const completedBy = new Set<string>();
     for (const u of users) {
