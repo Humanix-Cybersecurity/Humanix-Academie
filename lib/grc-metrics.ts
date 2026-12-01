@@ -3,6 +3,7 @@
 // Centralise les requetes Prisma pour eviter de les dupliquer dans l'endpoint
 // /api/v1/evidence-export et dans la page /integrations/ciso-assistant (preview).
 
+import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
 import type { ArtifactSource } from "@/lib/mapping-grc";
 
@@ -10,8 +11,8 @@ export type GrcMetrics = {
   tenantScore: number; // 0-1, score de maturite cyber humaine
   completionRate: number; // 0-1, taux de completion sensibilisation
   phishingReportRate: number; // 0-1, taux de signalement phishing
-  totalUsers: number;
-  activeUsers: number;
+  totalUsers: number; // comptes d'apprenant actifs
+  activeUsers: number; // parmi eux, ceux qui ont termine au moins un episode
   totalEpisodes: number;
   completedEpisodes: number;
   certificatesCount: number;
@@ -59,11 +60,30 @@ export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
     (s: number, sa: { episodes: { id: string }[] }) => s + sa.episodes.length,
     0,
   );
-  const completed = allProgress.filter(
-    (p: { status: string }) => p.status === "COMPLETED",
+  // UNE SEULE POPULATION, ET SEULEMENT CE QUI EST TERMINE.
+  //
+  // Ces metriques decident du statut d'un controle dans l'export de preuves :
+  // elles ne doivent jamais surcoter (cf. lib/mapping-grc.ts). Deux choses
+  // les gonflaient :
+  //   - les progressions de TOUS les comptes etaient rapportees aux seuls
+  //     comptes d'apprenant actifs : un compte d'administration qui
+  //     parcourait les modules faisait passer un controle de « partiel » a
+  //     « conforme » ;
+  //   - un compte etait dit actif des qu'il avait une progression, meme
+  //     NOT_STARTED. Or l'arrivee d'une personne cree ces lignes pour les
+  //     parcours obligatoires : tout le monde etait « actif » sans avoir rien
+  //     fait, et le score partait de 0,4.
+  // On ne garde donc que les episodes TERMINES, par un siege, parmi ceux du
+  // catalogue compte. C'est la regle de lib/conformite/score-global.ts.
+  const completed = progressionsComptees(
+    allProgress.filter((p: { status: string }) => p.status === "COMPLETED"),
+    users.map((u: { id: string }) => u.id),
+    saisons.flatMap((sa: { episodes: { id: string }[] }) =>
+      sa.episodes.map((e) => e.id),
+    ),
   );
   const seenAtLeastOne = new Set(
-    allProgress.map((p: { userId: string }) => p.userId),
+    completed.map((p: { userId: string }) => p.userId),
   ).size;
   const activationRate = totalUsers === 0 ? 0 : seenAtLeastOne / totalUsers;
   const completionRate =

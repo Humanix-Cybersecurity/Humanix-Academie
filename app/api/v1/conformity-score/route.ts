@@ -2,6 +2,7 @@
 // GET /api/v1/conformity-score - score global de conformité cyber humaine
 import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
+import { calculerScoreConformite } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -27,34 +28,18 @@ export async function GET(req: Request) {
     }),
   ]);
 
-  const totalSeats = users.length;
-  const totalEpisodes = saisons.reduce((s, sa) => s + sa.episodes.length, 0);
-  const seenAtLeastOne = new Set(allProgress.map((p) => p.userId)).size;
-  const activationRate =
-    totalSeats === 0 ? 0 : Math.round((seenAtLeastOne / totalSeats) * 100);
-  const conformityScore = Math.round(
-    activationRate * 0.4 +
-      (allProgress.length / Math.max(totalEpisodes * totalSeats, 1)) *
-        100 *
-        0.6,
-  );
+  // Une seule population : seules comptent les progressions des comptes
+  // d'apprenant actifs, sur les episodes de ces saisons. Sans ce tri, un
+  // compte d'administration qui parcourait les modules gonflait le score,
+  // jusqu'a depasser 100 (cf. lib/conformite/score-global.ts).
+  const score = calculerScoreConformite({
+    sieges: users.map((u) => u.id),
+    episodes: saisons.flatMap((s) => s.episodes.map((e) => e.id)),
+    terminees: allProgress,
+  });
 
   return NextResponse.json({
-    data: {
-      conformityScore,
-      activationRate,
-      totalSeats,
-      activatedSeats: seenAtLeastOne,
-      completedEpisodes: allProgress.length,
-      totalEpisodes: totalEpisodes * totalSeats,
-      verdict:
-        conformityScore >= 80
-          ? "EXCELLENT"
-          : conformityScore >= 50
-            ? "CORRECT"
-            : "À AMÉLIORER",
-      computedAt: new Date().toISOString(),
-    },
+    data: { ...score, computedAt: new Date().toISOString() },
     meta: { tenantId: a.tenantId },
   });
 }

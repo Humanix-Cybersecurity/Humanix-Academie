@@ -3,24 +3,33 @@
 // Sortie : Assessment Results Model.
 // Reference : https://pages.nist.gov/OSCAL/reference/latest/assessment-results/json-outline/
 //
-// Pourquoi OSCAL ? C'est le format pivot officiel NIST pour echanger des
-// preuves de conformite entre outils GRC. Eramba, OpenSCAP, RegScale, et
-// tout outil OSCAL-aware peuvent ingerer notre sortie sans developpement
-// specifique.
+// Pourquoi OSCAL ? C'est le format pivot du NIST pour echanger des preuves de
+// conformite entre outils GRC.
+//
+// Ce qui est verifie : le document est valide au schema JSON officiel du
+// modele (oscal_assessment-results_schema.json, 1.1.2), et lib/oscal.test.ts
+// en tient les regles (objets fermes, etats admis, aucun tableau vide). Son
+// import dans un outil tiers n'a pas ete essaye.
 //
 // Mapping de notre modele Humanix vers OSCAL :
-//  - tenant Humanix         -> "subject" + "metadata.organization"
-//  - control Humanix         -> "objective" et "finding"
-//  - statut compliant        -> objective.status.state = "satisfied"
-//  - statut partial / non    -> objective.status.state = "other-than-satisfied"
-//  - statut not_assessed     -> objective.status.state = "not-applicable"
+//  - controle evalue         -> un "finding", cite dans "include-controls"
+//  - statut compliant        -> finding.target.status.state = "satisfied"
+//  - statut partial / non    -> finding.target.status.state = "not-satisfied"
+//  - statut not_assessed     -> aucun finding : le modele n'a que deux etats.
+//                               Le controle est cite dans "exclude-controls".
 //  - artifacts (pdf, urls)   -> "observation.relevant-evidence"
+//  - plan d'evaluation       -> il n'y en a pas au format OSCAL : "import-ap"
+//                               designe la ressource "back-matter" qui decrit
+//                               la methode.
 
 import crypto from "crypto";
 import type { FrameworkMapping, EvidenceStatus } from "@/lib/mapping-grc";
 
 const OSCAL_VERSION = "1.1.2";
 const HUMANIX_PARTY_UUID = "00000000-0000-4000-8000-000000000001";
+// Page publique qui documente la route d'export. lib/oscal.test.ts verifie
+// qu'elle existe : un lien du document ne doit jamais repondre 404.
+const PAGE_DE_L_EXPORT = "/integrations/api";
 
 export type OscalEvidence = {
   control_ref: string;
@@ -55,12 +64,30 @@ function uuidFromKey(key: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
+/**
+ * Le modele n'admet que deux etats pour un constat. Un controle non evalue
+ * n'en a donc aucun : il n'a pas de constat (cf. `estEvalue`).
+ */
 function statusToOscalState(
-  status: EvidenceStatus,
-): "satisfied" | "other-than-satisfied" | "not-applicable" {
-  if (status === "compliant") return "satisfied";
-  if (status === "not_assessed") return "not-applicable";
-  return "other-than-satisfied";
+  status: Exclude<EvidenceStatus, "not_assessed">,
+): "satisfied" | "not-satisfied" {
+  return status === "compliant" ? "satisfied" : "not-satisfied";
+}
+
+type Evaluee = OscalEvidence & {
+  status: Exclude<EvidenceStatus, "not_assessed">;
+};
+
+function estEvalue(e: OscalEvidence): e is Evaluee {
+  return e.status !== "not_assessed";
+}
+
+/** Le modele refuse un tableau vide : la propriete est alors omise. */
+function siNonVide<C extends string, T>(
+  cle: C,
+  valeurs: T[],
+): Partial<Record<C, T[]>> {
+  return valeurs.length > 0 ? ({ [cle]: valeurs } as Record<C, T[]>) : {};
 }
 
 /**
@@ -78,6 +105,9 @@ export function buildOscalAssessmentResults(args: {
     `humanix-ar-${tenant.id}-${framework.ref}-${generatedAt.toISOString()}`,
   );
   const resultUuid = uuidFromKey(`${arUuid}-result`);
+  // La methode ne change ni avec la date ni avec l'organisation : sa ressource
+  // garde le meme identifiant d'un export a l'autre, pour un referentiel donne.
+  const methodeUuid = uuidFromKey(`humanix-methode-${framework.ref}`);
 
   const observations = evidences.flatMap((e, idx) =>
     e.artifacts
@@ -104,28 +134,44 @@ export function buildOscalAssessmentResults(args: {
       })),
   );
 
-  const findings = evidences.map((e, idx) => ({
-    uuid: uuidFromKey(`${arUuid}-finding-${idx}`),
-    title: `${e.control_ref} - ${e.control_name}`,
-    description:
-      e.scope_note ??
-      `Évaluation automatique Humanix Académie pour le contrôle ${e.control_ref}.`,
-    target: {
-      type: "objective-id",
-      "target-id": e.control_ref,
-      status: { state: statusToOscalState(e.status) },
-      ...(e.score !== undefined && {
-        props: [{ name: "humanix.score", value: String(e.score) }],
-      }),
-    },
-    "related-observations": observations
-      .filter((o) =>
-        o.props.some(
-          (p) => p.name === "humanix.control-ref" && p.value === e.control_ref,
-        ),
-      )
-      .map((o) => ({ "observation-uuid": o.uuid })),
-  }));
+  // L'indice reste celui de la preuve dans l'export : l'identifiant d'un
+  // constat ne depend pas du nombre de controles non evalues avant lui.
+  const findings = evidences.flatMap((e, idx) =>
+    estEvalue(e)
+      ? [
+          {
+            uuid: uuidFromKey(`${arUuid}-finding-${idx}`),
+            title: `${e.control_ref} - ${e.control_name}`,
+            description:
+              e.scope_note ??
+              `Évaluation automatique Humanix Académie pour le contrôle ${e.control_ref}.`,
+            target: {
+              type: "objective-id",
+              "target-id": e.control_ref,
+              status: { state: statusToOscalState(e.status) },
+              ...(e.score !== undefined && {
+                props: [{ name: "humanix.score", value: String(e.score) }],
+              }),
+            },
+            ...siNonVide(
+              "related-observations",
+              observations
+                .filter((o) =>
+                  o.props.some(
+                    (p) =>
+                      p.name === "humanix.control-ref" &&
+                      p.value === e.control_ref,
+                  ),
+                )
+                .map((o) => ({ "observation-uuid": o.uuid })),
+            ),
+          },
+        ]
+      : [],
+  );
+
+  const evalues = evidences.filter(estEvalue);
+  const nonEvalues = evidences.filter((e) => !estEvalue(e));
 
   return {
     "assessment-results": {
@@ -141,7 +187,6 @@ export function buildOscalAssessmentResults(args: {
             type: "organization",
             name: "Humanix-Cybersecurity",
             "email-addresses": ["security@humanix-cybersecurity.fr"],
-            "telephone-numbers": [],
             addresses: [
               {
                 type: "work",
@@ -155,8 +200,13 @@ export function buildOscalAssessmentResults(args: {
           },
         ],
       },
+      // Le modele exige ce lien vers le plan d'evaluation. Humanix n'en publie
+      // aucun au format OSCAL : le lien designe donc, dans le document meme,
+      // la ressource qui decrit la methode (cf. back-matter plus bas).
       "import-ap": {
-        href: `${baseUrl}/api/v1/oscal-component-definition/${framework.ref.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
+        href: `#${methodeUuid}`,
+        remarks:
+          "Humanix Académie ne publie pas de plan d'évaluation au format OSCAL. Ce lien désigne, dans back-matter, la ressource qui décrit la méthode d'évaluation.",
       },
       results: [
         {
@@ -165,31 +215,47 @@ export function buildOscalAssessmentResults(args: {
           description: `Résultats automatisés générés par Humanix Académie pour le tenant ${tenant.name} sur le référentiel ${framework.ref}.`,
           start: generatedAt.toISOString(),
           end: generatedAt.toISOString(),
+          // Les controles de CET export, pas tous ceux du referentiel : le
+          // parametre `controls` de la route peut n'en demander que certains.
           "reviewed-controls": {
             "control-selections": [
               {
-                description: `Contrôles couverts par le mapping Humanix pour ${framework.ref}`,
-                "include-controls": framework.controls.map((c) => ({
-                  "control-id": c.ref,
-                })),
+                description:
+                  `Contrôles de ${framework.ref} évalués par Humanix Académie dans cet export.` +
+                  (nonEvalues.length > 0
+                    ? " Les contrôles exclus n'ont pas pu être évalués : indicateur ou seuil absent."
+                    : ""),
+                ...siNonVide(
+                  "include-controls",
+                  evalues.map((e) => ({ "control-id": e.control_ref })),
+                ),
+                ...siNonVide(
+                  "exclude-controls",
+                  nonEvalues.map((e) => ({ "control-id": e.control_ref })),
+                ),
               },
             ],
           },
-          observations,
-          findings,
-          "local-definitions": {
-            "assessment-subjects": [
-              {
-                type: "party",
-                description: `Tenant Humanix Académie : ${tenant.name}`,
-                "include-subjects": [
-                  { "subject-uuid": HUMANIX_PARTY_UUID, type: "party" },
-                ],
-              },
-            ],
-          },
+          ...siNonVide("observations", observations),
+          ...siNonVide("findings", findings),
         },
       ],
+      "back-matter": {
+        resources: [
+          {
+            uuid: methodeUuid,
+            title: `Méthode d'évaluation Humanix Académie - ${framework.title}`,
+            description:
+              "Évaluation automatique : il n'existe pas de plan d'évaluation au format OSCAL. Pour chaque contrôle, Humanix Académie compare un indicateur mesuré dans l'organisation aux seuils fixés pour ce contrôle. Un contrôle qui ne repose que sur des documents est tenu pour satisfait. Un contrôle sans indicateur ou sans seuil n'est pas évalué.",
+            rlinks: [
+              {
+                href: `${baseUrl}${PAGE_DE_L_EXPORT}`,
+                "media-type": "text/html",
+              },
+            ],
+          },
+        ],
+      },
     },
   };
 }

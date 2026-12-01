@@ -17,6 +17,7 @@
 // layout natif Next.js dans app/admin/layout.tsx.
 import Link from "next/link";
 import { auth } from "@/lib/auth";
+import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import AdminDashboard from "@/components/AdminDashboard";
@@ -36,7 +37,7 @@ export default async function AdminPage() {
   // de voir le dashboard du tenant cible plutot que celui de son home.
   const tenantId = await getCurrentTenantId();
 
-  const [users, saisons, allProgress] = await Promise.all([
+  const [users, saisons, toutesProgressions] = await Promise.all([
     db.user.findMany({ where: { tenantId, role: "LEARNER" } }),
     // Multi-tenant : saisons globales + custom du tenant uniquement
     db.saison.findMany({
@@ -66,6 +67,16 @@ export default async function AdminPage() {
 
   const activeUsers = users.filter((u) => u.isActive);
   const totalSeats = activeUsers.length;
+  // Une seule population pour tout l'ecran : les comptes d'apprenant actifs,
+  // et leurs seules progressions sur les episodes de ces saisons. Avant, les
+  // episodes termines par les autres comptes entraient dans l'activation,
+  // qui pouvait afficher plus de sieges actives que de sieges
+  // (cf. lib/conformite/score-global.ts).
+  const allProgress = progressionsComptees(
+    toutesProgressions,
+    activeUsers.map((u) => u.id),
+    saisons.flatMap((s) => s.episodes.map((e) => e.id)),
+  );
   const seenAtLeastOne = new Set(allProgress.map((p) => p.user.id)).size;
   const activationRate =
     totalSeats === 0 ? 0 : Math.round((seenAtLeastOne / totalSeats) * 100);

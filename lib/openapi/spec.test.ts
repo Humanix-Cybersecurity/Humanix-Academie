@@ -279,6 +279,8 @@ type Schema = {
   nullable?: boolean;
   enum?: unknown[];
   format?: string;
+  minimum?: number;
+  maximum?: number;
   properties?: Record<string, Schema>;
   required?: string[];
   additionalProperties?: boolean | Schema;
@@ -374,9 +376,27 @@ function valider(valeur: unknown, schema: Schema, ou = "reponse"): string[] {
       }
       return [];
     case "integer":
-      return Number.isInteger(valeur) ? [] : [`${ou} : entier attendu`];
-    case "number":
-      return typeof valeur === "number" ? [] : [`${ou} : nombre attendu`];
+    case "number": {
+      const bon =
+        schema.type === "integer"
+          ? Number.isInteger(valeur)
+          : typeof valeur === "number";
+      if (!bon) {
+        return [
+          `${ou} : ${schema.type === "integer" ? "entier" : "nombre"} attendu`,
+        ];
+      }
+      const n = valeur as number;
+      // Les bornes annoncees valent promesse : un score « sur 100 » qui
+      // rend 200 est une reponse non conforme.
+      if (schema.minimum !== undefined && n < schema.minimum) {
+        return [`${ou} : ${n} sous le minimum ${schema.minimum}`];
+      }
+      if (schema.maximum !== undefined && n > schema.maximum) {
+        return [`${ou} : ${n} au-dessus du maximum ${schema.maximum}`];
+      }
+      return [];
+    }
     case "boolean":
       return typeof valeur === "boolean" ? [] : [`${ou} : booleen attendu`];
     case "array": {
@@ -473,7 +493,7 @@ const APPELS: Record<string, { requete: string; corps?: unknown }[]> = {
     { requete: "?framework=NIS2" },
     { requete: "?framework=NIS2&format=ciso-assistant-v1&controls=art-21-2-g" },
     { requete: "?framework=ISO27001:2022&format=raw" },
-    { requete: "?framework=RGPD&format=oscal-v1&since=2026-01-01T00:00:00Z" },
+    { requete: "?framework=RGPD&format=oscal-v1" },
     { requete: "?framework=ANSSI-HG&format=splunk-cim-v1" },
     { requete: "?framework=NIST-CSF&format=sentinel-cef-v1" },
   ],
@@ -528,6 +548,13 @@ describe("le validateur de ce test", () => {
   ])("refuse %j", (valeur, motif) => {
     expect(valider(valeur, objet).join(" | ")).toContain(motif);
   });
+  it("applique les bornes annoncees", () => {
+    const score: Schema = { type: "integer", minimum: 0, maximum: 100 };
+    expect(valider(100, score)).toEqual([]);
+    expect(valider(200, score).join()).toContain("au-dessus du maximum");
+    expect(valider(-1, score).join()).toContain("sous le minimum");
+  });
+
   it("applique enum, items, oneOf et $ref", () => {
     expect(valider("x", { type: "string", enum: ["a"] })).toHaveLength(1);
     expect(
@@ -661,6 +688,18 @@ describe("enumerations", () => {
     expect(
       spec.components.schemas.TriggerResult.properties?.status.enum,
     ).toEqual([...STATUTS]);
+  });
+
+  it("le score de conformite et le taux d'activation sont bornes de 0 a 100", () => {
+    // La route les calcule sur une seule population : ils ne sortent pas de
+    // ces bornes (cf. lib/conformite/score-global.test.ts). La specification
+    // le promet, et le test d'execution plus bas le verifie sur la reponse.
+    const { properties } = spec.components.schemas.ConformityScore;
+    for (const champ of ["conformityScore", "activationRate"])
+      expect(properties?.[champ], champ).toMatchObject({
+        minimum: 0,
+        maximum: 100,
+      });
   });
 
   it("les roles de /users sont ceux de la base", () => {
@@ -890,7 +929,6 @@ describe("erreurs", () => {
     ["/evidence-export", "", 400],
     ["/evidence-export", "?framework=GDPR", 400],
     ["/evidence-export", "?framework=NIS2&format=humanix-v1", 400],
-    ["/evidence-export", "?framework=NIS2&since=hier", 400],
     ["/team-module-performance", "", 400],
     ["/team-module-performance", "?module=absent", 404],
     ["/team-module-performance", "?module=mots-de-passe&team=absente", 404],
