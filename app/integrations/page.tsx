@@ -238,24 +238,24 @@ const INTEGRATIONS: Integration[] = [
     slug: "harfanglab",
     name: "HarfangLab",
     category: "SIEM / Logs",
-    status: "live",
+    // Beta : jamais essaye contre un Manager reel (cf. la page).
+    status: "beta",
     origin: "FR",
     description:
-      "EDR souverain - connecteur bidirectionnel. Push : preuves CEF. Pull : alertes EDR transformées en campagnes de sensibilisation ciblées Humanix.",
+      "EDR. Le connecteur lit les alertes et signale à Humanix les personnes concernées, qui reçoivent une formation. Il faut lui fournir une table de correspondance entre comptes Windows et adresses.",
     href: "/integrations/harfanglab",
-    releasedAt: "Mai 2026",
     emoji: "🇫🇷",
   },
   {
     slug: "mailinblack-vade",
     name: "Mailinblack & Vade",
     category: "Email security",
-    status: "live",
+    // Beta : jamais essaye avec un compte reel de l'un ou de l'autre.
+    status: "beta",
     origin: "FR",
     description:
-      "Anti-phishing souverain. Bridge HTTP : mail bloqué → campagne Humanix ciblée pour les destinataires concernés. Cycle court attaque → formation < 5 min.",
+      "Pont HTTP : le signalement d'un message bloqué devient une formation pour ses destinataires. Aucun des deux éditeurs ne documente de webhook sortant : un relais reste à votre charge.",
     href: "/integrations/mailinblack-vade",
-    releasedAt: "Mai 2026",
     emoji: "🇫🇷",
   },
   // ============ Sur demande - hors-FR ============

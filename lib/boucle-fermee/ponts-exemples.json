@@ -1,0 +1,220 @@
+{
+  "a_lire": [
+    "Exemples partages entre les ponts de connectors/ (Python) et la route de la boucle fermee.",
+    "Les tests Python de chaque pont verifient qu'il envoie exactement `envoye` pour ce qu'il a `recu`.",
+    "lib/boucle-fermee/ponts.test.ts passe chaque `envoye` a la vraie route et attend une formation assignee.",
+    "Changer ce qu'un pont envoie, c'est changer ce fichier : les deux suites le diront."
+  ],
+  "annuaire": [
+    "alice@entreprise.example",
+    "bob@entreprise.example",
+    "jeanne.dupont@entreprise.example",
+    "m.martin@entreprise.example"
+  ],
+  "pont_antiphishing": [
+    {
+      "nom": "un signalement complet",
+      "source": "mailinblack",
+      "recu": {
+        "recipients": ["Alice@entreprise.example", "bob@entreprise.example"],
+        "subject": "Votre compte Microsoft expire",
+        "from": "securite@microsoft-support.example",
+        "verdict": "phishing",
+        "id": "evt-42"
+      },
+      "famille": "phishing",
+      "envoye": {
+        "source": "mailinblack",
+        "logins": ["alice@entreprise.example", "bob@entreprise.example"],
+        "reason": "Message signalé par mailinblack : phishing",
+        "verdict": "phishing",
+        "subject": "Votre compte Microsoft expire",
+        "from_address": "securite@microsoft-support.example",
+        "external_id": "evt-42"
+      }
+    },
+    {
+      "nom": "destinataires en objets, alias sender et category, sans identifiant",
+      "source": "vade",
+      "recu": {
+        "recipients": [
+          {
+            "email": "alice@entreprise.example"
+          }
+        ],
+        "subject": "Facture en attente",
+        "sender": "compta@fournisseur.example",
+        "category": "PHISHING"
+      },
+      "famille": "phishing",
+      "envoye": {
+        "source": "vade",
+        "logins": ["alice@entreprise.example"],
+        "reason": "Message signalé par vade : PHISHING",
+        "verdict": "PHISHING",
+        "subject": "Facture en attente",
+        "from_address": "compta@fournisseur.example"
+      }
+    },
+    {
+      "nom": "sans verdict : tenu pour un hameconnage",
+      "source": "mon-siem",
+      "recu": {
+        "recipients": ["bob@entreprise.example"]
+      },
+      "famille": "phishing",
+      "envoye": {
+        "source": "mon-siem",
+        "logins": ["bob@entreprise.example"],
+        "reason": "Message signalé par mon-siem : phishing",
+        "verdict": "phishing"
+      }
+    },
+    {
+      "nom": "une piece jointe malveillante",
+      "source": "vade",
+      "recu": {
+        "recipients": ["alice@entreprise.example", "bob@entreprise.example"],
+        "subject": "Bon de commande",
+        "from": "achats@client.example",
+        "verdict": "MALWARE"
+      },
+      "famille": "malware",
+      "envoye": {
+        "source": "vade",
+        "logins": ["alice@entreprise.example", "bob@entreprise.example"],
+        "reason": "Message signalé par vade : MALWARE",
+        "verdict": "MALWARE",
+        "subject": "Bon de commande",
+        "from_address": "achats@client.example"
+      }
+    }
+  ],
+  "harfanglab": {
+    "table": "# compte Windows ; adresse\nEXEMPLE\\jdupont;jeanne.dupont@entreprise.example\nmmartin;m.martin@entreprise.example\n",
+    "niveau_minimal": "high",
+    "alertes": [
+      {
+        "id": "a1",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "high",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "EXEMPLE\\jdupont"
+        }
+      },
+      {
+        "id": "a2",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "critical",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "exemple\\JDUPONT"
+        }
+      },
+      {
+        "id": "a3",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "ransom",
+        "level": "critical",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "mmartin"
+        }
+      },
+      {
+        "id": "a4",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "high",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "EXEMPLE\\inconnue"
+        }
+      },
+      {
+        "id": "a5",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "high",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "NT AUTHORITY\\SYSTEM"
+        }
+      },
+      {
+        "id": "a6",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "low",
+        "status": "new",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "mmartin"
+        }
+      },
+      {
+        "id": "a7",
+        "alert_time": "2026-12-01T09:00:00Z",
+        "alert_type": "sigma",
+        "level": "high",
+        "status": "false_positive",
+        "rule_name": "Regle d'essai",
+        "agent": {
+          "hostname": "POSTE-001"
+        },
+        "process": {
+          "username": "mmartin"
+        }
+      }
+    ],
+    "sans_correspondance": ["exemple\\inconnue"],
+    "envoyes": [
+      {
+        "famille": "malware",
+        "envoye": {
+          "source": "harfanglab",
+          "logins": ["jeanne.dupont@entreprise.example"],
+          "reason": "Alertes HarfangLab EDR : malware",
+          "verdict": "malware",
+          "external_id": "harfanglab-malware-6c51c0c1afd41dd011d83748a9ba0e0d"
+        }
+      },
+      {
+        "famille": "ransomware",
+        "envoye": {
+          "source": "harfanglab",
+          "logins": ["m.martin@entreprise.example"],
+          "reason": "Alertes HarfangLab EDR : ransomware",
+          "verdict": "ransomware",
+          "external_id": "harfanglab-ransomware-f46dd28a5499d8efef0b8fb8ee1ec1c5"
+        }
+      }
+    ]
+  }
+}

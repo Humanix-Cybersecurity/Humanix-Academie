@@ -55,11 +55,11 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 
 ### ✅ Sprint 13 - Souveraineté française (LIVRÉ - mai 2026) 🇫🇷
 
-| #   | Livrable                                                                                                                  | Statut   |
-| --- | ------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 9   | **Sekoia.io** - connecteur Python push CEF vers Intake API + page `/integrations/sekoia`                                  | ✅ livré |
-| 10  | **HarfangLab** - bridge bidirectionnel (push CEF + pull alertes pour campagnes ciblées) + page `/integrations/harfanglab` | ✅ livré |
-| 11  | **Mailinblack / Vade** - bridge HTTP webhook → campagne Humanix ciblée < 5 min + page `/integrations/mailinblack-vade`    | ✅ livré |
+| #   | Livrable                                                                                                                                                                            | Statut   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 9   | **Sekoia.io** - connecteur Python push CEF vers Intake API + page `/integrations/sekoia`                                                                                            | ✅ livré |
+| 10  | **HarfangLab** - lecture des alertes EDR, formation pour les personnes concernées (table de correspondance à fournir) + page `/integrations/harfanglab`                             | 🟡 bêta  |
+| 11  | **Mailinblack / Vade** - pont HTTP générique : signalement d'un message bloqué → formation des destinataires (relais à la charge du client) + page `/integrations/mailinblack-vade` | 🟡 bêta  |
 
 ---
 
@@ -74,7 +74,7 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 | Nov 2026  | 13     | Sekoia + HarfangLab + Mailinblack/Vade                             | ✅✅✅   | -    | -        |
 | 2027      | 14+    | Élargissement opportuniste (Eramba, Vanta, Defender O365, Patrowl) | -        | -    | -        |
 
-**Total fin 2026 : 11 connecteurs natifs livrés.** Aucun concurrent (KnowBe4, Mantra, Hoxhunt, Phished) n'en a plus de 3.
+**Total fin 2026 : 11 connecteurs natifs, dont deux en bêta (HarfangLab, Mailinblack / Vade), jamais essayés sur un compte réel de l'éditeur.** Aucun concurrent (KnowBe4, Mantra, Hoxhunt, Phished) n'en a plus de 3.
 
 ### 🇫🇷 Souveraineté de l'hébergement du code source
 

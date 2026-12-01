@@ -1,30 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Page publique HarfangLab. A11y RGAA AA + UI/UX différenciante.
+// Page publique du connecteur HarfangLab. Elle dit ce que fait
+// connectors/harfanglab et ce qui reste à la charge de l'organisation.
+// lib/boucle-fermee/ponts.test.ts la relit : le sens « preuves vers
+// HarfangLab » a été retiré, il ne doit pas y revenir sans le code.
 
 import Link from "next/link";
 
 export const metadata = {
   title: "Connecteur HarfangLab - Humanix Académie",
   description:
-    "Bridge bidirectionnel HarfangLab (EDR souverain 🇫🇷) ↔ Humanix Académie. Corrélation EDR/sensibilisation + ciblage automatique de campagnes.",
+    "Les alertes de HarfangLab EDR deviennent une formation Humanix pour les personnes concernées. Connecteur en bêta, avec une table de correspondance à fournir.",
 };
+
+const DEPOT =
+  "https://github.com/Humanix-Cybersecurity/Humanix-Academie/tree/main/connectors/harfanglab";
 
 export default function HarfangLabIntegrationPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 sm:py-14 animate-fadeIn">
       <header className="text-center mb-12">
         <p className="text-xs uppercase tracking-widest text-accent-500 font-bold mb-3">
-          Intégration · EDR souverain 🇫🇷
+          Intégration · EDR · Bêta
         </p>
         <h1 className="text-4xl sm:text-5xl font-extrabold text-primary-500 leading-tight mb-4">
           HarfangLab ·{" "}
           <span className="bg-gradient-to-r from-primary-500 to-accent-500 bg-clip-text text-transparent">
-            la boucle vertueuse cyber
+            de l'alerte à la formation
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Votre EDR détecte → Humanix forme → le risque résiduel diminue → l'EDR
-          détecte moins → vos collaborateurs sont vraiment protégés.
+          Quand HarfangLab EDR lève une alerte sur un poste, Humanix pousse une
+          formation à la personne qui l'utilisait. Le connecteur lit les alertes
+          ; relier un compte Windows à une adresse reste à votre charge.
         </p>
       </header>
 
@@ -33,14 +40,14 @@ export default function HarfangLabIntegrationPage() {
           id="loop-title"
           className="text-2xl font-extrabold text-primary-500 mb-4"
         >
-          La boucle EDR ↔ sensibilisation
+          L'idée : une boucle entre détection et formation
         </h2>
 
         <svg
           viewBox="0 0 700 320"
           className="w-full max-w-3xl mx-auto"
           role="img"
-          aria-label="Boucle vertueuse : HarfangLab détecte une alerte sur un user, le bridge déclenche une campagne Humanix ciblée, le user se forme, le score de risque baisse, l'EDR détecte moins."
+          aria-label="Schéma de l'idée : HarfangLab détecte, le connecteur signale la personne à Humanix, la personne se forme, et l'on espère moins de risques, donc moins d'alertes."
         >
           <defs>
             <linearGradient id="gh-fr" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -101,7 +108,7 @@ export default function HarfangLabIntegrationPage() {
             fill="white"
             opacity="0.85"
           >
-            forme cible
+            forme
           </text>
 
           <circle cx="170" cy="240" r="55" fill="url(#gh-fr)" />
@@ -135,7 +142,7 @@ export default function HarfangLabIntegrationPage() {
             fontWeight="800"
             fill="white"
           >
-            User
+            La personne
           </text>
           <text
             x="530"
@@ -203,7 +210,7 @@ export default function HarfangLabIntegrationPage() {
             fill="#555"
             fontWeight="700"
           >
-            campagne
+            formation
           </text>
           <text
             x="350"
@@ -233,44 +240,72 @@ export default function HarfangLabIntegrationPage() {
           id="setup-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Deux sens à configurer
+          Ce que fait le connecteur
         </h2>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <article className="card">
-            <h3 className="font-bold text-primary-500 mb-2">
-              <span aria-hidden="true">→ </span>Push (preuves Humanix)
-            </h3>
-            <pre className="text-xs bg-slate-900 dark:bg-black text-slate-100 p-3 rounded-lg overflow-x-auto">
-              <code>
-                python humanix_harfanglab_connector.py push --framework NIS2
-              </code>
-            </pre>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
-              Pousse les preuves CEF dans le syslog HarfangLab (1×/jour).
-            </p>
-          </article>
-          <article className="card">
-            <h3 className="font-bold text-primary-500 mb-2">
-              <span aria-hidden="true">← </span>Pull (alertes EDR)
-            </h3>
-            <pre className="text-xs bg-slate-900 dark:bg-black text-slate-100 p-3 rounded-lg overflow-x-auto">
-              <code>python humanix_harfanglab_connector.py pull --hours 4</code>
-            </pre>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
-              Récupère les alertes des 4 dernières heures et déclenche des
-              campagnes Humanix ciblées (recommandé : toutes les 4h).
-            </p>
-          </article>
-        </div>
+        <article className="card">
+          <pre className="text-xs bg-slate-900 dark:bg-black text-slate-100 p-3 rounded-lg overflow-x-auto">
+            <code>python humanix_harfanglab_connector.py pull --hours 4</code>
+          </pre>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mt-3">
+            Il lit les alertes des quatre dernières heures, garde celles de
+            niveau <code>high</code> ou <code>critical</code> qui ne sont pas
+            classées faux positif, et signale à Humanix les personnes
+            concernées. Une alerte de type <code>ransom</code> donne la
+            formation sur les rançongiciels ; les autres, celle sur les
+            logiciels malveillants. Une alerte ne dit pas toujours la technique
+            en cause : la formation est celle de la famille de menace.
+          </p>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
+            Seules partent vers Humanix les adresses des personnes : ni nom de
+            poste, ni règle, ni ligne de commande. Le{" "}
+            <a href={DEPOT} className="font-bold underline">
+              code du connecteur
+            </a>{" "}
+            est sous licence MIT.
+          </p>
+        </article>
+      </section>
+
+      <section
+        aria-labelledby="charge-title"
+        className="card mb-10 border-2 border-amber-300 dark:border-amber-700"
+      >
+        <h2
+          id="charge-title"
+          className="text-2xl font-extrabold text-primary-500 mb-3"
+        >
+          Ce qui reste à votre charge
+        </h2>
+        <ul className="space-y-3 text-sm">
+          <li>
+            <strong>Une table de correspondance.</strong> Une alerte désigne un
+            compte de session Windows, par exemple{" "}
+            <code>{"EXEMPLE\\jdupont"}</code>, jamais une adresse ; Humanix
+            reconnaît ses comptes par leur adresse. Vous fournissez un fichier «
+            compte ; adresse ». Un compte absent de la table est compté et
+            ignoré.
+          </li>
+          <li>
+            <strong>Un essai sur votre Manager.</strong> L'appel suit le code de
+            l'intégration que HarfangLab publie pour Cortex XSOAR, mais ce
+            connecteur n'a pas été essayé contre un Manager réel : c'est ce que
+            veut dire « bêta » ici. Commencez par <code>--dry-run</code>, qui
+            lit les alertes sans appeler Humanix.
+          </li>
+          <li>
+            <strong>Un seul sens.</strong> L'envoi des preuves de conformité
+            vers HarfangLab a été retiré : rien de public ne montre que le
+            Manager reçoit des événements externes.
+          </li>
+        </ul>
       </section>
 
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
         <h2 className="text-2xl font-extrabold mb-2">
-          EDR + Sensibilisation : la combinaison souveraine 🇫🇷
+          Une alerte EDR devient une formation
         </h2>
         <p className="opacity-90 mb-5">
-          Le seul connecteur natif qui transforme une alerte EDR en module de
-          sensibilisation ciblée, sans intervention humaine.
+          Pour la personne concernée, sur la famille de menace en cause.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link
