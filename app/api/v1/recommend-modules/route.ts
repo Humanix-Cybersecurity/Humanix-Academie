@@ -6,8 +6,9 @@
 //   "Mon analyse de risque CISO Assistant identifie 'phishing finance'.
 //    Quels modules Humanix recommandez-vous ?"
 //
-// Mapping heuristique mot-cle threat -> slugs de modules Humanix.
-// Open source : la table peut etre auditee et etendue.
+// Mapping heuristique mot-cle threat -> slugs de modules Humanix, en anglais
+// comme en francais courant. Open source : la table peut etre auditee et
+// etendue (lib/threat-modules.ts).
 //
 // Auth : API key tenant.
 
@@ -20,7 +21,11 @@ export const dynamic = "force-dynamic";
 // La cartographie menace -> saisons vit dans lib/threat-modules.ts : elle est
 // partagee avec la boucle fermee (POST /api/integrations/edr-trigger), qui
 // doit choisir la meme saison qu'un RSSI aurait choisie a la main.
-import { scoreSlugForThreat, tokenize } from "@/lib/threat-modules";
+import {
+  scoreSlugForThreat,
+  THREAT_TO_MODULES,
+  tokenize,
+} from "@/lib/threat-modules";
 
 export async function GET(req: Request) {
   const auth = await authenticateApiKey(req);
@@ -58,7 +63,9 @@ export async function GET(req: Request) {
       meta: {
         tenant_id: tenantId,
         generated_at: new Date().toISOString(),
-        note: "Aucun module Humanix matché. Tokens reconnus : voir l'index public /integrations/ciso-assistant.",
+        // La note renvoyait vers une page qui ne liste aucun mot reconnu.
+        // Elle donne maintenant les mots-cles eux-memes.
+        note: `Aucune saison ne correspond à cette menace. Mots-clés reconnus : ${Object.keys(THREAT_TO_MODULES).join(", ")}. Le français courant l'est aussi : « mot de passe », « fraude au président », « rançongiciel ».`,
       },
     });
   }
