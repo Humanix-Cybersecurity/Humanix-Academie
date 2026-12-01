@@ -6,7 +6,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Connecteur GLPI - Humanix Académie",
   description:
-    "Phishing signalé dans Humanix → ticket GLPI auto sur la file Sécurité. Bridge open-source MIT, 100 % souverain 🇫🇷.",
+    "Un message suspect signalé dans Humanix ouvre un ticket GLPI d'urgence haute. Pont open source (MIT) à déployer chez vous.",
 };
 
 export default function GlpiIntegrationPage() {
@@ -23,9 +23,15 @@ export default function GlpiIntegrationPage() {
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Quand un collaborateur signale un phishing depuis Humanix (Outlook ou
-          interne), un ticket GLPI est créé immédiatement sur votre file
-          Sécurité. Le SOC ou l'IT prend le relais sans manipulation manuelle.
+          Quand une personne signale un message suspect depuis Humanix (Outlook
+          ou interne), un ticket GLPI est créé, en urgence haute, dans l'entité
+          et la catégorie que vous indiquez. Vos règles GLPI l'aiguillent
+          ensuite vers la bonne équipe.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mt-3">
+          Pont écrit d'après la documentation de l'API de GLPI et son code
+          source. Il n'a été essayé contre aucune instance GLPI réelle : faites
+          un premier essai sur une instance de test.
         </p>
       </header>
 
@@ -45,7 +51,7 @@ export default function GlpiIntegrationPage() {
           viewBox="0 0 800 200"
           className="w-full max-w-4xl mx-auto"
           role="img"
-          aria-label="Flux : un user signale un phishing dans Humanix, le webhook signé HMAC est envoyé au bridge Python, qui appelle l'API GLPI et crée un ticket sur la file Sécurité."
+          aria-label="Flux : une personne signale un message suspect dans Humanix, le webhook signé HMAC est envoyé au pont Python, qui appelle l'API de GLPI et crée un ticket d'urgence haute."
         >
           <defs>
             <linearGradient id="g-orange" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -156,7 +162,7 @@ export default function GlpiIntegrationPage() {
             fill="white"
             opacity="0.85"
           >
-            ticket Sécurité
+            ticket, urgence haute
           </text>
 
           <line
@@ -227,7 +233,7 @@ export default function GlpiIntegrationPage() {
                   Phishing signalé par &lt;user&gt;
                 </td>
                 <td className="p-3 text-xs">
-                  <span className="text-red-600 font-bold">Haute (2)</span>
+                  <span className="text-red-600 font-bold">Haute (4)</span>
                 </td>
               </tr>
               <tr className="border-t border-gray-100 dark:border-slate-700">
@@ -243,12 +249,18 @@ export default function GlpiIntegrationPage() {
                 <td className="p-3 font-mono text-xs">evidence.exported</td>
                 <td className="p-3 text-xs">Bundle GRC exporté</td>
                 <td className="p-3 text-xs">
-                  <span className="text-gray-600 font-bold">Basse (4)</span>
+                  <span className="text-gray-600 font-bold">Basse (2)</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+          Échelle d'urgence de GLPI : 5 très haute, 4 haute, 3 moyenne, 2 basse,
+          1 très basse. Le sujet et l'expéditeur du message signalé sont ceux du
+          courriel d'un attaquant : le pont les échappe avant de les écrire dans
+          le ticket.
+        </p>
       </section>
 
       {/* Setup */}
@@ -257,23 +269,35 @@ export default function GlpiIntegrationPage() {
           id="setup-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Setup en 10 minutes
+          Mise en place
         </h2>
         <ol className="space-y-3 text-sm list-decimal list-inside">
           <li>
-            GLPI → <strong>Setup → General → API</strong> → activer l'API REST.
+            GLPI → <strong>Configuration → Générale → API</strong> : cocher «
+            Activer l'API Rest » et « Activer la connexion avec un jeton externe
+            ». À partir de GLPI 11, c'est l'« API legacy », à activer à part.
           </li>
           <li>
-            Générer un <strong>App-Token</strong> au niveau global.
+            Créer un compte technique GLPI, puis{" "}
+            <strong>
+              Mes préférences → Clefs d'accès distant → Jeton d'API
+            </strong>{" "}
+            pour générer son jeton.
           </li>
           <li>
-            Créer un user technique GLPI →{" "}
-            <strong>Préférences → Tokens d'API</strong> → générer un{" "}
-            <strong>User-Token</strong>.
+            Facultatif : si votre client de l'API porte un{" "}
+            <strong>jeton d'application</strong>, le reporter dans{" "}
+            <code>GLPI_APP_TOKEN</code>.
           </li>
           <li>
-            Cloner le bridge : <code>git clone humanix-glpi-bridge</code>,
-            renseigner <code>.env</code>, lancer{" "}
+            Récupérer le dossier{" "}
+            <a
+              href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/tree/main/connectors/glpi"
+              className="font-bold underline"
+            >
+              connectors/glpi
+            </a>{" "}
+            du dépôt, renseigner <code>.env</code>, lancer{" "}
             <code>python humanix_glpi_bridge.py</code>.
           </li>
           <li>
@@ -285,19 +309,20 @@ export default function GlpiIntegrationPage() {
               /admin/integrations
             </Link>{" "}
             → Nouveau webhook Generic → URL{" "}
-            <code>https://humanix-bridge.exemple.fr/webhook</code> + secret
-            partagé + abonnement events.
+            <code>https://humanix-bridge.entreprise.example/webhook</code> +
+            secret partagé + abonnement events.
           </li>
         </ol>
       </section>
 
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
         <h2 className="text-2xl font-extrabold mb-2">
-          100 % open-source, 100 % souverain 🇫🇷
+          Open source des deux côtés
         </h2>
         <p className="opacity-90 mb-5">
-          GLPI est l'ITSM open-source le plus déployé en France. Humanix s'y
-          branche nativement, sans dépendre d'un éditeur tiers.
+          GLPI est un outil de gestion de services open source, édité en France.
+          Le pont est un petit service Python sous licence MIT, que vous
+          déployez chez vous : aucun intermédiaire entre Humanix et votre GLPI.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link

@@ -1,0 +1,76 @@
+{
+  "a_lire": [
+    "Exemples partages entre le pont GLPI (connectors/glpi, Python) et le produit.",
+    "`corps` est le texte exact d'un webhook de type Generic ; `signature` son HMAC-SHA256 hexadecimal sous `secret`.",
+    "lib/webhooks/glpi.test.ts verifie que le produit signe et nomme ses champs ainsi.",
+    "connectors/glpi/test_humanix_glpi_bridge.py verifie ce que le pont en fait : urgence, titre, rien d'interprete.",
+    "Echelle d'urgence de GLPI (src/CommonITILObject.php, getUrgencyName) : 5 tres haute, 4 haute, 3 moyenne, 2 basse, 1 tres basse.",
+    "`secret` est une valeur d'essai, sans usage ailleurs."
+  ],
+  "secret": "secret-d-essai-des-tests-0123456789",
+  "echelle_glpi": {
+    "5": "Très haute",
+    "4": "Haute",
+    "3": "Moyenne",
+    "2": "Basse",
+    "1": "Très basse"
+  },
+  "evenements": [
+    {
+      "nom": "un signalement",
+      "event": "phishing.reported",
+      "corps": "{\"event\":\"phishing.reported\",\"eventLabel\":\"Un mail suspect a été signalé\",\"tenantId\":\"tenant_essai\",\"tenantName\":\"Entreprise d'essai\",\"occurredAt\":\"2026-12-01T09:30:00.000Z\",\"data\":{\"userName\":\"Alice Martin\",\"fromAddress\":\"noreply@suspect.example\",\"subject\":\"[ACTION REQUISE] Vérifiez votre compte\",\"source\":\"outlook-addin\"}}",
+      "signature": "12168f5804ad8a970ac96e5ab0b7bf46bed5ee089dc901de0cc00af38cb26c97",
+      "urgence": 4,
+      "niveau": "Haute",
+      "titre": "[Humanix] Phishing signalé par Alice Martin",
+      "jamais_dans_le_contenu": []
+    },
+    {
+      "nom": "un signalement dont le message porte du HTML",
+      "event": "phishing.reported",
+      "corps": "{\"event\":\"phishing.reported\",\"eventLabel\":\"Un mail suspect a été signalé\",\"tenantId\":\"tenant_essai\",\"tenantName\":\"Entreprise d'essai\",\"occurredAt\":\"2026-12-01T09:30:00.000Z\",\"data\":{\"userName\":\"Bob <b>Durand</b>\",\"fromAddress\":\"\\\"Support\\\" <a href=\\\"https://faux.example/\\\">cliquez</a>\",\"subject\":\"<img src=x onerror=alert(1)> Facture & relance <script>alert(2)</script>\",\"source\":\"outlook-addin\"}}",
+      "signature": "8ea93d00cc090deabfe7c64b7ca1c283a8eb2060a20ba6d660cbc64fcea4cc8b",
+      "urgence": 4,
+      "niveau": "Haute",
+      "titre": "[Humanix] Phishing signalé par Bob <b>Durand</b>",
+      "jamais_dans_le_contenu": [
+        "<img",
+        "<script",
+        "<a ",
+        "<b>",
+        "onerror=alert(1)>"
+      ]
+    },
+    {
+      "nom": "une campagne terminée",
+      "event": "phishing.campaign_completed",
+      "corps": "{\"event\":\"phishing.campaign_completed\",\"eventLabel\":\"Une campagne phishing simulé est terminée\",\"tenantId\":\"tenant_essai\",\"tenantName\":\"Entreprise d'essai\",\"occurredAt\":\"2026-12-01T09:30:00.000Z\",\"data\":{\"campaignTitle\":\"Faux Microsoft 365 - Mai 2026\",\"sentTo\":42,\"clicked\":6,\"reported\":18,\"reportRate\":0.43}}",
+      "signature": "37d878aa9909be944ef24e3a6d1c976464864cc30e01de4b1e917442617baf19",
+      "urgence": 3,
+      "niveau": "Moyenne",
+      "titre": "[Humanix] Campagne phishing terminée - Faux Microsoft 365 - Mai 2026",
+      "jamais_dans_le_contenu": []
+    },
+    {
+      "nom": "un export de preuves",
+      "event": "evidence.exported",
+      "corps": "{\"event\":\"evidence.exported\",\"eventLabel\":\"Un export de preuves de conformité a été généré\",\"tenantId\":\"tenant_essai\",\"tenantName\":\"Entreprise d'essai\",\"occurredAt\":\"2026-12-01T09:30:00.000Z\",\"data\":{\"framework\":\"ISO27001:2022\",\"format\":\"oscal-v1\",\"controls_count\":7,\"summary\":{\"compliant\":5,\"partial\":1,\"non_compliant\":1}}}",
+      "signature": "f12d663ccc6e0b3f5ea99ebce17d4c399f63a373e606d2a14e9962db6d581f68",
+      "urgence": 2,
+      "niveau": "Basse",
+      "titre": "[Humanix] Bundle GRC exporté - ISO27001:2022",
+      "jamais_dans_le_contenu": []
+    },
+    {
+      "nom": "un événement que le pont ne connaît pas",
+      "event": "risk.degraded",
+      "corps": "{\"event\":\"risk.degraded\",\"eventLabel\":\"Le score de risque collectif s'est dégradé\",\"tenantId\":\"tenant_essai\",\"tenantName\":\"Entreprise d'essai\",\"occurredAt\":\"2026-12-01T09:30:00.000Z\",\"data\":{\"note\":\"</pre><script>alert(3)</script>\"}}",
+      "signature": "efd3f9b7e3eb5e6af4fcdf7ad708ef021f04860e2f8df59f84f0f6bf2fe4e0d3",
+      "urgence": 2,
+      "niveau": "Basse",
+      "titre": "[Humanix] Event risk.degraded",
+      "jamais_dans_le_contenu": ["<script", "</pre><"]
+    }
+  ]
+}
