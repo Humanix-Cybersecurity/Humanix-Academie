@@ -1,0 +1,23 @@
+# Noeuds du referentiel dans CISO Assistant (intuitem/ciso-assistant-community).
+# Etiquette v4.3.5 ; fichier backend/library/libraries/nis2-directive.yaml ; version 3 de la bibliotheque ;
+# sha256 du fichier amont : fbba3794a194566236bc85e1507752942f40b43f4ace96295d3b6c2b69e71217
+# 17 noeuds, dont 13 evaluables. Colonnes : URN <TAB> E (evaluable) ou N (regroupement).
+# Identifiants seulement : ni intitule ni texte du referentiel. Ne pas modifier a la main ;
+# pour une autre version de CISO Assistant, regenerer depuis sa bibliotheque et relire les correspondances.
+urn:intuitem:risk:req_node:nis2-directive:node2	N
+urn:intuitem:risk:req_node:nis2-directive:21.1	E
+urn:intuitem:risk:req_node:nis2-directive:21.1.sp2	E
+urn:intuitem:risk:req_node:nis2-directive:21.2	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.a	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.b	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.c	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.d	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.e	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.f	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.g	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.h	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.i	E
+urn:intuitem:risk:req_node:nis2-directive:21.2.j	E
+urn:intuitem:risk:req_node:nis2-directive:21.3	N
+urn:intuitem:risk:req_node:nis2-directive:21.4	N
+urn:intuitem:risk:req_node:nis2-directive:21.5	N

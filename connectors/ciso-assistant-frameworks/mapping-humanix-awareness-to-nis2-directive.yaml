@@ -5,16 +5,17 @@ ref_id: mapping-humanix-awareness-to-nis2-directive
 name: Humanix Académie ↔ NIS2 Directive (2022/2555)
 description: |-
   Mapping entre le catalogue de modules Humanix Académie et la directive
-  NIS2 (UE 2022/2555). Cible principalement l'article 21.2 (mesures de
-  cybersécurité) et l'article 23 (notification d'incidents).
+  NIS2 (UE 2022/2555). Cible les points de l'article 21, paragraphe 2
+  (mesures de gestion des risques en matière de cybersécurité).
 
-  Le module Humanix `cyber-dirigeants` couvre `equal` l'obligation de
-  formation des organes de direction (NIS2 §20.2) - exigence explicite
-  et opposable.
+  La bibliothèque NIS2 de CISO Assistant ne contient que l'article 21.
+  L'article 20 (formation des organes de direction) et l'article 23
+  (notification d'incidents) y sont absents : ce fichier ne peut pas les
+  viser, bien que des modules Humanix les traitent.
 copyright: |-
   © Humanix-Cybersecurity SASU. Mapping publié sous licence CC BY-SA 4.0.
-version: 1
-publication_date: 2026-05-15
+version: 2
+publication_date: 2026-12-01
 provider: Humanix-Cybersecurity SASU
 packager: Humanix-Cybersecurity
 dependencies:
@@ -25,7 +26,7 @@ objects:
     - urn: urn:humanix:risk:req_mapping_set:mapping-humanix-awareness-to-nis2-directive
       ref_id: mapping-humanix-awareness-to-nis2-directive
       name: Humanix Académie ↔ NIS2 Directive
-      description: Mapping modules Humanix Académie vers NIS2 articles 21 et 23.
+      description: Mapping modules Humanix Académie vers les points de l'article 21, paragraphe 2, de NIS2.
       source_framework_urn: urn:humanix:risk:framework:humanix-awareness-catalog-v1
       target_framework_urn: urn:intuitem:risk:framework:nis2-directive
       requirement_mappings:
@@ -97,7 +98,6 @@ objects:
           target_requirement_urn: urn:intuitem:risk:req_node:nis2-directive:21.2.j
           relationship: intersect
 
-        # Art. 23 - Notification d'incidents (signalement par les utilisateurs)
-        - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:phishing
-          target_requirement_urn: urn:intuitem:risk:req_node:nis2-directive:21.3
-          relationship: intersect
+        # L'article 23 (notification d'incidents) est absent de la bibliothèque
+        # NIS2 de CISO Assistant : pas de nœud à viser. La ligne qui pointait
+        # vers "21.3" (un nœud de regroupement, sans rapport) a été retirée.
