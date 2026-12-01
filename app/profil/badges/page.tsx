@@ -94,7 +94,7 @@ export default async function ProfilBadgesPage() {
   ).reduce((s, a) => s + a.points, 0);
 
   // Group par category dans l'ordre canonique
-  const catégories: AchievementCategory[] = [
+  const categories: AchievementCategory[] = [
     "progression",
     "consistency",
     "mastery",
@@ -142,7 +142,7 @@ export default async function ProfilBadgesPage() {
       </header>
 
       <div className="space-y-10">
-        {catégories.map((cat) => {
+        {categories.map((cat) => {
           const items = ACHIEVEMENTS_CATALOG.filter((a) => a.category === cat);
           if (items.length === 0) return null;
           return (

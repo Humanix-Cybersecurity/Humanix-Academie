@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Test de CONTRAT de /scim/v2/Users/{id} : la VRAIE route, une base simulee.
+//
+// Les corps de requete sont ceux que les annuaires envoient, recopies de
+// leur documentation publique (lue le 2026-12-01) :
+//   - RFC 7644, section 3.5.2 : "The body of an HTTP PATCH request MUST
+//     contain the attribute "Operations"" ;
+//   - Microsoft Entra ID, sans l'option aadOptscim062020 : "op": "Replace",
+//     "path": "active", "value": "False" (une CHAINE) ; avec l'option :
+//     "replace" et false ;
+//   - Okta : pas de "path", "value": { "active": false }.
+//
+// Cette route n'avait aucun test. De la v1.0.0 a la v1.18.0 elle a lu une cle
+// "Operations" ecrite avec un accent : tout PATCH standard recevait 400, et
+// aucun annuaire ne pouvait desactiver un compte par ce chemin.
+//
+// Le calcul du changement se teste a part : lib/scim/mapper.test.ts.
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const auth = vi.fn();
+vi.mock("@/lib/api-auth", () => ({
+  authenticateApiKey: (...a: unknown[]) => auth(...a),
+}));
+vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ ok: true }) }));
+vi.mock("@/lib/subdomain-tenant", () => ({
+  getAppBaseUrl: () => "https://essai.example",
+}));
+
+// Le journal d'audit de la console (/admin/audit) : on garde les vraies
+// actions, on n'ecrit pas en base.
+const audit = vi.fn();
+vi.mock("@/lib/audit", () => ({
+  auditLog: (a: unknown) => {
+    audit(a);
+    return Promise.resolve(true);
+  },
+  AuditActions: {
+    USER_ACTIVATED: "USER_ACTIVATED",
+    USER_SUSPENDED: "USER_SUSPENDED",
+  },
+}));
+
+type Compte = {
+  id: string;
+  tenantId: string;
+  email: string;
+  name: string | null;
+  role: string;
+  service: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+const comptes = new Map<string, Compte>();
+const lectures = vi.fn();
+const ecritures = vi.fn();
+const journal = vi.fn();
+
+vi.mock("@/lib/db", () => ({
+  db: {
+    user: {
+      findFirst: async (a: { where: { id: string; tenantId: string } }) => {
+        lectures(a);
+        const c = comptes.get(a.where.id);
+        return c && c.tenantId === a.where.tenantId ? { ...c } : null;
+      },
+      update: async (a: { where: { id: string }; data: Partial<Compte> }) => {
+        ecritures(a);
+        const c = comptes.get(a.where.id);
+        if (!c) throw new Error("compte introuvable");
+        Object.assign(c, a.data, {
+          updatedAt: new Date("2026-12-01T10:00:00Z"),
+        });
+        return { ...c };
+      },
+      delete: async (a: { where: { id: string } }) => {
+        ecritures(a);
+        comptes.delete(a.where.id);
+        return {};
+      },
+    },
+    event: {
+      create: (a: unknown) => {
+        journal(a);
+        return Promise.resolve({});
+      },
+    },
+  },
+}));
+
+import { DELETE, GET, PATCH, PUT } from "./route";
+
+const PATCH_OP = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
+const ERREUR = "urn:ietf:params:scim:api:messages:2.0:Error";
+const EXT = "urn:humanix:scim:schemas:extension:User:1.0";
+
+function requete(methode: string, id: string, corps?: unknown, suite = "") {
+  return new Request(`http://test/scim/v2/Users/${id}${suite}`, {
+    method: methode,
+    headers: {
+      authorization: "Bearer hxa_x",
+      "content-type": "application/scim+json",
+    },
+    body:
+      corps === undefined
+        ? undefined
+        : typeof corps === "string"
+          ? corps
+          : JSON.stringify(corps),
+  });
+}
+
+const contexte = (id: string) => ({ params: Promise.resolve({ id }) });
+
+const patch = (id: string, corps: unknown) =>
+  PATCH(requete("PATCH", id, corps), contexte(id));
+
+const operations = (...ops: unknown[]) => ({
+  schemas: [PATCH_OP],
+  Operations: ops,
+});
+
+type Reponse = {
+  schemas: string[];
+  id?: string;
+  active?: boolean;
+  status?: string;
+  scimType?: string;
+  detail?: string;
+  [cle: string]: unknown;
+};
+
+async function lire(res: Response): Promise<Reponse> {
+  return (await res.json()) as Reponse;
+}
+
+/** Les types d'evenement ecrits au journal, dans l'ordre. */
+function evenements(): string[] {
+  return journal.mock.calls.map(
+    (appel) => (appel[0] as { data: { type: string } }).data.type,
+  );
+}
+
+/** Les actions ecrites au journal d'audit, dans l'ordre. */
+function actionsAuditees(): string[] {
+  return audit.mock.calls.map(
+    (appel) => (appel[0] as { action: string }).action,
+  );
+}
+
+beforeEach(() => {
+  auth.mockReset();
+  auth.mockResolvedValue({ ok: true, tenantId: "t1", apiKeyId: "k1" });
+  lectures.mockReset();
+  ecritures.mockReset();
+  journal.mockReset();
+  audit.mockReset();
+  comptes.clear();
+  const base = {
+    role: "LEARNER",
+    createdAt: new Date("2026-01-05T08:00:00Z"),
+    updatedAt: new Date("2026-01-05T08:00:00Z"),
+  };
+  comptes.set("u1", {
+    ...base,
+    id: "u1",
+    tenantId: "t1",
+    email: "camille@entreprise.example",
+    name: "Camille Martin",
+    service: "Comptabilite",
+    isActive: true,
+  });
+  comptes.set("u2", {
+    ...base,
+    id: "u2",
+    tenantId: "t1",
+    email: "dominique@entreprise.example",
+    name: "Dominique Petit",
+    service: null,
+    isActive: false,
+  });
+  comptes.set("autre", {
+    ...base,
+    id: "autre",
+    tenantId: "t2",
+    email: "alex@autre.example",
+    name: "Alex Durand",
+    service: null,
+    isActive: true,
+  });
+});
+
+describe("PATCH /scim/v2/Users/{id} : desactivation par l'annuaire", () => {
+  it.each([
+    [
+      "RFC 7644, section 3.5.2",
+      operations({ op: "replace", path: "active", value: false }),
+    ],
+    [
+      'Microsoft Entra ID, sans l\'option (chaine "False")',
+      operations({ op: "Replace", path: "active", value: "False" }),
+    ],
+    [
+      "Microsoft Entra ID, avec l'option",
+      operations({ op: "replace", path: "active", value: false }),
+    ],
+    [
+      "Okta (sans path)",
+      operations({ op: "replace", value: { active: false } }),
+    ],
+    [
+      "le connecteur Lucca du depot",
+      operations(
+        { op: "replace", path: "active", value: false },
+        { op: "replace", path: `${EXT}:service`, value: "Direction" },
+      ),
+    ],
+    ["op remove", operations({ op: "remove", path: "active" })],
+  ])("%s", async (_nom, corps) => {
+    const res = await patch("u1", corps);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/scim+json");
+    const j = await lire(res);
+    expect(j.id).toBe("u1");
+    expect(j.active).toBe(false);
+    expect(comptes.get("u1")?.isActive).toBe(false);
+    expect(actionsAuditees()).toEqual(["USER_SUSPENDED"]);
+  });
+
+  it("la trace d'audit dit qui, par quelle cle et par quelle methode", async () => {
+    await patch(
+      "u1",
+      operations({ op: "replace", path: "active", value: false }),
+    );
+    expect(audit.mock.calls[0][0]).toEqual({
+      action: "USER_SUSPENDED",
+      tenantId: "t1",
+      target: {
+        type: "user",
+        id: "u1",
+        label: "camille@entreprise.example",
+      },
+      message: "Par l'annuaire (SCIM PATCH)",
+      metadata: { source: "scim", method: "PATCH", apiKeyId: "k1" },
+    });
+  });
+
+  it.each([
+    ['Microsoft Entra ID, chaine "True"', "True"],
+    ["booleen", true],
+  ])("reactive un compte (%s) et le trace", async (_nom, valeur) => {
+    const res = await patch(
+      "u2",
+      operations({ op: "Replace", path: "active", value: valeur }),
+    );
+    expect(res.status).toBe(200);
+    expect((await lire(res)).active).toBe(true);
+    expect(comptes.get("u2")?.isActive).toBe(true);
+    expect(actionsAuditees()).toEqual(["USER_ACTIVATED"]);
+  });
+
+  it("ne trace rien quand l'etat d'activation ne change pas", async () => {
+    const res = await patch(
+      "u1",
+      operations(
+        { op: "replace", path: "active", value: true },
+        { op: "replace", path: `${EXT}:service`, value: "Direction" },
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")).toMatchObject({
+      isActive: true,
+      service: "Direction",
+    });
+    expect(audit).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /scim/v2/Users/{id} : la forme de la requete", () => {
+  it("lit la cle sans tenir compte de la casse (RFC 7643, section 2.1)", async () => {
+    const res = await patch("u1", {
+      schemas: [PATCH_OP],
+      operations: [{ op: "replace", path: "active", value: false }],
+    });
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")?.isActive).toBe(false);
+  });
+
+  it.each(["REPLACE", "Replace", "replace", "Add", "add"])(
+    "accepte op = %s",
+    async (op) => {
+      const res = await patch(
+        "u1",
+        operations({ op, path: "displayName", value: "Camille Bernard" }),
+      );
+      expect(res.status).toBe(200);
+      expect(comptes.get("u1")?.name).toBe("Camille Bernard");
+    },
+  );
+
+  it("refuse la cle accentuee que la route lisait de la v1.0.0 a la v1.18.0", async () => {
+    const res = await patch("u1", {
+      schemas: [PATCH_OP],
+      ["Opérations"]: [{ op: "replace", path: "active", value: false }],
+    });
+    expect(res.status).toBe(400);
+    expect(comptes.get("u1")?.isActive).toBe(true);
+    expect(ecritures).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sans le tableau", { schemas: [PATCH_OP] }],
+    ["tableau vide", { schemas: [PATCH_OP], Operations: [] }],
+    ["autre chose qu'un tableau", { schemas: [PATCH_OP], Operations: "x" }],
+    ["corps null", null],
+    ["corps qui est un tableau", [{ op: "replace" }]],
+    ["JSON illisible", "{"],
+  ])("400 invalidSyntax : %s", async (_nom, corps) => {
+    const res = await patch("u1", corps);
+    expect(res.status).toBe(400);
+    const j = await lire(res);
+    expect(j.schemas).toEqual([ERREUR]);
+    expect(j.status).toBe("400");
+    expect(j.scimType).toBe("invalidSyntax");
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["operation sans op", [{ path: "active", value: false }]],
+    ["op qui n'est pas une chaine", [{ op: 3, path: "active", value: false }]],
+    ["op inconnue", [{ op: "move", path: "active", value: false }]],
+    ["op test", [{ op: "test", path: "active", value: false }]],
+    ["operation null", [null]],
+    ["path qui n'est pas une chaine", [{ op: "replace", path: 1, value: 0 }]],
+  ])("400 invalidSyntax : %s", async (_nom, ops) => {
+    const res = await patch("u1", { schemas: [PATCH_OP], Operations: ops });
+    expect(res.status).toBe(400);
+    expect((await lire(res)).scimType).toBe("invalidSyntax");
+    expect(comptes.get("u1")?.isActive).toBe(true);
+    expect(ecritures).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["chaine quelconque", { op: "replace", path: "active", value: "oui" }],
+    ["nombre", { op: "replace", path: "active", value: 0 }],
+    ["null", { op: "replace", path: "active", value: null }],
+    ["valeur absente", { op: "replace", path: "active" }],
+    ["sans path, chaine", { op: "replace", value: { active: "non" } }],
+  ])(
+    "400 invalidValue quand active n'est ni vrai ni faux : %s",
+    async (_nom, op) => {
+      const res = await patch("u1", operations(op));
+      expect(res.status).toBe(400);
+      expect((await lire(res)).scimType).toBe("invalidValue");
+      expect(comptes.get("u1")?.isActive).toBe(true);
+      expect(ecritures).not.toHaveBeenCalled();
+    },
+  );
+
+  it("n'applique rien quand une seule operation du lot est refusee", async () => {
+    const res = await patch(
+      "u1",
+      operations(
+        { op: "replace", path: "displayName", value: "Camille Bernard" },
+        { op: "replace", path: "active", value: "peut-etre" },
+      ),
+    );
+    expect(res.status).toBe(400);
+    expect(comptes.get("u1")?.name).toBe("Camille Martin");
+    expect(ecritures).not.toHaveBeenCalled();
+  });
+
+  it("les messages d'erreur restent en ASCII (ils voyagent dans un protocole)", async () => {
+    const corps: unknown[] = [
+      { schemas: [PATCH_OP] },
+      operations({ op: "move", path: "active" }),
+      operations({ op: "replace", path: "active", value: "oui" }),
+      "{",
+    ];
+    for (const c of corps) {
+      const j = await lire(await patch("u1", c));
+      expect(j.detail).toMatch(/^[\x20-\x7e]+$/);
+    }
+  });
+
+  it("ignore un chemin qu'il ne connait pas et applique le reste", async () => {
+    const res = await patch(
+      "u1",
+      operations(
+        { op: "Add", path: "name.givenName", value: "Camille" },
+        { op: "Replace", path: "active", value: "False" },
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")).toMatchObject({
+      name: "Camille Martin",
+      isActive: false,
+    });
+  });
+
+  it("rend la ressource telle quelle, sans ecrire, quand rien ne change", async () => {
+    const res = await patch(
+      "u1",
+      operations({ op: "Add", path: "name.givenName", value: "Camille" }),
+    );
+    expect(res.status).toBe(200);
+    expect((await lire(res)).active).toBe(true);
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+});
+
+describe("/scim/v2/Users/{id} : cloisonnement et authentification", () => {
+  const desactiver = operations({
+    op: "replace",
+    path: "active",
+    value: false,
+  });
+
+  it("404 sur le compte d'une autre organisation, pour les quatre methodes", async () => {
+    const reponses = [
+      await GET(requete("GET", "autre"), contexte("autre")),
+      await PUT(
+        requete("PUT", "autre", { userName: "x@autre.example" }),
+        contexte("autre"),
+      ),
+      await patch("autre", desactiver),
+      await DELETE(requete("DELETE", "autre"), contexte("autre")),
+    ];
+    expect(reponses.map((r) => r.status)).toEqual([404, 404, 404, 404]);
+    expect(comptes.get("autre")).toMatchObject({
+      isActive: true,
+      email: "alex@autre.example",
+    });
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(journal).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("cherche toujours le compte dans l'organisation de la cle", async () => {
+    await patch("u1", desactiver);
+    expect(lectures).toHaveBeenCalledWith({
+      where: { id: "u1", tenantId: "t1" },
+    });
+  });
+
+  it("rend le refus de la cle sans lire la base", async () => {
+    auth.mockResolvedValue({ ok: false, error: "invalid_token", status: 401 });
+    const res = await patch("u1", desactiver);
+    expect(res.status).toBe(401);
+    expect((await lire(res)).schemas).toEqual([ERREUR]);
+    expect(lectures).not.toHaveBeenCalled();
+    expect(comptes.get("u1")?.isActive).toBe(true);
+  });
+
+  it("rend le refus d'offre (402) tel que la cle le donne", async () => {
+    auth.mockResolvedValue({ ok: false, error: "plan_required", status: 402 });
+    expect((await patch("u1", desactiver)).status).toBe(402);
+  });
+});
+
+describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
+  it("GET rend la ressource SCIM du compte", async () => {
+    const res = await GET(requete("GET", "u1"), contexte("u1"));
+    expect(res.status).toBe(200);
+    const j = await lire(res);
+    expect(j).toMatchObject({
+      id: "u1",
+      userName: "camille@entreprise.example",
+      active: true,
+      [EXT]: { role: "LEARNER", service: "Comptabilite" },
+      meta: { location: "https://essai.example/scim/v2/Users/u1" },
+    });
+  });
+
+  it.each([
+    ["booleen", false],
+    ['chaine "False"', "False"],
+  ])("PUT avec active = %s desactive et trace", async (_nom, valeur) => {
+    const res = await PUT(
+      requete("PUT", "u1", {
+        userName: "camille@entreprise.example",
+        displayName: "Camille Martin",
+        active: valeur,
+      }),
+      contexte("u1"),
+    );
+    expect(res.status).toBe(200);
+    expect((await lire(res)).active).toBe(false);
+    expect(comptes.get("u1")?.isActive).toBe(false);
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      action: "USER_SUSPENDED",
+      target: { type: "user", id: "u1" },
+      message: "Par l'annuaire (SCIM PUT)",
+      metadata: { method: "PUT", apiKeyId: "k1" },
+    });
+  });
+
+  it("PUT sans changement d'activation ne trace rien", async () => {
+    const res = await PUT(
+      requete("PUT", "u1", {
+        userName: "camille@entreprise.example",
+        displayName: "Camille Bernard",
+      }),
+      contexte("u1"),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")).toMatchObject({
+      name: "Camille Bernard",
+      isActive: true,
+    });
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("PUT refuse un corps sans userName", async () => {
+    const res = await PUT(
+      requete("PUT", "u1", { displayName: "Camille" }),
+      contexte("u1"),
+    );
+    expect(res.status).toBe(400);
+    expect((await lire(res)).scimType).toBe("invalidValue");
+    expect(ecritures).not.toHaveBeenCalled();
+  });
+
+  it("DELETE desactive sans supprimer, et le trace", async () => {
+    const res = await DELETE(requete("DELETE", "u1"), contexte("u1"));
+    expect(res.status).toBe(204);
+    expect(comptes.get("u1")?.isActive).toBe(false);
+    expect(evenements()).toEqual(["user.scim_deactivated"]);
+  });
+
+  it("DELETE ?hard=true supprime, et le trace", async () => {
+    const res = await DELETE(
+      requete("DELETE", "u1", undefined, "?hard=true"),
+      contexte("u1"),
+    );
+    expect(res.status).toBe(204);
+    expect(comptes.has("u1")).toBe(false);
+    expect(evenements()).toEqual(["user.scim_deleted"]);
+  });
+});

@@ -253,7 +253,7 @@ export default function DpoLandingPage() {
                 href="/apprendre"
                 className="text-accent-500 underline font-medium"
               >
-                données-sensibles
+                donnees-sensibles
               </Link>{" "}
               complète 6/6).
             </p>

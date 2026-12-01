@@ -27,6 +27,8 @@ type Props = {
 };
 
 // Mapping segment URL -> libellé humain pour le breadcrumb.
+// Les CLES sont des segments d'URL (les dossiers de app/admin) : elles ne
+// prennent jamais d'accent. Seuls les libellés, à droite, sont du texte.
 // Si non trouvé, on capitalize le segment brut.
 const SEGMENT_LABELS: Record<string, string> = {
   admin: "Console",
@@ -36,14 +38,14 @@ const SEGMENT_LABELS: Record<string, string> = {
   challenge: "Challenges",
   phishing: "Phishing",
   contributions: "Contributions",
-  "conformité-nis2": "Pack NIS2",
+  "conformite-nis2": "Pack NIS2",
   incidents: "Cyber-Réflexe",
   etablissements: "Établissements",
   "api-keys": "API Keys",
   integrations: "Webhooks",
   moderation: "Modération",
   anecdotes: "Anecdotes",
-  générer: "Générer",
+  generer: "Générer",
   personalize: "Personnaliser",
   new: "Nouveau",
 };

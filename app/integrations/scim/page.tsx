@@ -221,12 +221,12 @@ export default function ScimDocPage() {
               <Row
                 scim="userName"
                 humanix="email"
-                notes="Identifiant principal, unique par tenant"
+                notes="Identifiant principal, unique sur toute la plateforme"
               />
               <Row
                 scim="emails[primary=true].value"
                 humanix="email"
-                notes="Si différent de userName, c'est cette valeur qui prime"
+                notes="À la création et au remplacement (POST, PUT) : si elle diffère de userName, c'est cette valeur qui prime"
               />
               <Row
                 scim="displayName"
@@ -236,12 +236,12 @@ export default function ScimDocPage() {
               <Row
                 scim="active"
                 humanix="isActive"
-                notes="false = soft-delete (historique conservé)"
+                notes="false = compte désactivé, historique conservé. Accepte aussi « False » et « True » en chaîne, comme les envoie Microsoft Entra ID"
               />
               <Row
                 scim={"urn:humanix:scim:schemas:extension:User:1.0:role"}
                 humanix="role"
-                notes="LEARNER (défaut) | MANAGER | ADMIN | SUPERADMIN"
+                notes="LEARNER (défaut) | MANAGER | RSSI | ADMIN. Toute autre valeur donne LEARNER"
               />
               <Row
                 scim={"urn:humanix:scim:schemas:extension:User:1.0:service"}
@@ -311,6 +311,9 @@ export default function ScimDocPage() {
               PATCH
             </span>
             <code>/scim/v2/Users/{"{id}"}</code>
+            <span className="text-xs text-gray-500 ml-2">
+              (active, userName, displayName, rôle et service)
+            </span>
           </li>
           <li>
             <span className="inline-block w-16 font-bold text-red-600 dark:text-red-400">
@@ -331,6 +334,41 @@ export default function ScimDocPage() {
             </span>
           </li>
         </ul>
+        <div className="card mt-5 text-sm text-gray-600 dark:text-gray-300">
+          <h3 className="font-bold text-primary-500 mb-2">
+            Ce que PATCH prend en charge
+          </h3>
+          <ul className="list-disc list-inside space-y-1">
+            <li>
+              Les opérations <code>add</code>, <code>replace</code> et{" "}
+              <code>remove</code>, sans tenir compte de la casse, avec un{" "}
+              <code>path</code> (forme de Microsoft Entra ID) ou sans (forme
+              d'Okta, où <code>value</code> porte les attributs).
+            </li>
+            <li>
+              Les attributs <code>active</code>, <code>userName</code>,{" "}
+              <code>displayName</code>, et le rôle et le service de l'extension
+              Humanix.
+            </li>
+            <li>
+              Tout autre chemin (<code>name.givenName</code>,{" "}
+              <code>emails[type eq "work"].value</code>, extension{" "}
+              <em>enterprise</em>) est ignoré sans erreur : faites porter le nom
+              par <code>displayName</code> et l'adresse par{" "}
+              <code>userName</code>.
+            </li>
+            <li>
+              Une opération mal formée, ou une valeur de <code>active</code> qui
+              n'est ni vraie ni fausse, reçoit une erreur 400 : rien n'est alors
+              appliqué, et votre annuaire l'affiche.
+            </li>
+            <li>
+              Chaque suspension ou réactivation par <code>PUT</code> ou{" "}
+              <code>PATCH</code> s'écrit au journal d'audit de la console (
+              <code>/admin/audit</code>), avec la clé d'API qui l'a demandée.
+            </li>
+          </ul>
+        </div>
       </section>
 
       {/* CTA */}
