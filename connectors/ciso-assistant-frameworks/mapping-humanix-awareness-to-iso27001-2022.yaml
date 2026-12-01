@@ -9,15 +9,20 @@ description: |-
   Permet à un RSSI d'identifier instantanément, depuis CISO Assistant,
   quels modules Humanix couvrent quels contrôles ISO 27001.
 
-  Relation utilisée : "intersect" - un module Humanix couvre partiellement
-  un contrôle ISO (la couche humaine). Les contrôles techniques associés
+  Toutes les cibles sont des mesures de l'annexe A, que CISO Assistant
+  identifie par "a.5.1" à "a.8.34" (les numéros nus, "6.3" par exemple,
+  désignent les articles de la norme).
+
+  Relations utilisées : "equal" quand le module est la mesure elle-même
+  (A.6.3 sensibilisation, A.6.8 signalement), "intersect" quand il n'en
+  couvre que la dimension humaine. Les contrôles techniques associés
   (chiffrement, segmentation réseau, etc.) restent à couvrir par d'autres
   mesures.
 copyright: |-
   © Humanix-Cybersecurity SASU. Mapping publié sous licence CC BY-SA 4.0.
   Reuse autorisé avec attribution.
-version: 1
-publication_date: 2026-05-15
+version: 2
+publication_date: 2026-12-01
 provider: Humanix-Cybersecurity SASU
 packager: Humanix-Cybersecurity
 dependencies:
@@ -29,132 +34,132 @@ objects:
       ref_id: mapping-humanix-awareness-to-iso27001-2022
       name: Humanix Académie ↔ ISO/IEC 27001:2022
       description: |-
-        Lie les modules de sensibilisation Humanix aux contrôles ISO 27001:2022
-        Annex A. La relation "intersect" signifie qu'un module Humanix couvre
-        la dimension humaine du contrôle mais ne suffit pas seul.
+        Lie les modules de sensibilisation Humanix aux mesures de l'annexe A
+        d'ISO 27001:2022. "equal" : le module est la mesure elle-même ;
+        "intersect" : il en couvre la dimension humaine mais ne suffit pas seul.
       source_framework_urn: urn:humanix:risk:framework:humanix-awareness-catalog-v1
       target_framework_urn: urn:intuitem:risk:framework:iso27001-2022
       requirement_mappings:
         # A.5.1 Politiques de sécurité de l'information
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:donnees-sensibles
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.1
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.1
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:nis2-pme
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.1
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.1
           relationship: intersect
 
         # A.5.24 Planification et préparation des incidents
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:crise-cyber
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.24
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.24
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:remediation-flash
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.24
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.24
           relationship: intersect
 
         # A.5.7 Threat Intelligence (sensibilisation aux menaces actuelles)
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:phishing
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.7
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.7
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:deepfakes
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.7
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.7
           relationship: intersect
 
         # A.5.34 Privacy and protection of PII
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:dpo-quotidien
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.34
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.34
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:vie-privee-bureau
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.34
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.34
           relationship: intersect
 
         # A.6.3 Sensibilisation, formation et entrainement (cœur Humanix)
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:phishing
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.3
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.3
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:mots-de-passe
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.3
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.3
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:donnees-sensibles
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.3
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.3
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:teletravail
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.3
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.3
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:cyber-dirigeants
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.3
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.3
           relationship: equal
 
         # A.6.6 Engagements de confidentialité ou de non-divulgation
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:donnees-sensibles
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.6
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.6
           relationship: intersect
 
         # A.6.8 Signalement des évènements de sécurité (cœur Humanix)
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:phishing
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.8
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.8
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:fraude-president
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.8
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.8
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:remediation-flash
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:6.8
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.6.8
           relationship: equal
 
         # A.7.4 Surveillance de la sécurité physique
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:acces-physiques
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:7.4
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.7.4
           relationship: intersect
 
         # A.7.7 Bureau propre et écran propre
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:vie-privee-bureau
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:7.7
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.7.7
           relationship: equal
 
         # A.7.9 Sécurité des actifs hors site
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:teletravail
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:7.9
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.7.9
           relationship: equal
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:mobile-smartphone
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:7.9
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.7.9
           relationship: equal
 
         # A.8.1 Terminaux de l'utilisateur final
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:mobile-smartphone
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.1
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.1
           relationship: intersect
 
         # A.8.7 Protection contre les logiciels malveillants
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:ransomware
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.7
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.7
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:phishing
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.7
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.7
           relationship: intersect
 
         # A.8.13 Sauvegarde des informations
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:ransomware
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.13
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.13
           relationship: intersect
 
         # A.8.20 Sécurité des réseaux
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:wifi-reseaux
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.20
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.20
           relationship: intersect
 
-        # A.8.24 Cryptographie & A.8.5 MFA - abordés par mots-de-passe
+        # A.8.5 Authentification sécurisée (MFA) - abordée par mots-de-passe
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:mots-de-passe
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:8.5
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.8.5
           relationship: intersect
 
         # A.5.21 Gestion de la sécurité info dans la chaîne d'approvisionnement
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:supply-chain
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.21
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.21
           relationship: intersect
 
         # A.5.23 Sécurité info dans l'utilisation des services cloud
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:stockage-cloud
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.23
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.23
           relationship: intersect
         - source_requirement_urn: urn:humanix:risk:req_node:humanix-awareness-catalog-v1:ia-generative
-          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:5.23
+          target_requirement_urn: urn:intuitem:risk:req_node:iso27001-2022:a.5.23
           relationship: intersect

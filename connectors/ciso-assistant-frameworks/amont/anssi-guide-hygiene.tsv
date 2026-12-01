@@ -1,0 +1,77 @@
+# Noeuds du referentiel dans CISO Assistant (intuitem/ciso-assistant-community).
+# Etiquette v4.3.5 ; fichier backend/library/libraries/anssi-guide-hygiene.yaml ; version 3 de la bibliotheque ;
+# sha256 du fichier amont : 557cd6d68c9e296e04553e8f04f818b6a5127db9888562e1a1e0c2e289b3b62d
+# 71 noeuds, dont 61 evaluables. Colonnes : URN <TAB> E (evaluable) ou N (regroupement).
+# Identifiants seulement : ni intitule ni texte du referentiel. Ne pas modifier a la main ;
+# pour une autre version de CISO Assistant, regenerer depuis sa bibliotheque et relire les correspondances.
+urn:intuitem:risk:req_node:anssi-guide-hygiene:i	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:1	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:2	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:2.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:3	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:ii	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:4	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:5	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:6	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:6.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:7	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:7.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:iii	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:8	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:8.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:9	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:10	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:11	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:12	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:12.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:13	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:13.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:iv	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:14	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:14.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:15	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:15.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:16	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:17	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:17.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:18	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:v	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:19	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:20	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:21	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:22	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:22.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:23	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:24	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:24.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:25	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:25.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:26	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:vi	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:27	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:27.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:28	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:28.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:29	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:vii	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:30	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:30.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:31	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:32	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:32.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:33	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:33.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:viii	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:34	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:35	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:ix	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:36	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:36.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:37	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:37.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:38.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:39	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:40	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:x	N
+urn:intuitem:risk:req_node:anssi-guide-hygiene:41.r	E
+urn:intuitem:risk:req_node:anssi-guide-hygiene:42.r	E

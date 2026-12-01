@@ -39,7 +39,7 @@ objects:
     ref_id: HUMANIX-AWARENESS-V1
     name: Humanix Académie - Catalogue de sensibilisation cyber
     description: |-
-      27 modules de sensibilisation cyber Humanix Académie, indexés par
+      26 modules de sensibilisation cyber Humanix Académie, indexés par
       thème métier (RH, compta, dirigeants, dev, DPO...) et par typologie
       de menace (phishing, ransomware, fraude au président, etc.).
     min_score: 0
