@@ -10,17 +10,21 @@ Logs Ingestion API (méthode moderne recommandée par Microsoft).
 Architecture côté Azure :
     Humanix → Logs Ingestion API → Data Collection Endpoint (DCE)
                                   → Data Collection Rule (DCR)
-                                  → Custom Log Table (Humanix_CL)
-    Sentinel lit ensuite Humanix_CL via KQL.
+                                  → table personnalisée HumanixCompliance_CL
+    Sentinel lit ensuite HumanixCompliance_CL en KQL.
 
-Pré-requis Azure :
-    1. Créer un Log Analytics Workspace (ou en utiliser un existant)
-    2. Créer une Data Collection Endpoint (DCE)
-    3. Créer une Data Collection Rule (DCR) avec custom-log table
-    4. Créer une App Registration (Service Principal) avec rôle
-       'Monitoring Metrics Publisher' sur la DCR
-    5. Récupérer : tenant_id, client_id, client_secret, dce_url,
-       dcr_immutable_id, stream_name (ex: 'Custom-HumanixCompliance_CL')
+Pré-requis Azure (le détail est dans le README) :
+    1. Un espace de travail Log Analytics
+    2. Un point de collecte (Data Collection Endpoint)
+    3. Une table personnalisée et sa règle de collecte (DCR), créées à
+       partir d'un fichier d'exemple : `--dry-run --output exemple.json`
+    4. Une inscription d'application (Microsoft Entra ID) avec le rôle
+       'Monitoring Metrics Publisher' sur la règle de collecte
+    5. tenant_id, client_id, client_secret, dce_url, dcr_immutable_id,
+       stream_name ('Custom-HumanixCompliance_CL')
+
+Ce connecteur a été écrit d'après la documentation de Microsoft ; il n'a
+été essayé dans aucun espace de travail réel.
 
 Licence : MIT.
 """
@@ -72,9 +76,10 @@ def get_azure_token() -> str:
         "grant_type": "client_credentials",
         "client_id": client_id,
         "client_secret": client_secret,
-        "scope": "https://monitor.azure.com/.default",
+        # Forme des exemples de Microsoft (deux barres avant .default).
+        "scope": "https://monitor.azure.com//.default",
     }
-    log.info("Auth Azure AD (tenant=%s, client=%s)", tenant_id, client_id[:8] + "...")
+    log.info("Jeton Microsoft Entra ID (tenant=%s, client=%s)", tenant_id, client_id[:8] + "...")
     r = requests.post(url, data=data, timeout=30)
     r.raise_for_status()
     return r.json()["access_token"]
@@ -106,6 +111,12 @@ def transform_for_sentinel(bundle: dict) -> list[dict]:
     framework = bundle["framework"]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    def score_of(evidence: dict) -> float | None:
+        # Un controle sans mesure n'a pas de score : on envoie une valeur
+        # vide, pas zero, qui tirerait la moyenne du classeur vers le bas.
+        value = evidence.get("score")
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
     rows = []
     for e in bundle["evidences"]:
         rows.append(
@@ -118,7 +129,7 @@ def transform_for_sentinel(bundle: dict) -> list[dict]:
                 "ControlName_s": e["control_name"],
                 "Category_s": e.get("category") or "",
                 "Status_s": e["status"],
-                "Score_d": float(e.get("score", 0)),
+                "Score_d": score_of(e),
                 "ArtifactsCount_d": len(e.get("artifacts", [])),
                 "ScopeNote_s": e.get("scope_note") or "",
             }
@@ -158,7 +169,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Humanix -> Microsoft Sentinel")
     parser.add_argument("--framework", required=True, choices=SUPPORTED_FRAMEWORKS)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--output", help="Sauvegarde le payload Sentinel (debug)")
+    parser.add_argument(
+        "--output",
+        help="ecrit les enregistrements dans un fichier : c'est le fichier "
+        "d'exemple que demande le portail Azure pour creer la table",
+    )
     args = parser.parse_args()
 
     bundle = fetch_humanix_raw(args.framework)

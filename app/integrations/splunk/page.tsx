@@ -8,12 +8,12 @@ import CopyableSnippet from "@/components/CopyableSnippet";
 export const metadata = {
   title: "Connecteur Splunk HEC - Humanix Académie",
   description:
-    "Poussez les preuves de conformité Humanix vers votre Splunk via HEC. Format Splunk CIM v1, NDJSON, SPL queries fournies, dashboards prêts à l'emploi.",
+    "Envoyez chaque jour à votre Splunk, par HEC, l'état de vos contrôles de sensibilisation. Connecteur Python (MIT) et sept recherches d'exemple.",
 };
 
 const CURL_SNIPPET = `curl -H "Authorization: Bearer hxa_VOTRE_CLE_API" \\
   "https://humanix-academie.fr/api/v1/evidence-export?framework=ISO27001:2022&format=splunk-cim-v1" \\
-  | curl -k "https://splunk.exemple.fr:8088/services/collector/event" \\
+  | curl "https://splunk.entreprise.example:8088/services/collector/event" \\
       -H "Authorization: Splunk YOUR_HEC_TOKEN" \\
       --data-binary @-`;
 
@@ -38,12 +38,19 @@ export default function SplunkIntegrationPage() {
         <h1 className="text-4xl sm:text-5xl font-extrabold text-primary-500 leading-tight mb-4">
           Splunk HEC ·{" "}
           <span className="bg-gradient-to-r from-primary-500 to-accent-500 bg-clip-text text-transparent">
-            zero polling
+            un export par jour
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Vos preuves de sensibilisation Humanix sont ingérées dans Splunk via
-          HEC, format Splunk CIM v1. Dashboards et alertes prêts à l'emploi.
+          Un événement par contrôle du référentiel choisi : son statut et sa
+          mesure de 0 à 1 pour tout votre espace, envoyés à votre Splunk par
+          HEC. Le connecteur fournit sept recherches à recopier ; il ne livre ni
+          tableau de bord ni alerte.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mt-3">
+          Connecteur écrit d'après la documentation de Splunk. Il n'a été essayé
+          contre aucun Splunk réel, et ses recherches n'ont été lancées dans
+          aucun Splunk : relisez un premier événement avant de vous y fier.
         </p>
       </header>
 
@@ -61,9 +68,11 @@ export default function SplunkIntegrationPage() {
         <ol className="space-y-3 text-sm">
           <li>
             <strong>1.</strong> Splunk →{" "}
-            <em>Settings → Data inputs → HTTP Event Collector → New Token</em>.
-            Source type : <code>humanix:compliance:evidence</code>. Récupérez le
-            token GUID.
+            <em>Settings → Add Data → monitor → HTTP Event Collector</em> pour
+            créer le jeton (un GUID). Le type de source{" "}
+            <code>humanix:compliance:evidence</code> est posé par l'export. En
+            Splunk Cloud Platform, l'adresse commence par{" "}
+            <code>http-inputs-</code>.
           </li>
           <li>
             <strong>2.</strong> Sur Humanix :{" "}
@@ -106,8 +115,12 @@ export default function SplunkIntegrationPage() {
           id="spl-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          SPL queries prêtes à l'emploi
+          Trois recherches pour commencer
         </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+          Le fichier <code>searches.spl</code> du connecteur en compte sept.
+          Aucune n'a été lancée dans un Splunk : essayez-les sur vos données.
+        </p>
 
         <div className="space-y-6">
           <div>
@@ -127,7 +140,7 @@ export default function SplunkIntegrationPage() {
           </div>
           <div>
             <h3 className="font-bold mb-2 text-primary-500">
-              Alerte sur sévérité haute
+              Contrôles non conformes, par espace
             </h3>
             <CopyableSnippet code={SPL_ALERT} label="SPL alert" />
           </div>
@@ -140,13 +153,19 @@ export default function SplunkIntegrationPage() {
           id="cim-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Champs CIM exposés
+          Champs de l'événement
         </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+          <code>splunk-cim-v1</code> est le nom de notre format d'export, pas
+          une version du Common Information Model de Splunk. Sept champs portent
+          un nom du CIM ; les autres sont propres à Humanix. Aucune étiquette
+          n'est posée : ces événements n'entrent dans aucun modèle de données du
+          CIM.
+        </p>
         <div className="overflow-x-auto card p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">
-              Champs Splunk CIM v1 exposés par Humanix pour les preuves de
-              conformité
+              Champs de l'événement envoyé à Splunk pour chaque contrôle
             </caption>
             <thead>
               <tr className="bg-gray-50 dark:bg-slate-800 text-left">
@@ -159,31 +178,92 @@ export default function SplunkIntegrationPage() {
                 <th scope="col" className="p-3 font-bold">
                   Exemple
                 </th>
+                <th scope="col" className="p-3 font-bold">
+                  Nom du CIM
+                </th>
               </tr>
             </thead>
             <tbody>
-              <Row name="action" type="string" example="evidence_exported" />
-              <Row
+              <Field
+                name="action"
+                type="string"
+                example="evidence_exported"
+                cim
+              />
+              <Field name="app" type="string" example="Academy" cim />
+              <Field
+                name="vendor_product"
+                type="string"
+                example="Humanix Academy"
+                cim
+              />
+              <Field
                 name="severity"
                 type="string"
-                example="informational | low | high"
+                example="informational | low | high | unknown"
+                cim
               />
-              <Row name="severity_id" type="number" example="1 | 4 | 7" />
-              <Row
+              <Field
+                name="severity_id"
+                type="number"
+                example="1 | 4 | 7 | 0"
+                cim
+              />
+              <Field
                 name="signature"
                 type="string"
                 example="humanix.a.6.3.compliant"
+                cim
               />
-              <Row name="signature_id" type="string" example="A.6.3" />
-              <Row name="tenant_id" type="string" example="acme-corp" />
-              <Row name="framework" type="string" example="ISO27001:2022" />
-              <Row name="control_ref" type="string" example="A.6.3" />
-              <Row
+              <Field name="signature_id" type="string" example="A.6.3" cim />
+              <Field
+                name="tenant_id"
+                type="string"
+                example="identifiant de l'espace"
+                cim={false}
+              />
+              <Field
+                name="tenant_name"
+                type="string"
+                example="nom de l'espace"
+                cim={false}
+              />
+              <Field
+                name="framework"
+                type="string"
+                example="ISO27001:2022"
+                cim={false}
+              />
+              <Field
+                name="control_ref"
+                type="string"
+                example="A.6.3"
+                cim={false}
+              />
+              <Field
+                name="control_name"
+                type="string"
+                example="intitulé du contrôle"
+                cim={false}
+              />
+              <Field
+                name="control_category"
+                type="string"
+                example="catégorie du contrôle"
+                cim={false}
+              />
+              <Field
                 name="compliance_status"
                 type="string"
-                example="compliant | partial | non_compliant"
+                example="compliant | partial | non_compliant | not_assessed"
+                cim={false}
               />
-              <Row name="compliance_score" type="number" example="0.87" />
+              <Field
+                name="compliance_score"
+                type="number"
+                example="0.87 (de 0 à 1, absent sans mesure)"
+                cim={false}
+              />
             </tbody>
           </table>
         </div>
@@ -194,8 +274,8 @@ export default function SplunkIntegrationPage() {
           Prêt à brancher Splunk ?
         </h2>
         <p className="opacity-90 mb-5">
-          Dashboard maturité humaine + alerting compliance dès le 1er run du
-          connecteur.
+          Une clé d'API, un jeton HEC, une exécution par jour : les premiers
+          événements arrivent au premier lancement du connecteur.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link
@@ -216,14 +296,17 @@ export default function SplunkIntegrationPage() {
   );
 }
 
-function Row({
+function Field({
   name,
   type,
   example,
+  cim,
 }: {
   name: string;
   type: string;
   example: string;
+  // Vrai si ce nom de champ existe dans le Common Information Model de Splunk.
+  cim: boolean;
 }) {
   return (
     <tr className="border-t border-gray-100 dark:border-slate-700">
@@ -232,6 +315,7 @@ function Row({
       <td className="p-3 text-xs text-gray-600 dark:text-gray-300">
         {example}
       </td>
+      <td className="p-3 text-xs">{cim ? "oui" : "non, propre à Humanix"}</td>
     </tr>
   );
 }
