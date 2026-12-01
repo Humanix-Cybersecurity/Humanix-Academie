@@ -90,6 +90,7 @@ export default function LuccaIntegrationPage() {
             <Link href="/admin/api-keys" className="font-bold underline">
               générer une clé API
             </Link>{" "}
+            avec la case « Autoriser l'écriture SCIM », depuis un compte ADMIN
             (plan Pro ou supérieur).
           </li>
           <li>

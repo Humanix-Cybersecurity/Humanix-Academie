@@ -26,10 +26,14 @@ export default function ScimDocPage() {
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Vos utilisateurs Entra / Okta / Google / Keycloak sont créés,
-          synchronisés et désactivés automatiquement dans Humanix dès qu'ils
-          changent de statut dans votre annuaire. Standard ouvert, RFC
-          7643/7644.
+          Votre annuaire crée, met à jour et désactive les comptes Humanix à
+          mesure que les personnes arrivent, changent de service ou partent.
+          Standard ouvert, RFC 7643/7644.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mt-3">
+          En bêta. Les routes sont vérifiées contre les requêtes que documentent
+          Microsoft Entra ID et Okta ; elles n'ont été essayées contre aucun
+          annuaire réel. Faites un premier essai sur quelques comptes.
         </p>
       </header>
 
@@ -52,7 +56,10 @@ export default function ScimDocPage() {
           <Link href="/admin/api-keys" className="font-bold underline">
             clé API tenant
           </Link>{" "}
-          générée depuis votre console admin Humanix.
+          générée depuis votre console admin Humanix, en cochant{" "}
+          <strong>« Autoriser l'écriture SCIM »</strong>. Seul un compte ADMIN
+          peut créer une telle clé ; une clé ordinaire lit (<code>GET</code>) et
+          reçoit une erreur 403 sur toute écriture.
         </p>
       </section>
 
@@ -221,7 +228,7 @@ export default function ScimDocPage() {
               <Row
                 scim="userName"
                 humanix="email"
-                notes="Identifiant principal, unique sur toute la plateforme"
+                notes="Identifiant principal, unique sur toute la plateforme, enregistré en minuscules"
               />
               <Row
                 scim="emails[primary=true].value"
@@ -362,10 +369,25 @@ export default function ScimDocPage() {
               n'est ni vraie ni fausse, reçoit une erreur 400 : rien n'est alors
               appliqué, et votre annuaire l'affiche.
             </li>
+          </ul>
+        </div>
+        <div className="card mt-5 text-sm text-gray-600 dark:text-gray-300">
+          <h3 className="font-bold text-primary-500 mb-2">Droits et journal</h3>
+          <ul className="list-disc list-inside space-y-1">
             <li>
-              Chaque suspension ou réactivation par <code>PUT</code> ou{" "}
-              <code>PATCH</code> s'écrit au journal d'audit de la console (
-              <code>/admin/audit</code>), avec la clé d'API qui l'a demandée.
+              <code>PUT</code> remplace ce qui est envoyé. Le rôle, le service
+              et l'état actif absents du corps sont conservés : un annuaire qui
+              ne connaît pas l'extension Humanix ne rétrograde personne.
+            </li>
+            <li>
+              Un compte SUPERADMIN ne se gère pas par SCIM : toute écriture sur
+              lui reçoit une erreur 403.
+            </li>
+            <li>
+              Création, changement de rôle ou d'adresse de connexion,
+              suspension, réactivation et suppression s'écrivent au journal
+              d'audit de la console (<code>/admin/audit</code>), avec la clé
+              d'API qui les a demandés.
             </li>
           </ul>
         </div>
@@ -375,8 +397,9 @@ export default function ScimDocPage() {
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
         <h2 className="text-2xl font-extrabold mb-2">Prêt à automatiser ?</h2>
         <p className="opacity-90 mb-5">
-          Compatible avec tous les IdP qui parlent SCIM v2 standard. RFC 7643
-          (schema) + RFC 7644 (protocol).
+          Protocole SCIM 2.0 : RFC 7643 (schéma) et RFC 7644 (protocole). Un
+          annuaire qui le parle peut s'y brancher ; seules les requêtes de
+          Microsoft Entra ID et d'Okta ont été vérifiées.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link

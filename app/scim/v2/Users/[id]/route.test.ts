@@ -20,7 +20,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.fn();
-vi.mock("@/lib/api-auth", () => ({
+// On remplace la verification de la cle, pas la lecture de ses portees.
+vi.mock("@/lib/api-auth", async (original) => ({
+  ...(await original<typeof import("@/lib/api-auth")>()),
   authenticateApiKey: (...a: unknown[]) => auth(...a),
 }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ ok: true }) }));
@@ -36,10 +38,7 @@ vi.mock("@/lib/audit", () => ({
     audit(a);
     return Promise.resolve(true);
   },
-  AuditActions: {
-    USER_ACTIVATED: "USER_ACTIVATED",
-    USER_SUSPENDED: "USER_SUSPENDED",
-  },
+  AuditActions: new Proxy({}, { get: (_cible, nom) => nom }),
 }));
 
 type Compte = {
@@ -92,6 +91,15 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { DELETE, GET, PATCH, PUT } from "./route";
+
+// Une cle qui ecrit par SCIM (creee par un ADMIN) et une cle de lecture.
+const CLE_SCIM = {
+  ok: true,
+  tenantId: "t1",
+  apiKeyId: "k1",
+  scopes: ["read", "scim"],
+};
+const CLE_DE_LECTURE = { ...CLE_SCIM, apiKeyId: "k2", scopes: ["read"] };
 
 const PATCH_OP = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
 const ERREUR = "urn:ietf:params:scim:api:messages:2.0:Error";
@@ -153,7 +161,7 @@ function actionsAuditees(): string[] {
 
 beforeEach(() => {
   auth.mockReset();
-  auth.mockResolvedValue({ ok: true, tenantId: "t1", apiKeyId: "k1" });
+  auth.mockResolvedValue(CLE_SCIM);
   lectures.mockReset();
   ecritures.mockReset();
   journal.mockReset();
@@ -181,6 +189,26 @@ beforeEach(() => {
     name: "Dominique Petit",
     service: null,
     isActive: false,
+  });
+  comptes.set("admin", {
+    ...base,
+    id: "admin",
+    tenantId: "t1",
+    email: "direction@entreprise.example",
+    name: "Claude Morel",
+    role: "ADMIN",
+    service: "Direction",
+    isActive: true,
+  });
+  comptes.set("operateur", {
+    ...base,
+    id: "operateur",
+    tenantId: "t1",
+    email: "operateur@plateforme.example",
+    name: "Operateur",
+    role: "SUPERADMIN",
+    service: null,
+    isActive: true,
   });
   comptes.set("autre", {
     ...base,
@@ -541,5 +569,301 @@ describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
     expect(res.status).toBe(204);
     expect(comptes.has("u1")).toBe(false);
     expect(evenements()).toEqual(["user.scim_deleted"]);
+  });
+});
+
+describe("/scim/v2/Users/{id} : il faut une cle qui ecrit", () => {
+  const desactiver = operations({
+    op: "replace",
+    path: "active",
+    value: false,
+  });
+  const ecrire = (id: string) => [
+    () =>
+      PUT(
+        requete("PUT", id, {
+          userName: "x@entreprise.example",
+          [EXT]: { role: "ADMIN" },
+        }),
+        contexte(id),
+      ),
+    () => patch(id, desactiver),
+    () => DELETE(requete("DELETE", id), contexte(id)),
+    () => DELETE(requete("DELETE", id, undefined, "?hard=true"), contexte(id)),
+  ];
+
+  it.each([
+    ["une cle de lecture", CLE_DE_LECTURE],
+    [
+      "une cle sans portee connue",
+      { ok: true, tenantId: "t1", apiKeyId: "k3" },
+    ],
+    ["une cle a portee vide", { ...CLE_DE_LECTURE, scopes: [] }],
+  ])("%s n'ecrit rien : 403 sur PUT, PATCH et DELETE", async (_nom, cle) => {
+    auth.mockResolvedValue(cle);
+    for (const appel of ecrire("u1")) {
+      const res = await appel();
+      expect(res.status).toBe(403);
+      const j = await lire(res);
+      expect(j.schemas).toEqual([ERREUR]);
+      expect(j.status).toBe("403");
+      expect(j.detail).toMatch(/^[\x20-\x7e]+$/);
+    }
+    expect(comptes.get("u1")).toMatchObject({
+      email: "camille@entreprise.example",
+      role: "LEARNER",
+      isActive: true,
+    });
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+    expect(journal).not.toHaveBeenCalled();
+  });
+
+  it("une cle de lecture lit toujours", async () => {
+    auth.mockResolvedValue(CLE_DE_LECTURE);
+    const res = await GET(requete("GET", "u1"), contexte("u1"));
+    expect(res.status).toBe(200);
+    expect((await lire(res)).id).toBe("u1");
+  });
+
+  it("le refus de portee ne dit pas si le compte existe", async () => {
+    auth.mockResolvedValue(CLE_DE_LECTURE);
+    const inconnu = await patch("inexistant", desactiver);
+    const ailleurs = await patch("autre", desactiver);
+    expect([inconnu.status, ailleurs.status]).toEqual([403, 403]);
+    expect(lectures).not.toHaveBeenCalled();
+  });
+});
+
+describe("/scim/v2/Users/{id} : un compte SUPERADMIN ne se gere pas par SCIM", () => {
+  it("403 sur PUT, PATCH et DELETE, meme avec une cle qui ecrit", async () => {
+    const reponses = [
+      await PUT(
+        requete("PUT", "operateur", { userName: "x@entreprise.example" }),
+        contexte("operateur"),
+      ),
+      await patch(
+        "operateur",
+        operations({ op: "replace", path: "active", value: false }),
+      ),
+      await patch(
+        "operateur",
+        operations({ op: "replace", path: "userName", value: "x@y.example" }),
+      ),
+      await DELETE(requete("DELETE", "operateur"), contexte("operateur")),
+      await DELETE(
+        requete("DELETE", "operateur", undefined, "?hard=true"),
+        contexte("operateur"),
+      ),
+    ];
+    expect(reponses.map((r) => r.status)).toEqual([403, 403, 403, 403, 403]);
+    expect(comptes.get("operateur")).toMatchObject({
+      email: "operateur@plateforme.example",
+      role: "SUPERADMIN",
+      isActive: true,
+    });
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("la lecture reste permise", async () => {
+    const res = await GET(requete("GET", "operateur"), contexte("operateur"));
+    expect(res.status).toBe(200);
+  });
+
+  it("un compte ADMIN, lui, se desactive par l'annuaire", async () => {
+    const res = await patch(
+      "admin",
+      operations({ op: "Replace", path: "active", value: "False" }),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("admin")?.isActive).toBe(false);
+    expect(actionsAuditees()).toEqual(["USER_SUSPENDED"]);
+  });
+});
+
+describe("/scim/v2/Users/{id} : le journal d'audit des ecritures", () => {
+  it("un changement de role par PATCH est journalise, avec l'avant et l'apres", async () => {
+    await patch(
+      "u1",
+      operations({ op: "replace", path: `${EXT}:role`, value: "ADMIN" }),
+    );
+    expect(comptes.get("u1")?.role).toBe("ADMIN");
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit.mock.calls[0][0]).toEqual({
+      action: "USER_ROLE_CHANGED",
+      tenantId: "t1",
+      target: {
+        type: "user",
+        id: "u1",
+        label: "camille@entreprise.example",
+      },
+      message: "Role: LEARNER -> ADMIN, par l'annuaire (SCIM PATCH)",
+      metadata: {
+        source: "scim",
+        method: "PATCH",
+        apiKeyId: "k1",
+        from: "LEARNER",
+        to: "ADMIN",
+      },
+    });
+  });
+
+  it("un changement de role par PUT est journalise", async () => {
+    await PUT(
+      requete("PUT", "u1", {
+        userName: "camille@entreprise.example",
+        [EXT]: { role: "MANAGER" },
+      }),
+      contexte("u1"),
+    );
+    expect(actionsAuditees()).toEqual(["USER_ROLE_CHANGED"]);
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      metadata: { from: "LEARNER", to: "MANAGER", method: "PUT" },
+    });
+  });
+
+  it("un role inchange ne laisse pas de ligne", async () => {
+    await patch(
+      "u1",
+      operations({ op: "replace", path: `${EXT}:role`, value: "LEARNER" }),
+    );
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("un changement d'adresse est journalise, avec l'avant et l'apres", async () => {
+    await patch(
+      "u1",
+      operations({
+        op: "replace",
+        path: "userName",
+        value: "c.martin@entreprise.example",
+      }),
+    );
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      action: "USER_UPDATED",
+      target: { type: "user", id: "u1", label: "c.martin@entreprise.example" },
+      metadata: {
+        field: "email",
+        from: "camille@entreprise.example",
+        to: "c.martin@entreprise.example",
+        method: "PATCH",
+        apiKeyId: "k1",
+      },
+    });
+  });
+
+  it("role, adresse et activation changes ensemble : trois lignes", async () => {
+    await patch(
+      "u1",
+      operations(
+        { op: "replace", path: `${EXT}:role`, value: "RSSI" },
+        { op: "replace", path: "userName", value: "cm@entreprise.example" },
+        { op: "replace", path: "active", value: false },
+      ),
+    );
+    expect(actionsAuditees().sort()).toEqual([
+      "USER_ROLE_CHANGED",
+      "USER_SUSPENDED",
+      "USER_UPDATED",
+    ]);
+  });
+
+  it("un changement de nom ou de service ne remplit pas le journal", async () => {
+    await patch(
+      "u1",
+      operations(
+        { op: "replace", path: "displayName", value: "Camille Bernard" },
+        { op: "replace", path: `${EXT}:service`, value: "Direction" },
+      ),
+    );
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("DELETE journalise la suspension, et rien si le compte l'etait deja", async () => {
+    await DELETE(requete("DELETE", "u1"), contexte("u1"));
+    expect(actionsAuditees()).toEqual(["USER_SUSPENDED"]);
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      message: "Par l'annuaire (SCIM DELETE)",
+      metadata: { method: "DELETE", apiKeyId: "k1" },
+    });
+    audit.mockReset();
+    await DELETE(requete("DELETE", "u2"), contexte("u2"));
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("DELETE ?hard=true journalise la suppression", async () => {
+    await DELETE(
+      requete("DELETE", "u1", undefined, "?hard=true"),
+      contexte("u1"),
+    );
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      action: "USER_DELETED",
+      target: { type: "user", id: "u1", label: "camille@entreprise.example" },
+      metadata: { source: "scim", method: "DELETE", apiKeyId: "k1" },
+    });
+  });
+});
+
+describe("PUT /scim/v2/Users/{id} : ce qui n'est pas envoye n'est pas retire", () => {
+  // Un annuaire qui ne connait pas l'extension Humanix (c'est le cas par
+  // defaut) envoie un PUT sans role, sans service. Lu comme a la creation,
+  // ce PUT retrogradait un ADMIN en LEARNER et reactivait un compte suspendu.
+  it("sans l'extension Humanix, le role et le service restent", async () => {
+    const res = await PUT(
+      requete("PUT", "admin", {
+        userName: "direction@entreprise.example",
+        displayName: "Claude Morel-Petit",
+        active: true,
+      }),
+      contexte("admin"),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("admin")).toMatchObject({
+      name: "Claude Morel-Petit",
+      role: "ADMIN",
+      service: "Direction",
+      isActive: true,
+    });
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("sans active, un compte suspendu le reste", async () => {
+    const res = await PUT(
+      requete("PUT", "u2", { userName: "dominique@entreprise.example" }),
+      contexte("u2"),
+    );
+    expect(res.status).toBe(200);
+    expect((await lire(res)).active).toBe(false);
+    expect(comptes.get("u2")?.isActive).toBe(false);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("avec l'extension, le role et le service sont remplaces", async () => {
+    await PUT(
+      requete("PUT", "u1", {
+        userName: "camille@entreprise.example",
+        [EXT]: { role: "MANAGER", service: "Achats" },
+      }),
+      contexte("u1"),
+    );
+    expect(comptes.get("u1")).toMatchObject({
+      role: "MANAGER",
+      service: "Achats",
+    });
+  });
+
+  it("l'extension peut ne porter que le service", async () => {
+    await PUT(
+      requete("PUT", "admin", {
+        userName: "direction@entreprise.example",
+        [EXT]: { service: "Comite de direction" },
+      }),
+      contexte("admin"),
+    );
+    expect(comptes.get("admin")).toMatchObject({
+      role: "ADMIN",
+      service: "Comite de direction",
+    });
   });
 });

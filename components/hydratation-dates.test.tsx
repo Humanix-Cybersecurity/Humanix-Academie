@@ -73,6 +73,7 @@ const webhooks = (
 
 const clesApi = (
   <ApiKeysManager
+    canCreateScimKey
     keys={[
       {
         id: "k1",

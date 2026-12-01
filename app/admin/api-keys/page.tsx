@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import ApiKeysManager from "@/components/ApiKeysManager";
+import { roleCanCreateScimKey } from "@/lib/api-scopes";
 import PlanGate from "@/components/PlanGate";
 import { getTenantPlan, planHasFeature, FEATURE_MIN_PLAN } from "@/lib/plans";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -47,9 +48,10 @@ export default async function AdminApiKeysPage() {
       <div className="space-y-6 min-w-0">
         <AdminSection
           title="Mes clés"
-          description="Mode lecture seule par défaut. Révoque immédiatement toute clé compromise."
+          description="Lecture seule par défaut : une clé lit les données de ton organisation et peut déclencher la boucle fermée (attribuer un module après une menace). Créer ou modifier des comptes par SCIM demande une clé créée avec l'écriture SCIM, par un compte ADMIN. Révoque immédiatement toute clé compromise."
         >
           <ApiKeysManager
+            canCreateScimKey={roleCanCreateScimKey(session?.user?.role)}
             keys={keys.map((k) => ({
               id: k.id,
               name: k.name,
@@ -113,8 +115,13 @@ export default async function AdminApiKeysPage() {
               affichée qu'une seule fois à la création.
             </li>
             <li>
-              Mode lecture seule par défaut - pas de risque de modification
-              accidentelle.
+              Lecture seule par défaut. Une clé qui écrit par SCIM crée et
+              modifie des comptes : une seule, pour ton annuaire, et nulle part
+              ailleurs.
+            </li>
+            <li>
+              Création, révocation et suppression d&apos;une clé sont au journal
+              d&apos;audit.
             </li>
             <li>Révoque immédiatement toute clé compromise.</li>
             <li>

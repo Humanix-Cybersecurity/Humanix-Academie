@@ -9,7 +9,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyScimPatch, coerceScimRole } from "@/lib/scim/mapper";
+import {
+  applyScimPatch,
+  coerceScimRole,
+  scimToPrismaReplace,
+} from "@/lib/scim/mapper";
+import { scimTargetRefusal, scimWriteRefusal } from "@/lib/scim/access";
 
 const page = readFileSync(
   join(process.cwd(), "app/integrations/scim/page.tsx"),
@@ -41,9 +46,12 @@ describe("page /integrations/scim : les roles", () => {
     expect(annonces).toEqual(attribuables);
   });
 
-  it("n'annonce jamais SUPERADMIN, que SCIM ne peut pas donner", () => {
+  it("n'annonce jamais SUPERADMIN parmi les roles attribuables", () => {
     expect(coerceScimRole("SUPERADMIN")).toBe("LEARNER");
-    expect(page).not.toContain("SUPERADMIN");
+    expect(note).not.toContain("SUPERADMIN");
+    // La seule mention de ce role sur la page est celle du refus.
+    expect(page.match(/SUPERADMIN/g)).toHaveLength(1);
+    expect(page).toContain("Un compte SUPERADMIN ne se gère pas par SCIM");
   });
 });
 
@@ -58,6 +66,13 @@ describe("page /integrations/scim : l'adresse", () => {
     expect(modele).toMatch(/^\s*email\s+String\s+@unique/m);
     expect(page).not.toMatch(/unique par (tenant|organisation)/i);
     expect(page).toContain("unique sur toute la plateforme");
+  });
+
+  it("dit que l'adresse est enregistree en minuscules, et c'est vrai", () => {
+    expect(page).toContain("enregistré en minuscules");
+    expect(
+      scimToPrismaReplace({ userName: "Camille@Entreprise.Example" })?.email,
+    ).toBe("camille@entreprise.example");
   });
 });
 
@@ -83,8 +98,8 @@ describe("page /integrations/scim : ce que PATCH prend en charge", () => {
   const appliquer = (path: string, value: unknown) =>
     applyScimPatch(compte, [{ op: "replace", path, value }]);
 
-  it("les cinq points du paragraphe sont lus", () => {
-    expect(points).toHaveLength(5);
+  it("les quatre points du paragraphe sont lus", () => {
+    expect(points).toHaveLength(4);
     expect(operations).toEqual(["add", "replace", "remove"]);
     expect(pris).toEqual(["active", "userName", "displayName"]);
     expect(ignores).toEqual(["name.givenName", 'emails[type eq "work"].value']);
@@ -151,5 +166,64 @@ describe("page /integrations/scim : ce que PATCH prend en charge", () => {
   it("la forme en chaine de Microsoft Entra ID est annoncee et lue", () => {
     expect(page).toMatch(/« False » et « True » en chaîne/);
     expect(appliquer("active", "False")).toEqual({ isActive: false });
+  });
+});
+
+describe("page /integrations/scim : droits et journal", () => {
+  const carte = /Droits et journal([\s\S]*?)<\/ul>/.exec(page)?.[1] ?? "";
+
+  it("la carte est lue", () => {
+    expect(carte.match(/<li>/g)).toHaveLength(3);
+  });
+
+  it("une cle ordinaire recoit 403 sur toute ecriture, comme annonce", () => {
+    expect(page).toMatch(
+      /une clé ordinaire lit .* erreur 403 sur toute écriture/,
+    );
+    const lecture = { ok: true, tenantId: "t1", scopes: ["read" as const] };
+    expect(scimWriteRefusal(lecture)?.status).toBe("403");
+    expect(
+      scimWriteRefusal({ ...lecture, scopes: ["read", "scim"] }),
+    ).toBeNull();
+  });
+
+  it("la case citee est celle du formulaire de la console", () => {
+    const formulaire = readFileSync(
+      join(process.cwd(), "components/ApiKeysManager.tsx"),
+      "utf8",
+    ).replace(/&apos;/g, "'");
+    expect(page).toContain("« Autoriser l'écriture SCIM »");
+    expect(formulaire).toContain("Autoriser l'écriture SCIM.");
+    // La case que l'action lit (app/admin/api-keys/actions.ts).
+    expect(formulaire).toContain('<input type="checkbox" name="scim"');
+    expect(formulaire).not.toMatch(/name="scopes"/);
+  });
+
+  it("PUT conserve ce qui n'est pas envoye, comme annonce", () => {
+    expect(carte).toMatch(
+      /<code>PUT<\/code> remplace ce qui est envoyé\. Le rôle, le service et l'état actif absents du corps sont conservés/,
+    );
+    expect(
+      scimToPrismaReplace({ userName: "camille@entreprise.example" }),
+    ).toEqual({ email: "camille@entreprise.example", name: null });
+  });
+
+  it("un compte SUPERADMIN est refuse, un compte ADMIN ne l'est pas", () => {
+    expect(scimTargetRefusal({ role: "SUPERADMIN" })?.status).toBe("403");
+    expect(scimTargetRefusal({ role: "ADMIN" })).toBeNull();
+  });
+});
+
+describe("page /integrations/scim : ce qui a ete essaye", () => {
+  it("dit que les routes n'ont ete essayees contre aucun annuaire reel", () => {
+    expect(page).toContain("En bêta.");
+    expect(page).toContain(
+      "elles n'ont été essayées contre aucun annuaire réel",
+    );
+  });
+
+  it("ne se dit plus compatible avec tous les annuaires", () => {
+    expect(page).not.toMatch(/Compatible avec tous/i);
+    expect(page).not.toMatch(/zéro création manuelle.*automatiquement/);
   });
 });

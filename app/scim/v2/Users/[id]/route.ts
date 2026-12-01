@@ -4,16 +4,21 @@
 
 import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
-import { auditLog, AuditActions } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { scimError } from "@/lib/scim/types";
 import {
   prismaToScim,
-  scimToPrismaCreate,
+  scimToPrismaReplace,
   applyScimPatch,
   ScimPatchError,
 } from "@/lib/scim/mapper";
+import {
+  auditScimChange,
+  auditScimRemoved,
+  scimTargetRefusal,
+  scimWriteRefusal,
+} from "@/lib/scim/access";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
@@ -42,28 +47,6 @@ function readOperations(body: unknown): unknown[] | null {
   return null;
 }
 
-// Une suspension ou une reactivation par l'annuaire (PUT ou PATCH) s'ecrit au
-// journal d'audit, celui que la console montre (/admin/audit) : avec les memes
-// actions que le bouton de la console, et la cle d'API en guise d'auteur.
-function traceActivation(
-  user: { id: string; tenantId: string; email: string; isActive: boolean },
-  isActive: boolean | undefined,
-  method: "PUT" | "PATCH",
-  apiKeyId: string | undefined,
-) {
-  if (isActive === undefined || isActive === user.isActive) return;
-  // auditLog ne leve jamais : un journal en panne ne bloque pas l'annuaire.
-  void auditLog({
-    action: isActive
-      ? AuditActions.USER_ACTIVATED
-      : AuditActions.USER_SUSPENDED,
-    tenantId: user.tenantId,
-    target: { type: "user", id: user.id, label: user.email },
-    message: `Par l'annuaire (SCIM ${method})`,
-    metadata: { source: "scim", method, apiKeyId: apiKeyId ?? null },
-  });
-}
-
 async function loadScopedUser(req: Request, id: string, op: string) {
   const auth = await authenticateApiKey(req);
   if (!auth.ok) {
@@ -73,6 +56,20 @@ async function loadScopedUser(req: Request, id: string, op: string) {
         { status: auth.status ?? 401, headers: SCIM_HEADERS },
       ),
     };
+  }
+
+  // Ecrire demande une cle qui en a la portee. Le refus vient AVANT toute
+  // lecture du compte : il ne dit pas si l'identifiant existe.
+  if (op !== "get") {
+    const refusal = scimWriteRefusal(auth);
+    if (refusal) {
+      return {
+        response: NextResponse.json(refusal, {
+          status: 403,
+          headers: SCIM_HEADERS,
+        }),
+      };
+    }
   }
 
   // Rate limit opération-spécifique (read : 200/min, write : 100/min)
@@ -104,6 +101,17 @@ async function loadScopedUser(req: Request, id: string, op: string) {
         headers: SCIM_HEADERS,
       }),
     };
+  }
+  if (op !== "get") {
+    const refusal = scimTargetRefusal(user);
+    if (refusal) {
+      return {
+        response: NextResponse.json(refusal, {
+          status: 403,
+          headers: SCIM_HEADERS,
+        }),
+      };
+    }
   }
   return { auth, user };
 }
@@ -141,7 +149,7 @@ export async function PUT(
     );
   }
 
-  const data = scimToPrismaCreate(body);
+  const data = scimToPrismaReplace(body);
   if (!data) {
     return NextResponse.json(
       scimError(400, "Missing or invalid userName/email", "invalidValue"),
@@ -149,17 +157,12 @@ export async function PUT(
     );
   }
 
+  // Seul ce qui est envoye est remplace (cf. scimToPrismaReplace).
   const updated = await db.user.update({
     where: { id },
-    data: {
-      email: data.email,
-      name: data.name,
-      role: data.role as "LEARNER" | "MANAGER" | "ADMIN" | "SUPERADMIN",
-      service: data.service,
-      isActive: data.isActive,
-    },
+    data: data as Record<string, unknown>,
   });
-  traceActivation(r.user!, data.isActive, "PUT", r.auth?.apiKeyId);
+  auditScimChange(r.user!, data, "PUT", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {
     headers: SCIM_HEADERS,
@@ -215,7 +218,7 @@ export async function PATCH(
     where: { id },
     data: update as Record<string, unknown>,
   });
-  traceActivation(r.user!, update.isActive, "PATCH", r.auth?.apiKeyId);
+  auditScimChange(r.user!, update, "PATCH", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {
     headers: SCIM_HEADERS,
@@ -243,7 +246,8 @@ export async function DELETE(
     await db.user.update({ where: { id }, data: { isActive: false } });
   }
 
-  // Audit trail
+  // Journal d'audit de la console, puis l'evenement historique.
+  auditScimRemoved(r.user!, hard, r.auth?.apiKeyId);
   db.event
     .create({
       data: {

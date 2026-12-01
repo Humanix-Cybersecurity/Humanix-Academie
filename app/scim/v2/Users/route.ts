@@ -9,6 +9,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { SCIM_SCHEMAS, scimError } from "@/lib/scim/types";
 import { prismaToScim, scimToPrismaCreate } from "@/lib/scim/mapper";
 import { parseScimFilter, filterToPrismaWhere } from "@/lib/scim/filter";
+import { auditScimCreated, scimWriteRefusal } from "@/lib/scim/access";
 import { fireAndForgetAutoAssign } from "@/lib/onboarding/auto-assign";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
@@ -139,6 +140,12 @@ export async function POST(req: Request) {
   }
   const tenantId = auth.tenantId!;
 
+  // Creer un compte demande une cle qui ecrit par SCIM.
+  const refusal = scimWriteRefusal(auth);
+  if (refusal) {
+    return NextResponse.json(refusal, { status: 403, headers: SCIM_HEADERS });
+  }
+
   // Rate limit spécifique POST (creation : on est plus strict, 50/min)
   const rl = checkRateLimit(
     `scim:users-post:${tenantId}`,
@@ -203,7 +210,8 @@ export async function POST(req: Request) {
     },
   });
 
-  // Audit trail (fire-and-forget)
+  // Journal d'audit de la console, puis l'evenement historique.
+  auditScimCreated(created, auth.apiKeyId);
   db.event
     .create({
       data: {

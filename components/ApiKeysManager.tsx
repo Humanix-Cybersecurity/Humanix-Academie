@@ -7,6 +7,7 @@ import {
   deleteApiKey,
 } from "@/app/admin/api-keys/actions";
 import { dateParis } from "@/lib/date-paris";
+import { scopesLabel } from "@/lib/api-scopes";
 
 type Key = {
   id: string;
@@ -19,7 +20,15 @@ type Key = {
   createdAt: string;
 };
 
-export default function ApiKeysManager({ keys }: { keys: Key[] }) {
+export default function ApiKeysManager({
+  keys,
+  canCreateScimKey,
+}: {
+  keys: Key[];
+  // Vrai pour un compte ADMIN ou SUPERADMIN. La regle est appliquee par le
+  // serveur (app/admin/api-keys/actions.ts) ; ici on n'affiche que la case.
+  canCreateScimKey: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [newlyCreated, setNewlyCreated] = useState<{
     plain: string;
@@ -130,6 +139,23 @@ export default function ApiKeysManager({ keys }: { keys: Key[] }) {
           >
             {pending ? "Création…" : "Générer la clé"}
           </button>
+          {canCreateScimKey ? (
+            <label className="sm:col-span-3 flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input type="checkbox" name="scim" className="mt-1" />
+              <span>
+                <strong>Autoriser l&apos;écriture SCIM.</strong> Cette clé
+                pourra créer, modifier, suspendre et supprimer des comptes, et
+                leur donner un rôle jusqu&apos;à ADMIN. À réserver à ton
+                annuaire. Sans cette case, la clé ne fait que lire.
+              </span>
+            </label>
+          ) : (
+            <p className="sm:col-span-3 text-xs text-gray-500">
+              Cette clé sera en lecture. Une clé qui écrit par SCIM
+              (provisionnement des comptes) ne peut être créée que par un compte
+              ADMIN.
+            </p>
+          )}
         </form>
       </div>
 
@@ -152,6 +178,9 @@ export default function ApiKeysManager({ keys }: { keys: Key[] }) {
                   Préfixe
                 </th>
                 <th scope="col" className="pb-3">
+                  Portée
+                </th>
+                <th scope="col" className="pb-3">
                   Statut
                 </th>
                 <th scope="col" className="pb-3">
@@ -170,6 +199,7 @@ export default function ApiKeysManager({ keys }: { keys: Key[] }) {
                 <tr key={k.id} className="border-b last:border-0">
                   <td className="py-3 font-medium">{k.name}</td>
                   <td className="py-3 font-mono text-xs">{k.prefix}…</td>
+                  <td className="py-3 text-xs">{scopesLabel(k.scopes)}</td>
                   <td className="py-3">
                     {k.isActive ? (
                       <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-bold">

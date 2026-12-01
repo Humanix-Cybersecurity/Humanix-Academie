@@ -32,6 +32,18 @@ export function coerceScimRole(raw: unknown): string {
 }
 
 /**
+ * Une adresse s'enregistre en minuscules, sans espace autour.
+ *
+ * Le produit cherche un compte par son adresse en minuscules a la connexion
+ * (lib/auth.ts), et les autres creations de compte l'enregistrent ainsi. Un
+ * annuaire envoie souvent "Camille.Martin@Entreprise.example" : enregistree
+ * telle quelle, cette personne ne pourrait pas se connecter.
+ */
+export function normalizeScimEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/**
  * Lit un booleen SCIM : true, false, ou leur ecriture en chaine.
  *
  * Microsoft Entra ID, sans l'option aadOptscim062020, desactive un compte par
@@ -154,11 +166,44 @@ export function scimToPrismaCreate(payload: unknown): {
     (ext && typeof ext.service === "string" && ext.service.trim()) || null;
 
   return {
-    email,
+    email: normalizeScimEmail(email),
     name,
     role,
     service,
     isActive: active,
+  };
+}
+
+/**
+ * Convertit un payload SCIM PUT en mise a jour Prisma.
+ *
+ * PUT remplace ce qui est ENVOYE. Ce qui manque n'est pas retire : un
+ * annuaire qui ne connait pas l'extension Humanix (c'est le cas par defaut)
+ * envoie un PUT sans role ni service. Lu comme une creation, ce PUT
+ * retrogradait un ADMIN en LEARNER, vidait son service, et reactivait un
+ * compte suspendu des que "active" manquait.
+ *
+ * Retourne null si payload invalide (userName manquant).
+ */
+export function scimToPrismaReplace(payload: unknown): {
+  email: string;
+  name: string | null;
+  role?: string;
+  service?: string | null;
+  isActive?: boolean;
+} | null {
+  const created = scimToPrismaCreate(payload);
+  if (!created) return null;
+  const p = payload as Record<string, unknown>;
+  const ext = p[HUMANIX_EXT] as Record<string, unknown> | null | undefined;
+  const has = (key: string) =>
+    typeof ext === "object" && ext !== null && ext[key] !== undefined;
+  return {
+    email: created.email,
+    name: created.name,
+    ...(has("role") && { role: created.role }),
+    ...(has("service") && { service: created.service }),
+    ...(p.active !== undefined && { isActive: created.isActive }),
   };
 }
 
@@ -226,7 +271,7 @@ export function applyScimPatch(
     if (path === "active") {
       update.isActive = readActive(value);
     } else if (path === "username") {
-      if (typeof value === "string") update.email = value;
+      if (typeof value === "string") update.email = normalizeScimEmail(value);
     } else if (path === "displayname") {
       if (typeof value === "string") update.name = value;
     } else if (path?.startsWith(HUMANIX_EXT.toLowerCase())) {
@@ -240,7 +285,8 @@ export function applyScimPatch(
       // PATCH bulk sans path : value contient un payload partiel SCIM
       const v = value as Record<string, unknown>;
       if (v.active !== undefined) update.isActive = readActive(v.active);
-      if (typeof v.userName === "string") update.email = v.userName;
+      if (typeof v.userName === "string")
+        update.email = normalizeScimEmail(v.userName);
       if (typeof v.displayName === "string") update.name = v.displayName;
       const ext = v[HUMANIX_EXT] as Record<string, unknown> | undefined;
       if (ext) {
