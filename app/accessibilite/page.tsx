@@ -22,7 +22,7 @@ export const metadata = {
 const TOC = [
   { id: "reglages", label: "Réglages d'accessibilité" },
   { id: "engagement", label: "1. Notre engagement" },
-  { id: "conformité", label: "2. État de conformité" },
+  { id: "conformite", label: "2. État de conformité" },
   { id: "resultats", label: "3. Résultats des tests" },
   { id: "non-conformes", label: "4. Contenus non accessibles" },
   { id: "alternatives", label: "5. Alternatives proposées" },

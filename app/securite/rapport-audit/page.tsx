@@ -632,7 +632,7 @@ export default function RapportAuditPage() {
           <li>
             Crédit public sur ce rapport et la page{" "}
             <Link href="/securite" className="text-accent-500 underline">
-              /sécurité
+              /securite
             </Link>{" "}
             (avec votre accord)
           </li>

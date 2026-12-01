@@ -172,7 +172,7 @@ export default function CookieBanner() {
               href="/confidentialite"
               className="text-accent-700 dark:text-accent-300 underline-offset-4 hover:underline font-semibold"
             >
-              /confidentialité
+              /confidentialite
             </Link>
             .
           </p>

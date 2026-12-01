@@ -32,6 +32,52 @@ export function coerceScimRole(raw: unknown): string {
 }
 
 /**
+ * Lit un booleen SCIM : true, false, ou leur ecriture en chaine.
+ *
+ * Microsoft Entra ID, sans l'option aadOptscim062020, desactive un compte par
+ * { "op": "Replace", "path": "active", "value": "False" } : une CHAINE. Or
+ * Boolean("False") vaut true : le compte que l'annuaire desactive resterait
+ * actif. Toute autre valeur rend null : a l'appelant de la refuser.
+ */
+export function parseScimBoolean(raw: unknown): boolean | null {
+  if (typeof raw === "boolean") return raw;
+  if (typeof raw === "string") {
+    const v = raw.trim().toLowerCase();
+    if (v === "true") return true;
+    if (v === "false") return false;
+  }
+  return null;
+}
+
+/**
+ * Operation PATCH refusee. La route en fait une reponse 400 (RFC 7644,
+ * section 3.12) : mieux vaut dire non a l'annuaire, qui l'affichera, que
+ * repondre 200 sans avoir rien change.
+ */
+export class ScimPatchError extends Error {
+  constructor(
+    message: string,
+    readonly scimType: "invalidSyntax" | "invalidValue",
+  ) {
+    super(message);
+    this.name = "ScimPatchError";
+  }
+}
+
+const SCIM_PATCH_OPS = new Set(["add", "replace", "remove"]);
+
+function readActive(raw: unknown): boolean {
+  const active = parseScimBoolean(raw);
+  if (active === null) {
+    throw new ScimPatchError(
+      'Attribute "active" expects true or false',
+      "invalidValue",
+    );
+  }
+  return active;
+}
+
+/**
  * Convertit un User Prisma en SCIM User pour reponse GET.
  */
 export function prismaToScim(user: PrismaUser, baseUrl: string): ScimUser {
@@ -95,7 +141,11 @@ export function scimToPrismaCreate(payload: unknown): {
   const name = extractDisplayName(p);
 
   // Active (default true)
-  const active = p.active === undefined ? true : Boolean(p.active);
+  // "False" en chaine (Microsoft Entra ID) vaut false, pas Boolean("False").
+  const active =
+    p.active === undefined
+      ? true
+      : (parseScimBoolean(p.active) ?? Boolean(p.active));
 
   // Extension Humanix
   const ext = p[HUMANIX_EXT] as Record<string, unknown> | undefined;
@@ -116,13 +166,18 @@ export function scimToPrismaCreate(payload: unknown): {
  * Applique les operations PATCH sur un user Prisma existant.
  * Renvoie un partial update (champs a mettre a jour).
  *
- * Limites : on ne supporte que les paths simples (active, name, displayName,
- * userName, emails, ext:role, ext:service). Les paths complexes type
- * "emails[type eq \"work\"].value" ne sont pas supportes (rare en SCIM PATCH).
+ * Chemins pris en charge : active, userName, displayName, les deux attributs
+ * de l'extension Humanix (role, service), et la forme sans "path" dont la
+ * valeur porte ces memes attributs. Tout autre chemin (name.givenName,
+ * emails[type eq "work"].value, extension enterprise) est ignore sans erreur.
+ *
+ * Leve ScimPatchError si une operation est mal formee ou si "active" ne
+ * recoit ni vrai ni faux : rien n'est alors applique, pas meme les
+ * operations valides du meme lot.
  */
 export function applyScimPatch(
   current: PrismaUser,
-  ops: { op: string; path?: string; value?: unknown }[],
+  ops: readonly unknown[],
 ): Partial<{
   email: string;
   name: string | null;
@@ -132,7 +187,30 @@ export function applyScimPatch(
 }> {
   const update: Record<string, unknown> = {};
 
-  for (const rawOp of ops) {
+  for (const candidate of ops) {
+    if (!candidate || typeof candidate !== "object") {
+      throw new ScimPatchError(
+        "Each operation must be an object",
+        "invalidSyntax",
+      );
+    }
+    const rawOp = candidate as {
+      op?: unknown;
+      path?: unknown;
+      value?: unknown;
+    };
+    if (
+      typeof rawOp.op !== "string" ||
+      !SCIM_PATCH_OPS.has(rawOp.op.toLowerCase())
+    ) {
+      throw new ScimPatchError(
+        'Each operation needs "op": add, replace or remove',
+        "invalidSyntax",
+      );
+    }
+    if (rawOp.path !== undefined && typeof rawOp.path !== "string") {
+      throw new ScimPatchError('"path" must be a string', "invalidSyntax");
+    }
     const op = rawOp.op.toLowerCase();
     const path = rawOp.path?.toLowerCase();
     const value = rawOp.value;
@@ -146,7 +224,7 @@ export function applyScimPatch(
 
     // add / replace : meme traitement (idempotence)
     if (path === "active") {
-      update.isActive = Boolean(value);
+      update.isActive = readActive(value);
     } else if (path === "username") {
       if (typeof value === "string") update.email = value;
     } else if (path === "displayname") {
@@ -161,7 +239,7 @@ export function applyScimPatch(
     } else if (!path && value && typeof value === "object") {
       // PATCH bulk sans path : value contient un payload partiel SCIM
       const v = value as Record<string, unknown>;
-      if (v.active !== undefined) update.isActive = Boolean(v.active);
+      if (v.active !== undefined) update.isActive = readActive(v.active);
       if (typeof v.userName === "string") update.email = v.userName;
       if (typeof v.displayName === "string") update.name = v.displayName;
       const ext = v[HUMANIX_EXT] as Record<string, unknown> | undefined;

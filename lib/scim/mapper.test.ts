@@ -10,6 +10,8 @@ import {
   scimToPrismaCreate,
   applyScimPatch,
   coerceScimRole,
+  parseScimBoolean,
+  ScimPatchError,
 } from "./mapper";
 import { SCIM_SCHEMAS } from "./types";
 
@@ -291,5 +293,127 @@ describe("applyScimPatch", () => {
       { op: "add", path: "active", value: true },
     ]);
     expect(update.isActive).toBe(true);
+  });
+});
+
+// Les formes ci-dessous sont celles des documentations publiques de Microsoft
+// Entra ID et d'Okta, lues le 2026-12-01. La route entiere se teste dans
+// app/scim/v2/Users/[id]/route.test.ts.
+describe("parseScimBoolean", () => {
+  it("lit vrai et faux, en booleen ou en chaine, sans casse", () => {
+    expect(parseScimBoolean(true)).toBe(true);
+    expect(parseScimBoolean(false)).toBe(false);
+    expect(parseScimBoolean("True")).toBe(true);
+    expect(parseScimBoolean("False")).toBe(false);
+    expect(parseScimBoolean(" false ")).toBe(false);
+    expect(parseScimBoolean("TRUE")).toBe(true);
+  });
+
+  it("rend null pour tout le reste, que l'appelant doit refuser", () => {
+    for (const v of ["", "oui", "0", "1", 0, 1, null, undefined, {}, []]) {
+      expect(parseScimBoolean(v)).toBeNull();
+    }
+  });
+});
+
+describe("applyScimPatch : formes des annuaires", () => {
+  it('Microsoft Entra ID : "Replace" et "False" en chaine desactivent', () => {
+    // Boolean("False") vaut true : lu ainsi, le compte restait actif.
+    const update = applyScimPatch(samplePrismaUser, [
+      { op: "Replace", path: "active", value: "False" },
+    ]);
+    expect(update.isActive).toBe(false);
+  });
+
+  it('Microsoft Entra ID : "True" en chaine reactive', () => {
+    const update = applyScimPatch(samplePrismaUser, [
+      { op: "Replace", path: "active", value: "True" },
+    ]);
+    expect(update.isActive).toBe(true);
+  });
+
+  it("Okta : sans path, la valeur porte active", () => {
+    const update = applyScimPatch(samplePrismaUser, [
+      { op: "replace", value: { active: false } },
+    ]);
+    expect(update).toEqual({ isActive: false });
+  });
+
+  it('sans path, "False" en chaine desactive aussi', () => {
+    const update = applyScimPatch(samplePrismaUser, [
+      { op: "replace", value: { active: "False" } },
+    ]);
+    expect(update.isActive).toBe(false);
+  });
+});
+
+describe("applyScimPatch : refus", () => {
+  const refus = (ops: unknown[]): ScimPatchError => {
+    try {
+      applyScimPatch(samplePrismaUser, ops);
+    } catch (e) {
+      if (e instanceof ScimPatchError) return e;
+      throw e;
+    }
+    throw new Error("aucun refus");
+  };
+
+  it.each([
+    ["chaine quelconque", "oui"],
+    ["nombre", 0],
+    ["null", null],
+    ["valeur absente", undefined],
+  ])("active qui n'est ni vrai ni faux (%s) : invalidValue", (_nom, value) => {
+    expect(refus([{ op: "replace", path: "active", value }]).scimType).toBe(
+      "invalidValue",
+    );
+  });
+
+  it("active illisible dans la forme sans path : invalidValue", () => {
+    expect(refus([{ op: "replace", value: { active: "non" } }]).scimType).toBe(
+      "invalidValue",
+    );
+  });
+
+  it.each([
+    ["sans op", { path: "active", value: false }],
+    ["op qui n'est pas une chaine", { op: 1, path: "active", value: false }],
+    ["op inconnue", { op: "move", path: "active", value: false }],
+    ["op test", { op: "test", path: "active", value: false }],
+    ["operation null", null],
+    ["operation qui est une chaine", "replace"],
+    ["path qui n'est pas une chaine", { op: "replace", path: 1, value: 0 }],
+  ])("operation mal formee (%s) : invalidSyntax", (_nom, op) => {
+    expect(refus([op]).scimType).toBe("invalidSyntax");
+  });
+
+  it("une seule operation refusee refuse tout le lot", () => {
+    expect(() =>
+      applyScimPatch(samplePrismaUser, [
+        { op: "replace", path: "displayName", value: "Autre Nom" },
+        { op: "replace", path: "active", value: "peut-etre" },
+      ]),
+    ).toThrow(ScimPatchError);
+  });
+
+  it("un chemin inconnu n'est pas un refus : il est ignore", () => {
+    expect(
+      applyScimPatch(samplePrismaUser, [
+        { op: "Add", path: "name.givenName", value: "Camille" },
+        { op: "Replace", path: 'emails[type eq "work"].value', value: "a@b.c" },
+      ]),
+    ).toEqual({});
+  });
+});
+
+describe("scimToPrismaCreate : active en chaine", () => {
+  it('"False" vaut false, "True" vaut true', () => {
+    const base = { userName: "camille@entreprise.example" };
+    expect(scimToPrismaCreate({ ...base, active: "False" })?.isActive).toBe(
+      false,
+    );
+    expect(scimToPrismaCreate({ ...base, active: "true" })?.isActive).toBe(
+      true,
+    );
   });
 });
