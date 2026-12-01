@@ -14,7 +14,7 @@ import { FRAMEWORKS } from "./mapping-grc";
 const tenant: OscalTenant = { id: "tenant_42", name: "ACME" };
 const framework = FRAMEWORKS["ISO27001:2022"];
 const generatedAt = new Date("2026-05-04T12:00:00Z");
-const baseUrl = "https://api.humanix.fr";
+const baseUrl = "https://api.humanix.example";
 
 const evidence: OscalEvidence = {
   control_ref: "A.5.1",

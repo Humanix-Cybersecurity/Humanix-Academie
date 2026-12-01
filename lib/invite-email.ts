@@ -58,7 +58,7 @@ export type InviteEmailContext = {
   email: string;
   /** Prenom/nom optionnel de l'invite. */
   recipientName?: string | null;
-  /** Nom affiche de l'inviteur ("Florian" ou "florian@humanix.fr"). */
+  /** Nom affiche de l'inviteur ("Florian" ou "florian@humanix.example"). */
   inviterName: string;
   /** Nom du tenant ("Mon entreprise"). */
   tenantName: string;

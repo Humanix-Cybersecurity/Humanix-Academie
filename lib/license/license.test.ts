@@ -222,11 +222,11 @@ describe("verifyLicenseString - rejets", () => {
   });
 
   it("autorise un sous-domaine du domaine licence", () => {
-    const payload = makePayload({ domain: "humanix.fr" });
+    const payload = makePayload({ domain: "humanix.example" });
     const str = signLicense(payload, TEST_KEYS.privateKeyPem);
     const r = verifyLicenseString(
       str,
-      "academie.humanix.fr",
+      "academie.humanix.example",
       new Date("2026-06-01"),
     );
     expect(r.valid).toBe(true);

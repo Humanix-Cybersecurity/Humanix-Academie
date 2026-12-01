@@ -22,8 +22,8 @@
 // EXEMPLES :
 //   florian.durano@humanix-cybersecurity.fr
 //     -> fl***o@h***ity.fr
-//   florian@humanix.fr
-//     -> fl***n@h***nix.fr
+//   florian@humanix.example
+//     -> fl***n@h***nix.example
 //   a@b.fr
 //     -> a***a@b.fr      (domaine 1 char garde tel quel, rien a masquer)
 //   Florian Durano

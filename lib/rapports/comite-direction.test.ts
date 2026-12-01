@@ -27,7 +27,9 @@ describe("destinatairesRapport", () => {
 
   it("ecarte SUPERADMIN : ce sont les comptes Humanix, pas ceux du client", () => {
     expect(
-      destinatairesRapport([{ email: "nous@humanix.fr", role: "SUPERADMIN" }]),
+      destinatairesRapport([
+        { email: "nous@humanix-cybersecurity.fr", role: "SUPERADMIN" },
+      ]),
     ).toEqual([]);
   });
 

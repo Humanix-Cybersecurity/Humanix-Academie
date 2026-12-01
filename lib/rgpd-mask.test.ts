@@ -15,7 +15,9 @@ describe("maskEmail", () => {
   });
 
   it("normalise en lowercase + trim", () => {
-    expect(maskEmail("  FLORIAN@HUMANIX.FR  ")).toBe("fl***n@h***nix.fr");
+    expect(maskEmail("  FLORIAN@HUMANIX.EXAMPLE  ")).toBe(
+      "fl***n@h***nix.example",
+    );
   });
 
   it("gere les emails tres courts gracieusement", () => {

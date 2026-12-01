@@ -191,11 +191,11 @@ describe("filterToPrismaWhere", () => {
 });
 
 describe("Integration parseScimFilter → filterToPrismaWhere", () => {
-  it("flow complet : 'userName eq \"alice@humanix.fr\"' → where Prisma", () => {
-    const filter = parseScimFilter('userName eq "alice@humanix.fr"');
+  it("flow complet : 'userName eq \"alice@humanix.example\"' → where Prisma", () => {
+    const filter = parseScimFilter('userName eq "alice@humanix.example"');
     expect(filter).not.toBe(null);
     const where = filterToPrismaWhere(filter!);
-    expect(where).toEqual({ email: "alice@humanix.fr" });
+    expect(where).toEqual({ email: "alice@humanix.example" });
   });
 
   it("flow complet : 'active eq true' → where Prisma", () => {

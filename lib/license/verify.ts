@@ -70,7 +70,8 @@ export function verifyLicenseString(
 
   // Cluster-lock domain (optionnel)
   if (license.domain && expectedDomain) {
-    // Match strict ou sous-domaine. Ex : "humanix.fr" autorise "academie.humanix.fr"
+    // Match strict ou sous-domaine. Ex : "humanix.example" autorise
+    // "academie.humanix.example"
     const expected = normalizeDomain(expectedDomain);
     const allowed = normalizeDomain(license.domain);
     if (expected !== allowed && !expected.endsWith(`.${allowed}`)) {
