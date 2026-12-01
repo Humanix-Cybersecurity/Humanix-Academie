@@ -65,7 +65,7 @@ const FAITS_CLES = [
     // annonces.test.ts echoue s'ils s'en ecartent.
     label: "Connecteurs natifs",
     value:
-      "14 livrés (CISO Assistant, format OSCAL, webhooks signés, SCIM v2, Outlook, Gmail, serveur MCP, Sentinel, Splunk, format CEF, Lucca, GLPI, CyberMalveillance.gouv.fr, Sekoia.io) et 2 en bêta (HarfangLab, pont pour les filtres de messagerie)",
+      "8 livrés (CISO Assistant, format OSCAL, webhooks signés, Outlook, Gmail, serveur MCP, format CEF, CyberMalveillance.gouv.fr) et 8 en bêta, jamais essayés sur un système réel (SCIM v2, Sentinel, Splunk, Lucca, GLPI, Sekoia.io, HarfangLab, pont pour les filtres de messagerie)",
   },
   {
     label: "Conformité",
@@ -108,7 +108,7 @@ const FAQ_JOURNALISTES = [
   },
   {
     q: "Quels sont vos partenariats annoncés ?",
-    a: "Aucun partenariat commercial signé à ce jour. Côté technique, Humanix Académie expose des connecteurs natifs vers plusieurs outils souverains français (CISO Assistant d'intuitem, Sekoia.io, Lucca, GLPI), prêts à l'emploi côté Humanix. Deux autres sont en bêta, jamais essayés sur un compte réel de l'éditeur : HarfangLab, et un pont pour les filtres de messagerie comme Mailinblack. Libre à chaque éditeur de les utiliser ou de discuter d'une intégration plus poussée. Référencement auprès de CyberMalveillance.gouv.fr (GIP ACYMA) à instruire après le launch.",
+    a: "Aucun partenariat commercial signé à ce jour. Côté technique, Humanix Académie expose des connecteurs natifs vers des outils français. Celui de CISO Assistant (intuitem) est livré. Ceux de Sekoia.io, Lucca, GLPI et HarfangLab sont en bêta, jamais essayés sur un système réel de l'éditeur, comme le pont pour les filtres de messagerie (Mailinblack, par exemple). Libre à chaque éditeur de les utiliser ou de discuter d'une intégration plus poussée. Référencement auprès de CyberMalveillance.gouv.fr (GIP ACYMA) à instruire après le launch.",
   },
   {
     q: "Combien de personnes derrière le projet ?",
@@ -363,7 +363,7 @@ export default function PressePage() {
               href="/integrations"
               className="font-bold text-accent-500 hover:underline"
             >
-              Hub des connecteurs (11 livrés, dont 9 souverains 🇫🇷) →
+              Hub des connecteurs (8 livrés et 8 en bêta) →
             </Link>
           </li>
           <li>

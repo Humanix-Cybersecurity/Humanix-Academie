@@ -102,7 +102,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "scim",
     name: "SCIM v2 (RFC 7643/7644)",
     category: "IAM / Annuaires",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "Standard",
     description:
       "Provisioning automatique des utilisateurs depuis Microsoft Entra ID, Okta, Google Workspace, Keycloak. Standard ouvert, schema extensible.",
@@ -152,7 +153,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "sentinel",
     name: "Microsoft Sentinel",
     category: "SIEM / Logs",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "US",
     description:
       "Workbook Humanix clé en main + Logs Ingestion API + format CEF. Connecteur Python autonome MIT, queries KQL fournies.",
@@ -164,7 +166,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "splunk",
     name: "Splunk HEC",
     category: "SIEM / Logs",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "US",
     description:
       "Format Splunk CIM v1 (NDJSON) sur /api/v1/evidence-export. Connecteur Python push HEC, dashboards et alertes SPL prêts.",
@@ -189,7 +192,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "lucca",
     name: "Lucca",
     category: "RH / Provisioning",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "FR",
     description:
       "À l'embauche d'un collab dans Lucca, son compte Humanix est créé automatiquement via SCIM v2 + onboarding cyber poussé. Soft-delete au départ.",
@@ -201,7 +205,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "glpi",
     name: "GLPI",
     category: "ITSM / Tickets",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "FR",
     description:
       "Bridge Python qui transforme les webhooks signés Humanix en tickets GLPI 10.x sur la file Sécurité. ITSM open-source le plus déployé en France.",
@@ -226,7 +231,8 @@ const INTEGRATIONS: Integration[] = [
     slug: "sekoia",
     name: "Sekoia.io",
     category: "SIEM / Logs",
-    status: "live",
+    // Beta : jamais essaye sur un systeme reel (cf. sa page).
+    status: "beta",
     origin: "FR",
     description:
       "SIEM/XDR souverain. Connecteur Python push CEF vers leur Intake API. Stack 100 % souveraine pour la conformité NIS2/ANSSI.",

@@ -173,7 +173,8 @@ Le renouvellement est à ta charge : le README ci-dessus montre comment
 
 ### 13. Comment intégrer notre SSO Entra/Okta/Google ?
 
-Le SSO entreprise (SAML/SCIM) est une feature **Cloud Enterprise**. En self-host
+Le SSO SAML est une feature **Cloud Enterprise**. Le provisionnement des comptes
+par SCIM v2 (en bêta) est ouvert dès l'offre **Pro**, comme l'API. En self-host
 Community Edition, tu as :
 
 - ✅ SSO Google Workspace (gratuit, configuration via Google Cloud Console)

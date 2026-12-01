@@ -58,7 +58,8 @@ export const FEATURE_MIN_PLAN = {
   quishing: "pro",
   // Marketplace de modules (officiels + communaute)
   marketplace: "pro",
-  // SSO entreprise (SAML, SCIM)
+  // SSO entreprise (SAML). Le provisionnement SCIM, lui, passe par une cle
+  // d'API : il depend de `api` (offre Pro), pas de cette ligne.
   sso_enterprise: "enterprise",
   // Multi-tenant gestion par filiale ou site
   multi_site: "enterprise",

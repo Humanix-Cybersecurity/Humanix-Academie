@@ -136,26 +136,93 @@ describe("le compteur de la page presse", () => {
   const beta = entrees.filter((e) => e.status === "beta");
   const presse = aPlat(lire("app/presse/page.tsx"));
 
-  it("est celui du hub", () => {
+  // Le nom que la page presse donne a chaque connecteur du hub.
+  const NOMS: Record<string, string> = {
+    "ciso-assistant": "CISO Assistant",
+    oscal: "format OSCAL",
+    webhooks: "webhooks signés",
+    scim: "SCIM v2",
+    outlook: "Outlook",
+    gmail: "Gmail",
+    "mcp-server": "serveur MCP",
+    sentinel: "Sentinel",
+    splunk: "Splunk",
+    "cef-format": "format CEF",
+    lucca: "Lucca",
+    glpi: "GLPI",
+    cybermalveillance: "CyberMalveillance.gouv.fr",
+    sekoia: "Sekoia.io",
+    harfanglab: "HarfangLab",
+    "mailinblack-vade": "pont pour les filtres de messagerie",
+  };
+  const listes =
+    /"(\d+) livrés \(([^)]*)\) et (\d+) en bêta, jamais essayés sur un système réel \(([^)]*)\)"/.exec(
+      presse,
+    );
+  const nommes = (liste: string) => liste.split(",").map((n) => n.trim());
+
+  it("est celui du hub, partout ou la page donne un chiffre", () => {
     expect(livres.length).toBeGreaterThan(0);
-    expect(presse).toContain(`${livres.length} livrés`);
-    expect(presse).toContain(`${beta.length} en bêta`);
+    const chiffresLivres = [...presse.matchAll(/(\d+) livrés/g)].map((m) =>
+      Number(m[1]),
+    );
+    const chiffresBeta = [...presse.matchAll(/(\d+) en bêta/g)].map((m) =>
+      Number(m[1]),
+    );
+    // La fiche d'identite et le lien vers le hub : deux endroits au moins.
+    expect(chiffresLivres.length).toBeGreaterThanOrEqual(2);
+    expect(chiffresBeta.length).toBeGreaterThanOrEqual(2);
+    for (const n of chiffresLivres) expect(n).toBe(livres.length);
+    for (const n of chiffresBeta) expect(n).toBe(beta.length);
     // Avant : « 11 (..., HarfangLab, Mailinblack, Vade) » sous le titre
-    // « Connecteurs natifs livrés ».
+    // « Connecteurs natifs livrés », et un lien « 11 livrés, dont 9 souverains ».
     expect(presse).not.toContain("Connecteurs natifs livrés");
     expect(presse).not.toMatch(/"11 \(/);
+    expect(presse).not.toMatch(/dont \d+ souverains/);
   });
 
-  it("ne dit pas « prêts à l'emploi » des connecteurs en bêta", () => {
+  it("nomme chaque connecteur du hub dans la liste de son statut", () => {
+    expect(listes).not.toBeNull();
+    const [, , listeLivres, , listeBeta] = listes!;
+    expect(Object.keys(NOMS).sort()).toEqual(
+      [...livres, ...beta].map((e) => e.slug).sort(),
+    );
+    expect(nommes(listeLivres).sort()).toEqual(
+      livres.map((e) => NOMS[e.slug]).sort(),
+    );
+    expect(nommes(listeBeta).sort()).toEqual(
+      beta.map((e) => NOMS[e.slug]).sort(),
+    );
+  });
+
+  it("les connecteurs jamais essayes sur un systeme reel sont en beta", () => {
     expect(beta.map((e) => e.slug).sort()).toEqual([
+      "glpi",
       "harfanglab",
+      "lucca",
       "mailinblack-vade",
+      "scim",
+      "sekoia",
+      "sentinel",
+      "splunk",
     ]);
-    const phrase = /[^.]*prêts à l'emploi[^.]*\./.exec(presse)?.[0] ?? "";
-    expect(phrase).not.toBe("");
-    for (const nom of ["HarfangLab", "Mailinblack", "Vade"])
-      expect(phrase, nom).not.toContain(nom);
-    expect(presse).toMatch(/en bêta, jamais essayés sur un compte réel/);
+    expect(presse).toMatch(/en bêta, jamais essayés sur un système réel/);
+  });
+
+  it("ne dit « prêt à l'emploi » d'aucun connecteur", () => {
+    expect(presse).not.toMatch(/prêts? à l'emploi/);
+  });
+
+  it("la reponse sur les partenariats ne dit livre que ce qui l'est", () => {
+    const reponse =
+      /Aucun partenariat commercial signé à ce jour\.[^"]*/.exec(presse)?.[0] ??
+      "";
+    expect(reponse).toContain("Celui de CISO Assistant (intuitem) est livré.");
+    const enBeta = /Ceux de (.*?) sont en bêta/.exec(reponse)?.[1] ?? "";
+    for (const nom of ["Sekoia.io", "Lucca", "GLPI", "HarfangLab"]) {
+      expect(enBeta, nom).toContain(nom);
+    }
+    expect(livres.map((e) => e.slug)).toContain("ciso-assistant");
   });
 });
 
