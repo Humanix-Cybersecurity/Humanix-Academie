@@ -13,15 +13,17 @@
 // Transport : stdio JSON-RPC 2.0 (standard MCP).
 //
 // Exemple de configuration pour un client MCP (format generique compatible
-// LM Studio, Anything LLM, Claude Desktop) :
+// LM Studio, Anything LLM, Claude Desktop). Le connecteur se construit
+// depuis ce depot (cf. README) et se lance par `node`, avec le chemin
+// absolu de dist/index.js :
 //   {
 //     "mcpServers": {
 //       "humanix": {
-//         "command": "npx",
-//         "args": ["humanix-mcp-server"],
+//         "command": "node",
+//         "args": ["/chemin/absolu/vers/connectors/mcp-server/dist/index.js"],
 //         "env": {
 //           "HUMANIX_API_KEY": "hxa_xxxxxxxxxxxx",
-//           "HUMANIX_BASE_URL": "https://votre-tenant.humanix.fr"
+//           "HUMANIX_BASE_URL": "https://votre-espace.humanix-academie.fr"
 //         }
 //       }
 //     }
