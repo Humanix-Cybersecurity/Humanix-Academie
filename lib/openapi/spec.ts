@@ -277,7 +277,11 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
             type: "number",
             description: "Valeur de la métrique du contrôle, de 0 à 1.",
           },
-          scope_note: chaine,
+          scope_note: {
+            type: "string",
+            description:
+              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements).",
+          },
           artifacts: liste(ref("EvidenceArtifact")),
         },
         ["category", "score", "scope_note"],
@@ -594,6 +598,8 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
 - \`oscal-v1\` : OSCAL Assessment Results, modèle 1.1.2 du NIST. Un contrôle évalué y a un constat, \`satisfied\` ou \`not-satisfied\` ; un contrôle non évalué n'en a pas et figure dans \`exclude-controls\` ;
 - \`splunk-cim-v1\` : NDJSON au modèle Splunk CIM, un événement par contrôle ;
 - \`sentinel-cef-v1\` : lignes CEF (Sentinel, QRadar, Sekoia), une par contrôle.
+
+Statut d'un contrôle : un indicateur, s'il y en a un, le décide par rapport au seuil du contrôle. Un contrôle qui ne repose que sur des documents est \`compliant\` quand Humanix produit lui-même la pièce (journal d'audit, pack NIS2, procédure d'incident) ou quand l'organisation en a laissé une trace : conditions générales acceptées en ligne pour le contrat de sous-traitance, étape « registre » de son parcours RGPD pour le registre des traitements (\`fait\` donne \`compliant\`, \`en_cours\` donne \`partial\`). Sans indicateur, sans seuil ou sans trace, le contrôle est \`not_assessed\`. \`scope_note\` dit d'où vient le statut.
 
 Limité à 10 appels par heure et par organisation. Chaque appel est journalisé (\`evidence.exported\`) et notifié aux webhooks abonnés.`,
         tags: ["Compliance", "SIEM"],

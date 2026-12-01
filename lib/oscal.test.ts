@@ -3,10 +3,8 @@
 // Critique : un OSCAL invalide est rejeté par les outils GRC tiers
 // (Eramba, RegScale, OpenSCAP) → preuve perdue → audit raté chez le client.
 
-import { existsSync, readdirSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
+import { estServi, liens } from "./conformite/pages-servies.test-util";
 import {
   buildOscalAssessmentResults,
   type OscalEvidence,
@@ -191,47 +189,8 @@ describe("buildOscalAssessmentResults", () => {
 // Liens du document
 // ---------------------------------------------------------------------------
 
-const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
-/** Vrai si `chemin` est servi par une page ou une route de `app/`. */
-function estServi(chemin: string): boolean {
-  const segments = chemin
-    .replace(/[?#].*$/, "")
-    .split("/")
-    .filter(Boolean);
-  const chercher = (dossier: string, reste: string[]): boolean => {
-    if (reste.length === 0)
-      return ["page.tsx", "route.ts"].some((f) =>
-        existsSync(path.join(dossier, f)),
-      );
-    const [tete, ...suite] = reste;
-    if (!existsSync(dossier)) return false;
-    return readdirSync(dossier, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .some((e) => {
-        if (e.name === tete) return chercher(path.join(dossier, e.name), suite);
-        // Groupe de routes : n'apparait pas dans l'adresse.
-        if (/^\(.*\)$/.test(e.name))
-          return chercher(path.join(dossier, e.name), reste);
-        // Segment dynamique : accepte n'importe quelle valeur.
-        if (/^\[[^.\]]+\]$/.test(e.name))
-          return chercher(path.join(dossier, e.name), suite);
-        return false;
-      });
-  };
-  return chercher(path.join(RACINE, "app"), segments);
-}
-
-/** Toutes les valeurs des proprietes `href` du document, ou qu'elles soient. */
-function liens(valeur: unknown, trouves: string[] = []): string[] {
-  if (Array.isArray(valeur)) for (const v of valeur) liens(v, trouves);
-  else if (valeur && typeof valeur === "object")
-    for (const [cle, v] of Object.entries(valeur)) {
-      if (cle === "href" && typeof v === "string") trouves.push(v);
-      else liens(v, trouves);
-    }
-  return trouves;
-}
+// `estServi` et `liens` viennent de lib/conformite/pages-servies.test-util.ts,
+// partages avec les tests des preuves de l'export.
 
 type Objet = Record<string, unknown>;
 type Constat = Objet & {
@@ -339,6 +298,16 @@ describe("import-ap : aucun plan d'evaluation OSCAL, et le document le dit", () 
     const ressource = ar["back-matter"].resources[0];
     for (const texte of [ar["import-ap"].remarks, ressource.description])
       expect(texte).toMatch(/pas de plan d'évaluation au format OSCAL/);
+  });
+
+  it("la methode decrite est celle du code : un document ne vaut pas preuve sans trace", () => {
+    // Avant : « Un contrôle qui ne repose que sur des documents est tenu pour
+    // satisfait. » C'etait la regle, elle surcotait (cf. lib/conformite/
+    // preuves.ts) ; la description suit la regle.
+    const { description } = document()["back-matter"].resources[0];
+    expect(description).toMatch(/Humanix Académie produit lui-même la pièce/);
+    expect(description).toMatch(/laissé une trace/);
+    expect(description).toMatch(/sans pièce n'est pas évalué/);
   });
 
   it("la ressource decrit la methode et renvoie a une page servie", () => {

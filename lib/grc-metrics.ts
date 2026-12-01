@@ -211,10 +211,17 @@ export function resolveArtifactUrl(
       return `${baseUrl}/admin/utilisateurs`;
     case "pack_nis2_pdf":
       return `${baseUrl}/admin/conformite-nis2`;
+    // Ces deux pieces ne sont pas produites par Humanix. Leurs adresses
+    // menaient a /registre-traitements et /dpa, qui n'ont jamais existe
+    // (404). Elles designent maintenant ce qui existe : le parcours RGPD de
+    // l'organisation, ou se trouvent le modele de registre et l'etape qu'elle
+    // declare ; et la section du centre de confiance qui decrit le contrat
+    // de sous-traitance et comment l'obtenir. lib/conformite/preuves.test.ts
+    // verifie que chaque adresse de cette fonction mene quelque part.
     case "registre_traitements_pdf":
-      return `${baseUrl}/registre-traitements`;
+      return `${baseUrl}/admin/conformite-rgpd`;
     case "dpa_pdf":
-      return `${baseUrl}/dpa`;
+      return `${baseUrl}/securite#rgpd`;
     case "audit_trail":
       return `${baseUrl}/admin/audit`;
     case "incident_procedure":

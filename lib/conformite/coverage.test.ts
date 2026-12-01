@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { frameworkCoverage } from "./coverage";
 import type { GrcMetrics } from "@/lib/grc-metrics";
+import type { PiecesOrganisation } from "./preuves";
 
 function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
   return {
@@ -72,5 +73,61 @@ describe("frameworkCoverage - structure générale", () => {
       expect(cov.summary.coveragePct).toBeLessThanOrEqual(100);
       expect(cov.controls.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("frameworkCoverage - pièces que Humanix ne produit pas", () => {
+  // Le contrat de sous-traitance et le registre des traitements ne valent
+  // preuve que si l'organisation en a laissé une trace (lib/conformite/
+  // preuves.ts). Avant, la console les disait couverts chez tout le monde.
+  const statuts = (pieces?: PiecesOrganisation) =>
+    Object.fromEntries(
+      frameworkCoverage("RGPD", metrics(), pieces).controls.map((c) => [
+        c.ref,
+        c.status,
+      ]),
+    );
+
+  it("sans trace, les contrôles du contrat et du registre ne sont pas évalués", () => {
+    expect(statuts()).toMatchObject({
+      "art-5": "not_assessed",
+      "art-28": "not_assessed",
+      "art-30": "not_assessed",
+      "art-25": "compliant",
+      "art-33": "compliant",
+    });
+    const cov = frameworkCoverage("RGPD", metrics());
+    expect(cov.summary.compliant).toBe(2);
+    // (2 + 0) / 7 = 29 %, contre 71 % quand tout était conforme d'office.
+    expect(cov.summary.coveragePct).toBe(29);
+  });
+
+  it("avec les traces, la couverture suit ce que l'organisation déclare", () => {
+    expect(
+      statuts({
+        cgvAccepteesLe: new Date("2026-09-01T08:00:00Z"),
+        cgvVersion: "2026-08-14",
+        registre: "en_cours",
+      }),
+    ).toMatchObject({
+      "art-5": "partial",
+      "art-28": "compliant",
+      "art-30": "partial",
+    });
+  });
+
+  it("la note de portée dit d'où vient le statut", () => {
+    const art30 = frameworkCoverage("RGPD", metrics()).controls.find(
+      (c) => c.ref === "art-30",
+    );
+    expect(art30?.scopeNote).toContain("non renseignée");
+  });
+
+  it("un contrôle hors périmètre (aucun artefact) n'est pas couvert", () => {
+    const m9 = frameworkCoverage("ANSSI-HG", metrics()).controls.find(
+      (c) => c.ref === "M9",
+    );
+    expect(m9?.status).toBe("not_assessed");
+    expect(m9?.scopeNote).toMatch(/^Hors scope/);
   });
 });

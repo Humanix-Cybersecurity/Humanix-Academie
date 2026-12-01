@@ -320,7 +320,7 @@ export const EXEMPLES_API: ExempleApi[] = [
       links: {
         trust_center: `${BASE}/securite`,
         confidentiality_policy: `${BASE}/confidentialite`,
-        dpa_template: `${BASE}/securite#dpa`,
+        dpa_template: `${BASE}/securite#rgpd`,
         admin_dpo_dashboard: `${BASE}/admin/dpo`,
       },
     },

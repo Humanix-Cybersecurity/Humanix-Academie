@@ -37,7 +37,7 @@ Connecteur Python autonome qui :
 
 ## Mapping référentiels → données Humanix
 
-Voir [`lib/mapping-grc.ts`](./lib/mapping-grc.ts) - 5 frameworks documentés :
+Voir [`lib/mapping-grc.ts`](../lib/mapping-grc.ts) - 5 frameworks documentés :
 
 - **ISO 27001:2022** - A.5.1, A.5.24, A.6.3, A.6.6, A.6.8, A.7.7, A.8.7
 - **NIS2** - art. 21.2.a/b/g/i, art. 23
@@ -46,6 +46,19 @@ Voir [`lib/mapping-grc.ts`](./lib/mapping-grc.ts) - 5 frameworks documentés :
 - **NIST CSF v2** - PR.AT-01/02 (autres en v1.1)
 
 Chaque contrôle est associé à un seuil de conformité explicite et à des artefacts (score, certificats, Pack NIS2, registre, audit trail). Les contrôles hors scope sont listés explicitement par framework - engagement de transparence.
+
+### Statut d'un contrôle
+
+Une seule règle, dans [`lib/conformite/preuves.ts`](../lib/conformite/preuves.ts), que lisent la route d'export, la synchronisation vers CISO Assistant et la console `/admin/conformite` :
+
+1. **Un indicateur** (taux de complétion, score…), s'il y en a un, décide par rapport au seuil du contrôle.
+2. **Un contrôle purement documentaire** prend le meilleur statut de ses pièces :
+   - une pièce que Humanix produit lui-même pour chaque organisation (journal d'audit, Pack NIS2, procédure d'incident, certificats) existe par construction ;
+   - le **contrat de sous-traitance (DPA)** ne vaut preuve que si l'organisation a accepté les conditions générales en ligne, qui l'emportent. Un contrat signé à part (Enterprise, revendeurs) ne laisse pas de trace dans le produit : la pièce est à joindre par l'organisation ;
+   - le **registre des traitements** est tenu par l'organisation, hors de Humanix. Il vaut selon l'étape « registre » de son parcours RGPD (`/admin/conformite-rgpd`) : `fait` donne `compliant`, `en_cours` donne `partial`.
+3. **Tout le reste est `not_assessed`**, y compris un contrôle sans aucun artefact, que sa note dit hors du périmètre de Humanix.
+
+La note de portée (`scope_note`) de chaque preuve dit d'où vient le statut.
 
 ## Sécurité
 

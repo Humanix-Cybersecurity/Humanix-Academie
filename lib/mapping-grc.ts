@@ -43,8 +43,10 @@ export type ArtifactSource = {
     | "phishing_report_rate" // taux de signalement phishing
     | "user_certificates" // certificats individuels (lien bulk)
     | "pack_nis2_pdf" // export Pack NIS2 du tenant
-    | "registre_traitements_pdf" // registre RGPD art. 30
-    | "dpa_pdf" // contrat DPA art. 28
+    // Deux pieces que Humanix ne produit pas : elles ne valent preuve que
+    // si l'organisation en a laisse une trace (cf. lib/conformite/preuves.ts).
+    | "registre_traitements_pdf" // registre RGPD art. 30, tenu par l'organisation
+    | "dpa_pdf" // contrat de sous-traitance art. 28, accepte avec les CGV
     | "audit_trail" // logs Event filtres
     | "marketplace_modules" // modules deployes sur ce thème
     | "incident_procedure" // procedure incident du Pack NIS2
@@ -158,7 +160,7 @@ const ISO_27001_2022: FrameworkMapping = {
         {
           type: "policy",
           source: "dpa_pdf",
-          label: "DPA signé par le client",
+          label: "Contrat de sous-traitance (DPA) accepté avec les CGV",
         },
       ],
     },
@@ -307,7 +309,7 @@ const NIS2: FrameworkMapping = {
         {
           type: "document",
           source: "registre_traitements_pdf",
-          label: "Registre RGPD - traitement RH",
+          label: "Registre des traitements de l'organisation (parcours RGPD)",
         },
         {
           type: "metric",
@@ -395,7 +397,7 @@ const RGPD: FrameworkMapping = {
         {
           type: "policy",
           source: "dpa_pdf",
-          label: "Contrat de sous-traitance DPA signé",
+          label: "Contrat de sous-traitance (DPA) avec Humanix",
         },
       ],
     },
@@ -407,7 +409,8 @@ const RGPD: FrameworkMapping = {
         {
           type: "document",
           source: "registre_traitements_pdf",
-          label: "Registre des traitements - côté responsable + sous-traitant",
+          label:
+            "Registre des traitements tenu par l'organisation (parcours RGPD)",
         },
       ],
     },
@@ -1909,12 +1912,14 @@ const SOC2: FrameworkMapping = {
         {
           type: "policy",
           source: "dpa_pdf",
-          label:
-            "DPA signé avec tous les sous-traitants (Scaleway, Mollie, Mistral, OVH)",
+          label: "Contrat de sous-traitance (DPA) avec Humanix",
         },
       ],
+      // Avant : « DPA signé avec tous les sous-traitants (Scaleway, Mollie,
+      // Mistral, OVH) » et « Tous sous-traitants UE souverains ». Rien ne le
+      // verifiait, et la liste publiee sur /securite ne cite pas OVH.
       scopeNote:
-        "Tous sous-traitants UE souverains, DPA RGPD art. 28 systématique.",
+        "Ne couvre qu'un fournisseur : Humanix, dont les sous-traitants ultérieurs sont publiés sur /securite. L'évaluation des autres fournisseurs reste à la charge de l'organisation.",
     },
   ],
   outOfScope: [
@@ -2004,8 +2009,11 @@ export function statusFromMetric(
 }
 
 /**
- * Garde-fou : un controle exclusivement documentaire (policy, document) est
- * considere "compliant" des qu'au moins un artifact existe physiquement.
+ * Vrai si tous les artefacts du controle sont des documents (policy,
+ * document). Cette fonction ne dit RIEN de l'existence de ces documents :
+ * le statut d'un tel controle se decide dans lib/conformite/preuves.ts, qui
+ * regarde chaque piece. Elle vaut aussi vrai pour un controle sans aucun
+ * artefact, qui n'est donc jamais « conforme » a ce seul titre.
  */
 export function isDocumentaryOnly(control: ControlMapping): boolean {
   return control.artifacts.every(

@@ -344,7 +344,7 @@ export async function GET(req: Request) {
     links: {
       trust_center: `${baseUrl}/securite`,
       confidentiality_policy: `${baseUrl}/confidentialite`,
-      dpa_template: `${baseUrl}/securite#dpa`,
+      dpa_template: `${baseUrl}/securite#rgpd`,
       admin_dpo_dashboard: `${baseUrl}/admin/dpo`,
     },
   };

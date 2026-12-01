@@ -75,7 +75,7 @@ const PROMESSES = [
       accent: "text-cyan-700 dark:text-cyan-300",
     },
     body: "Pack NIS2 turnkey : politique signable en 1 minute, registre des traitements pré-rempli, procédure 72h fuite, exports OSCAL pour ton GRC, score conformité humaine par framework. Tu présentes au COMEX, le COMEX comprend.",
-    cta: { label: "Voir Pack NIS2", href: "/tarifs#pack-nis2" },
+    cta: { label: "Voir Pack NIS2", href: "/tarifs" },
   },
   {
     emoji: "💰",
