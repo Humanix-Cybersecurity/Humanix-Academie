@@ -6,10 +6,11 @@ correspondant et les prévient. Pas un module planifié pour le trimestre : la
 leçon qui montre le mail qu'ils viennent de recevoir.
 
 ```
-Mailinblack / Vade / HarfangLab / Sekoia ...
-        │  webhook sortant
+filtre de messagerie, EDR, SIEM ...
+        │  votre relais (relève d'API, règle de SIEM ou de SOAR)
         ▼
 connectors/mailinblack-vade (pont, normalise)      ← ou tout autre client HTTP
+connectors/harfanglab       (lit les alertes lui-même)
         │  POST /api/integrations/edr-trigger
         ▼
 lib/boucle-fermee/declencheur.ts
@@ -101,8 +102,10 @@ un sujet anodin ne doit pas choisir la formation. Quand le texte ne nomme
 aucune menace connue, rien n'est assigné et le statut est `no_match`.
 
 Un tenant qui veut une autre saison pour une source donnée renseigne
-`trigger_module` côté pont. C'est volontairement simple : on observe d'abord
-ce que produit un vrai branchement avant d'ajouter une configuration.
+`trigger_module` côté pont : dans les deux ponts fournis, c'est la variable
+`HUMANIX_TRIGGER_MODULE`, vide par défaut. C'est volontairement simple : on
+observe d'abord ce que produit un vrai branchement avant d'ajouter une
+configuration.
 
 ## Plafonnement
 
@@ -144,6 +147,23 @@ curl -X POST "$HUMANIX/api/integrations/edr-trigger?dry_run=1" \
 
 `dry_run=1` rend le plan complet — saison choisie, personnes reconnues,
 plafonnées — sans rien déclencher. C'est l'étape de recette d'un MSSP.
+
+### Les deux ponts fournis
+
+Tous deux sont en **bêta** : aucun n'a été essayé sur un compte réel de
+l'éditeur.
+
+| Pont                          | Ce qu'il fait                                                                                                         | Ce qui reste à la charge du tenant                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `connectors/mailinblack-vade` | Récepteur HTTP générique, sous jeton : reçoit un signalement (destinataires, expéditeur, objet, verdict), le transmet | Le relais entre le filtre et le pont : ni Mailinblack ni Vade ne documentent publiquement de webhook sortant          |
+| `connectors/harfanglab`       | Lit les alertes du Manager et signale les personnes concernées, par famille de menace (`ransomware`, `malware`)       | Une table « compte Windows ; adresse » : une alerte désigne un compte de session, la route n'accepte que des adresses |
+
+Ce qu'ils envoient est tenu par `lib/boucle-fermee/ponts-exemples.json`, lu
+des deux côtés : les tests Python de chaque pont vérifient qu'il produit
+exactement ces corps, et `lib/boucle-fermee/ponts.test.ts` les passe à la
+vraie route, qui doit assigner une formation. Les tests Python ne tournent
+pas en CI : les lancer à la main quand un pont change
+(`python3 -m unittest discover -s connectors/<pont> -p 'test_*.py'`).
 
 ## Preuve
 
