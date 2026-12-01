@@ -28,10 +28,15 @@ export default function SekoiaIntegrationPage() {
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Vos preuves de sensibilisation atterrissent dans votre Opérations
-          Center Sekoia. Corrélez le facteur humain (taux de complétion,
-          signalements phishing) avec vos alertes EDR/réseau dans un seul outil
-          souverain.
+          Une fois par jour, le connecteur envoie à votre intake Sekoia l'état
+          de chaque contrôle du référentiel choisi : son statut et sa mesure
+          pour tout votre espace. De quoi suivre la sensibilisation dans l'outil
+          où vous suivez déjà le reste.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mt-3">
+          Connecteur écrit d'après la documentation publique de l'API
+          d'ingestion de Sekoia. Il n'a été essayé contre aucun intake réel :
+          faites un premier envoi sur un intake de test.
         </p>
       </header>
 
@@ -43,13 +48,15 @@ export default function SekoiaIntegrationPage() {
           id="setup-title"
           className="text-xl font-extrabold text-primary-500 mb-3"
         >
-          Setup en 3 étapes
+          Mise en place
         </h2>
         <ol className="space-y-3 text-sm list-decimal list-inside">
           <li>
-            Sekoia → <strong>Opérations Center → Intakes → Add Intake</strong> →
-            format <strong>ArcSight CEF</strong> (parser générique). Récupérez
-            l'<strong>Intake Key</strong>.
+            Sekoia → <strong>Configure → Intakes → + Intake</strong>, format{" "}
+            <strong>CEF</strong>. Sur la carte de l'intake, « ... » puis{" "}
+            <strong>Copy intake key</strong> (ce n'est pas l'UUID de l'intake).
+            Hors de la région FRA1, renseignez aussi l'adresse de votre région
+            dans <code>SEKOIA_INTAKE_URL</code>.
           </li>
           <li>
             Humanix →{" "}
@@ -70,44 +77,48 @@ export default function SekoiaIntegrationPage() {
           id="usecases-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Cas d'usage Sekoia côté SOC
+          Ce que vous recevez, et ce que vous en faites
         </h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <article className="card">
             <h3 className="font-bold text-primary-500 mb-2">
-              Dashboard maturité humaine
+              Un instantané par jour
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Visualisez en live l'évolution du score Humanix par tenant
-              directement dans Sekoia, à côté de vos métriques EDR.
+              Une ligne CEF par contrôle : référentiel, statut (conforme,
+              partiel, non conforme) et mesure de 0 à 100. L'export est limité à
+              dix appels par heure : ce n'est pas un flux en direct.
             </p>
           </article>
           <article className="card">
             <h3 className="font-bold text-primary-500 mb-2">
-              Règle de corrélation enrichie
+              Des mesures agrégées, pas des personnes
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Si un user déclenche une alerte EDR <strong>et</strong> son score
-              Humanix est inférieur à 50 % → priorité d'alerte automatique.
+              Aucune donnée par personne ne part vers Sekoia, et aucun événement
+              de signalement : une corrélation avec les alertes d'un compte
+              précis n'est pas possible avec ces données.
             </p>
           </article>
           <article className="card">
             <h3 className="font-bold text-primary-500 mb-2">
-              Audit NIS2 / ANSSI
+              Un historique pour l'audit
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Toutes les preuves Humanix sont historisées dans Sekoia, avec les
-              événements de signalement phishing - preuve directe pour audit.
+              Les instantanés quotidiens s'accumulent dans votre intake : vous
+              pouvez montrer l'évolution d'un contrôle NIS2 ou ANSSI dans le
+              temps.
             </p>
           </article>
           <article className="card">
             <h3 className="font-bold text-primary-500 mb-2">
-              Co-marketing souverain
+              Vos règles, à écrire
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Première intégration sensibilisation cyber du marketplace Sekoia.
-              Visible dans leur catalogue de connecteurs (PR communautaire à
-              venir).
+              Le connecteur ne livre ni tableau de bord ni règle d'alerte. Ce
+              que le format CEF générique de Sekoia garde de nos champs n'a pas
+              été vérifié : regardez un premier événement avant d'écrire une
+              règle.
             </p>
           </article>
         </div>
@@ -118,8 +129,9 @@ export default function SekoiaIntegrationPage() {
           SIEM souverain × sensibilisation souveraine 🇫🇷
         </h2>
         <p className="opacity-90 mb-5">
-          Aucune dépendance non-UE dans la boucle. Conformité native NIS2 /
-          ANSSI.
+          Le connecteur est un script Python sous licence MIT, que vous lancez
+          chez vous : les mesures vont de Humanix à votre intake, sans
+          intermédiaire.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link

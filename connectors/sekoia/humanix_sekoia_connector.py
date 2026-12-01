@@ -5,23 +5,35 @@ humanix-sekoia-connector
 ========================
 
 Pousse les preuves de conformité Humanix vers Sekoia.io (SIEM/XDR souverain
-français) via leur Intake API.
+français) par son API d'ingestion HTTPS.
 
 Logique :
     Humanix /api/v1/evidence-export?format=sentinel-cef-v1
+        |   une ligne CEF par contrôle du référentiel
+        v
+    POST <SEKOIA_INTAKE_URL>/batch
+        {"intake_key": "...", "jsons": ["ligne CEF", "ligne CEF", ...]}
         |
         v
-    Sekoia Intake API (https://intake.sekoia.io)
-        |
-        v  (parser Sekoia: CEF generic ou parser custom Humanix)
-        v
-    Sekoia Operations Center : alerting, dashboards, corrélation
+    réponse {"event_ids": [...]} : un identifiant par événement reçu
+
+Le corps est celui que documente l'éditeur (docs.sekoia.com, « Ingestion
+methods > HTTPS > Format », lu le 2026-12-01) et qu'emploie son propre SDK.
+Le connecteur ne compte comme reçu que ce que l'intake accuse dans
+`event_ids`. Il n'a été essayé contre aucun intake réel.
+
+Ce qui est envoyé : un instantané par exécution, une mesure par contrôle
+pour tout l'espace. Aucune donnée par personne, aucun événement de
+signalement. L'analyse des lignes par le format « CEF » générique de Sekoia
+(ce qu'il garde de cs1…cs6 et cn1) n'a pas été vérifiée.
 
 Pré-requis Sekoia.io :
     1. Compte Sekoia.io
-    2. Operations Center → Intakes → Add Intake
-       Format : ArcSight CEF (ou parser personnalisé Humanix)
-       Récupérer l'INTAKE_KEY (UUID)
+    2. Configure > Intakes, puis « + Intake » ; format « CEF »
+    3. Sur la carte de l'intake, « ... » puis « Copy intake key »
+       (la clé d'intake n'est pas l'UUID de l'intake)
+    4. Hors de la région FRA1, SEKOIA_INTAKE_URL porte la base complète :
+       https://intake.<région>.sekoia.io/api/v1/intake-http
 
 Licence : MIT.
 """
@@ -75,11 +87,30 @@ def fetch_humanix_cef(framework: str) -> str:
     return r.text
 
 
-def push_to_sekoia(cef_payload: str, dry_run: bool) -> tuple[int, int]:
-    intake_key = must_env("SEKOIA_INTAKE_KEY")
-    intake_url = os.environ.get("SEKOIA_INTAKE_URL", "https://intake.sekoia.io")
+BATCH_SIZE = 50
 
-    lines = [l for l in cef_payload.split("\n") if l.strip()]
+
+def acknowledged(response) -> int | None:
+    """Nombre d'événements que l'intake accuse, ou None s'il ne le dit pas.
+
+    La réponse documentée d'un lot est {"event_ids": ["uuid1", "uuid2"]}.
+    """
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    ids = data.get("event_ids") if isinstance(data, dict) else None
+    return len(ids) if isinstance(ids, list) else None
+
+
+def push_to_sekoia(cef_payload: str, dry_run: bool) -> tuple[int, int]:
+    """Envoie les lignes CEF par lots. Retourne (reçus, non reçus)."""
+    intake_key = must_env("SEKOIA_INTAKE_KEY")
+    intake_url = os.environ.get(
+        "SEKOIA_INTAKE_URL", "https://intake.sekoia.io"
+    ).rstrip("/")
+
+    lines = [line for line in cef_payload.split("\n") if line.strip()]
     log.info("%d events CEF a pousser vers Sekoia", len(lines))
 
     if dry_run:
@@ -88,30 +119,43 @@ def push_to_sekoia(cef_payload: str, dry_run: bool) -> tuple[int, int]:
             log.info("  %s", lines[0][:300])
         return len(lines), 0
 
-    # Sekoia Intake API : POST JSON {intake_key, jsonevent: [{event: "..."}]}
     success, failure = 0, 0
-    BATCH = 50
-    for i in range(0, len(lines), BATCH):
-        chunk = lines[i : i + BATCH]
-        body = {
-            "intake_key": intake_key,
-            "jsonevent": [{"event": line} for line in chunk],
-        }
+    for i in range(0, len(lines), BATCH_SIZE):
+        chunk = lines[i : i + BATCH_SIZE]
+        number = i // BATCH_SIZE + 1
+        # Forme documentee : des CHAINES sous "jsons", la cle dans le corps.
+        body = {"intake_key": intake_key, "jsons": chunk}
         try:
-            r = requests.post(
-                f"{intake_url}/batch",
-                json=body,
-                timeout=30,
-            )
-            if r.status_code in (200, 202):
-                success += len(chunk)
-                log.info("  Batch %d : OK (%d events)", i // BATCH + 1, len(chunk))
-            else:
-                failure += len(chunk)
-                log.warning("  Batch %d : FAIL %s %s", i // BATCH + 1, r.status_code, r.text[:200])
+            r = requests.post(f"{intake_url}/batch", json=body, timeout=30)
         except requests.RequestException as e:
             failure += len(chunk)
-            log.error("  Batch %d : exception %s", i // BATCH + 1, e)
+            log.error("  Lot %d : erreur reseau (%s)", number, type(e).__name__)
+            continue
+
+        if not 200 <= r.status_code < 300:
+            failure += len(chunk)
+            # Le texte de la reponse peut reprendre la cle : on ne l'ecrit pas.
+            log.warning("  Lot %d : refuse, code %s", number, r.status_code)
+            continue
+
+        received = acknowledged(r)
+        if received is None:
+            failure += len(chunk)
+            log.warning(
+                "  Lot %d : code %s sans event_ids, reception non confirmee",
+                number,
+                r.status_code,
+            )
+            continue
+        received = min(received, len(chunk))
+        success += received
+        failure += len(chunk) - received
+        if received < len(chunk):
+            log.warning(
+                "  Lot %d : %d events recus sur %d", number, received, len(chunk)
+            )
+        else:
+            log.info("  Lot %d : OK (%d events)", number, len(chunk))
 
     return success, failure
 

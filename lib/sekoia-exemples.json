@@ -1,0 +1,50 @@
+{
+  "a_lire": [
+    "Exemple partage entre le connecteur Sekoia (connectors/sekoia, Python) et le produit.",
+    "`export_cef` est ce que rend /api/v1/evidence-export?format=sentinel-cef-v1 pour `preuves` : lib/sekoia.test.ts le recalcule avec le vrai formateur.",
+    "`envoye` est le corps que le connecteur doit poster a <base>/batch. Forme documentee par l'editeur : {intake_key, jsons: [chaines]} (docs.sekoia.com, integration/ingestion_methods/https/format, lu le 2026-12-01).",
+    "`cle` est une valeur d'essai, sans usage ailleurs."
+  ],
+  "cle": "cle-d-intake-d-essai",
+  "genere_le": "2026-12-01T06:00:00.000Z",
+  "organisation": {
+    "id": "tenant_essai",
+    "name": "Entreprise d'essai"
+  },
+  "referentiel": "NIS2",
+  "preuves": [
+    {
+      "control_ref": "art-21-2-g",
+      "control_name": "Hygiène et formation à la cybersécurité",
+      "status": "partial",
+      "category": "Formation",
+      "score": 0.57,
+      "artifacts": ["a", "b"]
+    },
+    {
+      "control_ref": "art-21-2-b",
+      "control_name": "Gestion des incidents | signalement = réflexe",
+      "status": "compliant",
+      "category": null,
+      "score": 0.91,
+      "artifacts": []
+    },
+    {
+      "control_ref": "art-23",
+      "control_name": "Notification des incidents",
+      "status": "non_compliant",
+      "category": "Incidents",
+      "score": 0.1,
+      "artifacts": ["x"]
+    }
+  ],
+  "export_cef": "CEF:0|Humanix|Academy|1.0|humanix.nis2.art-21-2-g|Compliance Evidence: art-21-2-g (partial)|4|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Hygiène et formation à la cybersécurité cs5Label=complianceStatus cs5=partial cs6Label=complianceCategory cs6=Formation cn1Label=score cn1=57 cn2Label=artifactsCount cn2=2 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-21-2-g\nCEF:0|Humanix|Academy|1.0|humanix.nis2.art-21-2-b|Compliance Evidence: art-21-2-b (compliant)|1|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Gestion des incidents | signalement \\= réflexe cs5Label=complianceStatus cs5=compliant cs6Label=complianceCategory cs6=uncategorized cn1Label=score cn1=91 cn2Label=artifactsCount cn2=0 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-21-2-b\nCEF:0|Humanix|Academy|1.0|humanix.nis2.art-23|Compliance Evidence: art-23 (non_compliant)|7|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Notification des incidents cs5Label=complianceStatus cs5=non_compliant cs6Label=complianceCategory cs6=Incidents cn1Label=score cn1=10 cn2Label=artifactsCount cn2=1 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-23\n",
+  "envoye": {
+    "intake_key": "cle-d-intake-d-essai",
+    "jsons": [
+      "CEF:0|Humanix|Academy|1.0|humanix.nis2.art-21-2-g|Compliance Evidence: art-21-2-g (partial)|4|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Hygiène et formation à la cybersécurité cs5Label=complianceStatus cs5=partial cs6Label=complianceCategory cs6=Formation cn1Label=score cn1=57 cn2Label=artifactsCount cn2=2 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-21-2-g",
+      "CEF:0|Humanix|Academy|1.0|humanix.nis2.art-21-2-b|Compliance Evidence: art-21-2-b (compliant)|1|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Gestion des incidents | signalement \\= réflexe cs5Label=complianceStatus cs5=compliant cs6Label=complianceCategory cs6=uncategorized cn1Label=score cn1=91 cn2Label=artifactsCount cn2=0 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-21-2-b",
+      "CEF:0|Humanix|Academy|1.0|humanix.nis2.art-23|Compliance Evidence: art-23 (non_compliant)|7|rt=1796104800000 cs1Label=tenantId cs1=tenant_essai cs2Label=tenantName cs2=Entreprise d'essai cs3Label=framework cs3=NIS2 cs4Label=controlName cs4=Notification des incidents cs5Label=complianceStatus cs5=non_compliant cs6Label=complianceCategory cs6=Incidents cn1Label=score cn1=10 cn2Label=artifactsCount cn2=1 humanixGeneratedAt=2026-12-01T06:00:00.000Z humanixControlRef=art-23"
+    ]
+  }
+}
