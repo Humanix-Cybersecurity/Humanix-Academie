@@ -29,47 +29,45 @@ export class HumanixApiError extends Error {
 }
 
 // Endpoints exposes par le MCP server. Tous read-only.
+//
+// REGLE : chaque chemin ecrit ici est une route de app/api/v1, et chaque
+// parametre envoye est lu par cette route. src/routes.test.ts le verifie en
+// lisant les fichiers du produit. Trois fonctions appelaient des routes qui
+// n'ont jamais existe (compliance-score, summary, campaigns/recent) : leurs
+// outils ne pouvaient rendre que 404, et rien ne le signalait.
 export type EvidenceFramework =
   "ISO27001:2022" | "NIS2" | "RGPD" | "ANSSI-HG" | "NIST-CSF";
 
+// Formats de la route d'export (SUPPORTED_FORMATS dans
+// app/api/v1/evidence-export/route.ts). "ciso-assistant-v1" est son format
+// par defaut. L'ancien defaut d'ici, "humanix-v1", n'en a jamais fait
+// partie : la route repondait 400.
 export type EvidenceFormat =
-  "humanix-v1" | "oscal-v1" | "splunk-cim-v1" | "sentinel-cef-v1";
+  "ciso-assistant-v1" | "oscal-v1" | "splunk-cim-v1" | "sentinel-cef-v1";
+
+// Ces deux formats ne sont pas du JSON : la route rend du NDJSON (une ligne
+// par evenement) et des lignes CEF. Les lire en JSON echouait a tout coup.
+const FORMATS_TEXTE: Partial<Record<EvidenceFormat, string>> = {
+  "splunk-cim-v1": "application/x-ndjson",
+  "sentinel-cef-v1": "text/plain",
+};
 
 export async function fetchEvidenceExport(
   cfg: HumanixConfig,
   framework: EvidenceFramework,
-  format: EvidenceFormat = "humanix-v1",
+  format: EvidenceFormat = "ciso-assistant-v1",
 ): Promise<unknown> {
-  return getJson(
-    cfg,
-    `/api/v1/evidence-export?framework=${encodeURIComponent(framework)}&format=${encodeURIComponent(format)}`,
-  );
+  const chemin = `/api/v1/evidence-export?framework=${encodeURIComponent(framework)}&format=${encodeURIComponent(format)}`;
+  const typeTexte = FORMATS_TEXTE[format];
+  return typeTexte ? getText(cfg, chemin, typeTexte) : getJson(cfg, chemin);
 }
 
-export async function fetchUsersAtRisk(
+// Score global de l'organisation. La route ne lit aucun parametre : elle ne
+// connait pas de referentiel, et lui en envoyer un serait ignore en silence.
+export async function fetchConformityScore(
   cfg: HumanixConfig,
-  limit = 10,
 ): Promise<unknown> {
-  // L'API publique ne sert pas encore d'endpoint dedie usersAtRisk : on
-  // recupere via le summary qui inclut les top risk dans la version >= 1.2.
-  return getJson(cfg, `/api/v1/summary?topRisk=${limit}`);
-}
-
-export async function fetchComplianceScore(
-  cfg: HumanixConfig,
-  framework: EvidenceFramework,
-): Promise<unknown> {
-  return getJson(
-    cfg,
-    `/api/v1/compliance-score?framework=${encodeURIComponent(framework)}`,
-  );
-}
-
-export async function fetchRecentCampaigns(
-  cfg: HumanixConfig,
-  days = 30,
-): Promise<unknown> {
-  return getJson(cfg, `/api/v1/campaigns/recent?days=${days}`);
+  return getJson(cfg, "/api/v1/conformity-score");
 }
 
 // v0.2 - Drill-down par equipe / module pour les agents IA
@@ -96,9 +94,68 @@ export async function fetchModuleRecommendations(
   return getJson(cfg, `/api/v1/recommend-modules?${params.toString()}`);
 }
 
+type Reponse = { status: number; type: string; corps: string };
+
+async function getJson(cfg: HumanixConfig, path: string): Promise<unknown> {
+  const r = await get(cfg, path, "application/json");
+  try {
+    return JSON.parse(r.corps);
+  } catch {
+    throw new HumanixApiError(
+      "Reponse non-JSON",
+      r.status,
+      r.corps.slice(0, 500),
+    );
+  }
+}
+
+// Pour les formats qui ne sont pas du JSON. On exige le type annonce par la
+// route : sans cela, la page HTML d'un proxy ou d'une mauvaise adresse serait
+// rendue a l'agent comme si c'etait la donnee demandee.
+async function getText(
+  cfg: HumanixConfig,
+  path: string,
+  typeAttendu: string,
+): Promise<string> {
+  const r = await get(cfg, path, typeAttendu);
+  if (!r.type.toLowerCase().startsWith(typeAttendu)) {
+    throw new HumanixApiError(
+      `Reponse inattendue : ${r.type || "sans type"} au lieu de ${typeAttendu}`,
+      r.status,
+      r.corps.slice(0, 500),
+    );
+  }
+  return r.corps;
+}
+
+// Le produit accompagne ses erreurs d'un corps {"error": "...", "message":
+// "..."} : team_not_found, unsupported_format, plan_upgrade_required... C'est
+// ce texte qui dit a l'agent quoi corriger. Sans lui, « 404 » ne distingue pas
+// une equipe inconnue d'une route qui n'existe pas.
+function messageErreur(status: number | undefined, corps: string): string {
+  try {
+    const json: unknown = JSON.parse(corps);
+    if (json !== null && typeof json === "object") {
+      const { error, message } = json as Record<string, unknown>;
+      const detail = [error, message]
+        .filter((v): v is string => typeof v === "string" && v.length > 0)
+        .join(" - ");
+      if (detail) return detail.slice(0, 300);
+    }
+  } catch {
+    // Corps absent ou non JSON (page d'un proxy) : le statut seul.
+  }
+  return `Humanix API ${status}`;
+}
+
 // Implementation HTTP commune. On evite fetch() pour rester compatible Node 20
 // sans flags experimentaux et pour avoir un controle fin sur le timeout.
-async function getJson(cfg: HumanixConfig, path: string): Promise<unknown> {
+// Une redirection n'est pas suivie : la cle ne part que vers l'adresse ecrite.
+function get(
+  cfg: HumanixConfig,
+  path: string,
+  accept: string,
+): Promise<Reponse> {
   const url = new URL(path, cfg.baseUrl);
   const isHttps = url.protocol === "https:";
   const requestFn = isHttps ? request : httpRequest;
@@ -114,7 +171,7 @@ async function getJson(cfg: HumanixConfig, path: string): Promise<unknown> {
         headers: {
           Authorization: `Bearer ${cfg.apiKey}`,
           "User-Agent": "humanix-mcp-server/0.1.0",
-          Accept: "application/json",
+          Accept: accept,
         },
         timeout: timeoutMs,
       },
@@ -126,24 +183,18 @@ async function getJson(cfg: HumanixConfig, path: string): Promise<unknown> {
           if (!res.statusCode || res.statusCode >= 400) {
             reject(
               new HumanixApiError(
-                `Humanix API ${res.statusCode}`,
+                messageErreur(res.statusCode, body),
                 res.statusCode,
                 body,
               ),
             );
             return;
           }
-          try {
-            resolve(JSON.parse(body));
-          } catch {
-            reject(
-              new HumanixApiError(
-                "Reponse non-JSON",
-                res.statusCode,
-                body.slice(0, 500),
-              ),
-            );
-          }
+          resolve({
+            status: res.statusCode,
+            type: String(res.headers["content-type"] ?? ""),
+            corps: body,
+          });
         });
       },
     );

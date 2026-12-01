@@ -142,7 +142,7 @@ const INTEGRATIONS: Integration[] = [
     status: "live",
     origin: "Standard",
     description:
-      "Premier MCP server du marché Security Awareness / Human Risk Management. Approche souveraine : Mistral en first, LM Studio / Anything LLM / Ollama en local. ChatGPT, Claude et Gemini supportés en option. Expose 6 tools read-only : score conformité, users à risque, exports OSCAL, performance par équipe/module, recommandation modules par menace. Connecteur TypeScript autonome MIT.",
+      "Premier MCP server du marché Security Awareness / Human Risk Management. Approche souveraine : Mistral en first, LM Studio / Anything LLM / Ollama en local. ChatGPT, Claude et Gemini supportés en option. Expose 4 outils en lecture seule : score de conformité global, export des preuves par référentiel (JSON, OSCAL), performance par équipe et par module, recommandation de modules par menace. Connecteur TypeScript autonome MIT.",
     href: "https://github.com/humanix-cybersecurity/humanix-academie/tree/main/connectors/mcp-server",
     releasedAt: "Mai 2026",
     emoji: "🤖",

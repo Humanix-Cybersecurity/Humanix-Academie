@@ -43,7 +43,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 import { loadConfigFromEnv } from "./api.js";
-import { callTool, TOOLS } from "./tools.js";
+import { callTool, toText, TOOLS } from "./tools.js";
 
 async function main() {
   // Chargement config - on echoue tot si la cle API manque, plutot que
@@ -74,7 +74,7 @@ async function main() {
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(result.data, null, 2),
+            text: toText(result.data),
           },
         ],
       };
