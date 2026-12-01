@@ -93,6 +93,13 @@ journal de proxy ne doit pas porter ces adresses.
 2. Sinon la cartographie `lib/threat-modules.ts`, appliquée à `reason + subject + from_address + verdict`, avec les saisons « juste après » promues en tête (`remediation-flash` pour une menace de phishing). C'est la **même table** que `GET /api/v1/recommend-modules` : la boucle choisit ce qu'un RSSI aurait choisi à la main.
 3. L'épisode est le premier publié de la saison, par ordre de slug (`01-`, `02-`…).
 
+La cartographie comprend les mots-clés anglais (`phishing`, `ransomware`,
+`whaling`…) et le français courant (« hameçonnage », « rançongiciel », « fraude
+au président », « mot de passe »), avec ou sans accents. Elle ne répond qu'à
+des **mots entiers** : le sujet du mail piégé fait partie du texte soumis, et
+un sujet anodin ne doit pas choisir la formation. Quand le texte ne nomme
+aucune menace connue, rien n'est assigné et le statut est `no_match`.
+
 Un tenant qui veut une autre saison pour une source donnée renseigne
 `trigger_module` côté pont. C'est volontairement simple : on observe d'abord
 ce que produit un vrai branchement avant d'ajouter une configuration.
