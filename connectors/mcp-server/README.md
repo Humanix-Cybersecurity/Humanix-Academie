@@ -55,23 +55,35 @@ dans `/admin`.
   - mcp-cli, Cursor, Continue.dev (outils de dev)
   - Claude Desktop, ChatGPT (via plugin tiers), Gemini (en option)
 
-## Installation rapide
+## Installation
 
-### Option A - npx (recommandé)
-
-```bash
-npx humanix-mcp-server
-```
-
-### Option B - installation locale (build statique)
+Le connecteur s'installe depuis ce dépôt, en le construisant sur votre poste :
 
 ```bash
-git clone https://github.com/humanix-cybersecurity/humanix-academie
-cd humanix-academie/connectors/mcp-server
-npm install
+git clone --depth 1 https://github.com/Humanix-Cybersecurity/Humanix-Academie.git
+cd Humanix-Academie/connectors/mcp-server
+npm ci
 npm run build
-node dist/index.js
 ```
+
+`npm ci` installe exactement les versions du `package-lock.json`, et
+`npm run build` produit `dist/index.js`. C'est ce fichier que votre client
+MCP lance avec `node` : notez son chemin absolu (`pwd` affiche le dossier,
+ajoutez `/dist/index.js`).
+
+> **Pas de `npx`.** Les premières versions de ce guide proposaient
+> `npx humanix-mcp-server`. Humanix ne distribue pas ce connecteur par npm :
+> si cette commande figure dans la configuration de votre client,
+> remplacez-la par celle qui suit.
+
+Pour vérifier l'installation avant de configurer un client :
+
+```bash
+HUMANIX_API_KEY=hxa_xxxxxxxxxxxxxxxx HUMANIX_BASE_URL=https://votre-espace.humanix-academie.fr node dist/index.js
+```
+
+Le serveur écrit `[humanix-mcp] Server connected. 6 outils exposes.` sur la
+sortie d'erreur, puis attend les messages du client. `Ctrl+C` l'arrête.
 
 ## Configuration des clients (priorité souveraine)
 
@@ -83,16 +95,21 @@ node dist/index.js
 {
   "mcpServers": {
     "humanix": {
-      "command": "npx",
-      "args": ["humanix-mcp-server"],
+      "command": "node",
+      "args": [
+        "/chemin/absolu/vers/Humanix-Academie/connectors/mcp-server/dist/index.js"
+      ],
       "env": {
         "HUMANIX_API_KEY": "hxa_xxxxxxxxxxxxxxxx",
-        "HUMANIX_BASE_URL": "https://votre-tenant.humanix-cybersecurity.fr"
+        "HUMANIX_BASE_URL": "https://votre-espace.humanix-academie.fr"
       }
     }
   }
 }
 ```
+
+Sous Windows, doublez les barres obliques inverses du chemin
+(`C:\\Users\\vous\\Humanix-Academie\\connectors\\mcp-server\\dist\\index.js`).
 
 Charge un modèle local (Mistral 7B / Mixtral / Llama-3-8B), relance LM
 Studio. L'icône 🔧 apparaît dans le chat : Humanix est branché, vos
@@ -128,10 +145,17 @@ infrastructures américaines. À utiliser en connaissance de cause.
 
 ### Variables d'environnement
 
-| Variable           | Obligatoire | Défaut                                 | Description                           |
-| ------------------ | ----------- | -------------------------------------- | ------------------------------------- |
-| `HUMANIX_API_KEY`  | ✅          | -                                      | Clé API Humanix (commence par `hxa_`) |
-| `HUMANIX_BASE_URL` | ❌          | `https://app.humanix-cybersecurity.fr` | URL de votre instance Humanix         |
+| Variable           | Obligatoire | Description                                                 |
+| ------------------ | ----------- | ----------------------------------------------------------- |
+| `HUMANIX_API_KEY`  | ✅          | Clé API Humanix (commence par `hxa_`)                       |
+| `HUMANIX_BASE_URL` | ✅          | URL de votre instance Humanix, celle où vous vous connectez |
+
+Pour le service hébergé, l'URL a la forme
+`https://votre-espace.humanix-academie.fr`. En auto-hébergement, c'est
+l'adresse de votre instance, par exemple `https://academie.votre-domaine.fr`.
+
+Il n'y a pas d'URL par défaut : la clé n'est envoyée qu'à l'adresse que vous
+avez écrite, et sans `HUMANIX_BASE_URL` le serveur refuse de démarrer.
 
 ## Exemples de prompts
 

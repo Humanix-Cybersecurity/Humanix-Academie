@@ -158,12 +158,20 @@ async function getJson(cfg: HumanixConfig, path: string): Promise<unknown> {
 
 export function loadConfigFromEnv(): HumanixConfig {
   const apiKey = process.env.HUMANIX_API_KEY;
-  const baseUrl =
-    process.env.HUMANIX_BASE_URL || "https://app.humanix-cybersecurity.fr";
+  const baseUrl = process.env.HUMANIX_BASE_URL;
 
   if (!apiKey) {
     throw new Error(
       "HUMANIX_API_KEY non defini. Cf. README et /admin/api-keys pour generer une cle.",
+    );
+  }
+  // Pas de valeur par defaut : la cle d'API part en en-tete vers cette URL,
+  // elle ne doit donc aller qu'a l'adresse que la personne a ecrite
+  // elle-meme. L'ancien defaut (app.humanix-cybersecurity.fr) ne designait
+  // aucun serveur.
+  if (!baseUrl) {
+    throw new Error(
+      "HUMANIX_BASE_URL non defini. Indiquez l'URL de votre instance Humanix, celle ou vous vous connectez (cf. README).",
     );
   }
   if (!/^https?:\/\//.test(baseUrl)) {

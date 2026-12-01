@@ -3,7 +3,7 @@ import { callTool, TOOLS } from "./tools.js";
 import * as api from "./api.js";
 
 const cfg: api.HumanixConfig = {
-  baseUrl: "https://test.humanix.fr",
+  baseUrl: "https://humanix.example",
   apiKey: "hk_test_xxx",
 };
 
