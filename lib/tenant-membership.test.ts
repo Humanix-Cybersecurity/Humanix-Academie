@@ -211,7 +211,7 @@ describe("listTenantAdmins", () => {
         grantedAt: new Date("2026-05-23"),
         user: {
           id: "u2",
-          email: "florian@humanix.fr",
+          email: "florian@humanix-cybersecurity.fr",
           name: "Florian",
           tenantId: "humanix",
           isActive: true,
@@ -233,7 +233,7 @@ describe("listTenantAdmins", () => {
     });
     expect(result[1]).toMatchObject({
       userId: "u2",
-      email: "florian@humanix.fr",
+      email: "florian@humanix-cybersecurity.fr",
       effectiveRole: "ADMIN",
       source: "external",
       homeTenantId: "humanix",
@@ -258,7 +258,7 @@ describe("listTenantAdmins", () => {
         grantedAt: new Date(),
         user: {
           id: "u-ext",
-          email: "a@humanix.fr",
+          email: "a@humanix-cybersecurity.fr",
           name: null,
           tenantId: "humanix",
           isActive: true,

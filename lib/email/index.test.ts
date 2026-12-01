@@ -79,7 +79,7 @@ describe("sendEmail - delegue a Scaleway TEM", () => {
       to: "user@x.fr",
       subject: "Bienvenue",
       html: "<p>Bonjour</p>",
-      from: "no-reply@humanix.fr",
+      from: "no-reply@humanix.example",
       fromName: "Humanix",
       headers: { "List-Unsubscribe": "<mailto:unsub@x.fr>" },
     };

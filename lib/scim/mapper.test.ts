@@ -17,7 +17,7 @@ const HUMANIX_EXT = SCIM_SCHEMAS.HUMANIX_USER;
 
 const samplePrismaUser = {
   id: "user_123",
-  email: "florian@humanix.fr",
+  email: "florian@humanix.example",
   name: "Florian DURANO",
   role: "ADMIN",
   service: "Direction",
@@ -28,23 +28,23 @@ const samplePrismaUser = {
 
 describe("prismaToScim", () => {
   it("expose les schémas obligatoires (Core User + extension Humanix)", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://academie.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://humanix.example");
     expect(scim.schemas).toContain(SCIM_SCHEMAS.USER);
     expect(scim.schemas).toContain(HUMANIX_EXT);
   });
 
   it("mappe id, userName, email, displayName correctement", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://academie.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://humanix.example");
     expect(scim.id).toBe("user_123");
-    expect(scim.userName).toBe("florian@humanix.fr");
+    expect(scim.userName).toBe("florian@humanix.example");
     expect(scim.displayName).toBe("Florian DURANO");
-    expect(scim.emails?.[0].value).toBe("florian@humanix.fr");
+    expect(scim.emails?.[0].value).toBe("florian@humanix.example");
     expect(scim.emails?.[0].primary).toBe(true);
     expect(scim.emails?.[0].type).toBe("work");
   });
 
   it("découpe le nom en givenName / familyName (RFC 7643 §4.1.2)", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://academie.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://humanix.example");
     expect(scim.name?.givenName).toBe("Florian");
     expect(scim.name?.familyName).toBe("DURANO");
     expect(scim.name?.formatted).toBe("Florian DURANO");
@@ -53,7 +53,7 @@ describe("prismaToScim", () => {
   it("gère un nom mononym (un seul mot)", () => {
     const scim = prismaToScim(
       { ...samplePrismaUser, name: "Madonna" },
-      "https://academie.humanix.fr",
+      "https://humanix.example",
     );
     expect(scim.name?.givenName).toBe("Madonna");
     expect(scim.name?.familyName).toBeUndefined();
@@ -62,14 +62,14 @@ describe("prismaToScim", () => {
   it("gère un nom null (utilise email comme displayName)", () => {
     const scim = prismaToScim(
       { ...samplePrismaUser, name: null },
-      "https://academie.humanix.fr",
+      "https://humanix.example",
     );
-    expect(scim.displayName).toBe("florian@humanix.fr");
+    expect(scim.displayName).toBe("florian@humanix.example");
     expect(scim.name).toBeUndefined();
   });
 
   it("expose role et service dans l'extension Humanix", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://academie.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://humanix.example");
     const ext = (scim as Record<string, unknown>)[HUMANIX_EXT] as {
       role: string;
       service: string;
@@ -79,15 +79,15 @@ describe("prismaToScim", () => {
   });
 
   it("inclut un meta.location pointant vers l'API SCIM", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://api.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://api.humanix.example");
     expect(scim.meta?.location).toBe(
-      "https://api.humanix.fr/scim/v2/Users/user_123",
+      "https://api.humanix.example/scim/v2/Users/user_123",
     );
     expect(scim.meta?.resourceType).toBe("User");
   });
 
   it("inclut un version ETag basé sur updatedAt (concurrence optimiste)", () => {
-    const scim = prismaToScim(samplePrismaUser, "https://api.humanix.fr");
+    const scim = prismaToScim(samplePrismaUser, "https://api.humanix.example");
     expect(scim.meta?.version).toMatch(/^W\/"\d+"$/);
   });
 });

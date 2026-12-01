@@ -168,7 +168,7 @@ Le motif de refus (≥ 10 caractères) est **toujours communiqué** à l'auteur,
 ### Vous suspectez une vulnérabilité dans la marketplace
 
 - **N'exploitez pas la vulnérabilité.**
-- Signalez-la à : `security@humanix.fr` (à mettre en place)
+- Signalez-la à : `security@humanix-cybersecurity.fr`, selon la procédure de [SECURITY.md](../SECURITY.md)
 - Programme bug bounty : V2
 
 ### Votre module est refusé
