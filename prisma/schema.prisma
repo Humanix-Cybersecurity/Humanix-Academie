@@ -2539,9 +2539,22 @@ model CisoAssistantConnection {
   id                    String    @id @default(cuid())
   tenantId              String    @unique
   baseUrl               String // ex: https://ciso.client.fr
-  username              String // email du compte CISO Assistant (Knox auth)
-  // Password chiffre AES-256-GCM (cf. lib/crypto.ts:encryptSecret).
-  // Format stocke : "<iv_b64>:<authTag_b64>:<ciphertext_b64>".
+  // Jeton d'acces personnel CISO Assistant (existe depuis sa v2.5.8), envoye
+  // tel quel dans "Authorization: Token <jeton>". Chiffre AES-256-GCM (cf.
+  // lib/ciso-assistant/encryption.ts). Format stocke, en base64url :
+  // "<iv>:<chiffre suivi du sceau d'authenticite>".
+  // Nul sur une connexion enregistree avant le passage au jeton : rien n'est
+  // alors tente, et la console demande de la reconfigurer.
+  tokenEnc              String?   @db.Text
+  // PLUS LUES. La connexion par compte et mot de passe n'existe plus (CISO
+  // Assistant a retire sa route de connexion a la v3.18.3). Colonnes
+  // conservees parce que le schema n'evolue que par ajout (l'ancienne
+  // version du produit peut tourner en meme temps que la nouvelle) ; videes
+  // (chaine vide) des qu'une connexion est enregistree avec un jeton.
+  // Elles restent OBLIGATOIRES : les rendre facultatives et y ecrire null
+  // empecherait tout retour a la version precedente, dont le `db push` ne
+  // saurait plus les rendre obligatoires.
+  username              String
   passwordEnc           String    @db.Text
   folderName            String    @default("Humanix Académie")
   // Owner designe (RSSI ou DPO du tenant). Optionnel, embedded dans la
@@ -2568,7 +2581,8 @@ model CisoAssistantConnection {
   // dans CISO Assistant (s'il n'existe pas) puis assigne son Actor comme
   // owner sur les evidences, findings et risk scenarios poussés. Permet
   // d'avoir un responsable nommé côté GRC. Necessite permissions admin
-  // sur l'instance CISO Assistant.
+  // sur l'instance CISO Assistant. Si aucun Actor ne correspond, aucun
+  // owner n'est envoye (cf. lib/ciso-assistant/client.ts:resolveOwner).
   syncOwnerAsActor      Boolean   @default(false)
   // v1.6 toggle : ouvre un Incident côté CISO Assistant si au moins
   // un contrôle est non_compliant sur le panel. Severite par defaut
@@ -2588,10 +2602,10 @@ model CisoAssistantConnection {
   // findings/incidents par equipe nativement dans CISO Assistant.
   // Membres pseudonymises (hash SHA-256) -- pas d'export PII brut.
   syncGroupsAsTeams     Boolean   @default(false)
-  // v1.9 toggle : pour chaque PhishingCampaign Humanix active ou recente
-  // (90 jours), cree/maintient une Campaign CISO Assistant. Permet au
-  // RSSI de suivre ses campagnes phishing simule dans son cockpit GRC
-  // habituel, sans repli sur Humanix.
+  // PLUS LUE. L'envoi des campagnes d'hameconnage est retire : creer une
+  // campagne dans CISO Assistant y cree une evaluation de conformite par
+  // referentiel charge, avec toutes ses exigences. Colonne conservee parce
+  // que le schema n'evolue que par ajout.
   syncCampaigns         Boolean   @default(false)
   // v2.0 Live Mode : si actif, chaque evenement metier (episode.completed,
   // phishing.reported, phishing.user_clicked) declenche une mini-sync

@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Chiffrement AES-256-GCM du password CISO Assistant.
+// Chiffrement AES-256-GCM du jeton d'acces personnel CISO Assistant.
 //
 // Memes garanties qu'en SMTP (lib/smtp/encryption.ts) :
 //   - Cle derivee de AUTH_SECRET via HKDF -> isolation des secrets par
-//     domaine (info distincte de "smtp-password-v1" -> "ciso-password-v1").
+//     domaine (info distincte de "smtp-password-v1").
 //   - IV aleatoire 12 octets par chiffrement (jamais reutilise).
 //   - Tag d'authentification GCM 16 octets : detecte manipulation BDD.
 //   - Format stocke : "<iv_b64url>:<ciphertext+tag_b64url>".
 //
-// Si AUTH_SECRET change, les passwords CISO Assistant existants deviennent
+// Si AUTH_SECRET change, les jetons CISO Assistant enregistres deviennent
 // illisibles et l'admin doit reconfigurer la connexion. Volontaire :
 // resistance a une fuite de BDD seule.
+//
+// La connexion par compte et mot de passe n'existe plus (CISO Assistant a
+// retire sa route de connexion a la v3.18.3) : ce fichier ne chiffre et ne
+// relit plus que le jeton.
 
 import {
   createCipheriv,
@@ -24,13 +28,15 @@ const ALGO = "aes-256-gcm";
 const IV_LENGTH = 12;
 const KEY_LENGTH = 32;
 const TAG_LENGTH = 16;
+// Libelle d'origine, garde tel quel : le jeton est chiffre exactement comme
+// l'etait le mot de passe (meme cle derivee, meme format).
 const HKDF_INFO = "ciso-password-v1";
 
 function getKey(): Buffer {
   const secret = process.env.AUTH_SECRET ?? "";
   if (secret.length < 16) {
     throw new Error(
-      "AUTH_SECRET trop court (>=16 chars requis) pour chiffrer le password CISO Assistant.",
+      "AUTH_SECRET trop court (>=16 chars requis) pour chiffrer le jeton CISO Assistant.",
     );
   }
   const derived = hkdfSync(
@@ -56,9 +62,9 @@ function b64urlDecode(s: string): Buffer {
   return Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/") + pad, "base64");
 }
 
-export function encryptCisoPassword(plaintext: string): string {
+export function encryptCisoToken(plaintext: string): string {
   if (!plaintext) {
-    throw new Error("password vide");
+    throw new Error("jeton vide");
   }
   const key = getKey();
   const iv = randomBytes(IV_LENGTH);
@@ -68,7 +74,7 @@ export function encryptCisoPassword(plaintext: string): string {
   return `${b64url(iv)}:${b64url(Buffer.concat([enc, tag]))}`;
 }
 
-export function decryptCisoPassword(stored: string): string {
+export function decryptCisoToken(stored: string): string {
   if (!stored || !stored.includes(":")) {
     throw new Error("format invalide (attendu : iv:cipher)");
   }
@@ -87,4 +93,17 @@ export function decryptCisoPassword(stored: string): string {
   decipher.setAuthTag(tag);
   const dec = Buffer.concat([decipher.update(enc), decipher.final()]);
   return dec.toString("utf8");
+}
+
+/**
+ * Le jeton d'une connexion enregistree, ou null quand elle n'en a pas.
+ *
+ * Une connexion enregistree avant le passage au jeton n'a qu'un compte et un
+ * mot de passe : ils ne sont PAS relus, et ne tiennent pas lieu de jeton.
+ * Sans jeton, l'appelant ne tente rien (cf. TOKEN_REQUIRED_MESSAGE).
+ */
+export function readCisoToken(conn: {
+  tokenEnc: string | null;
+}): string | null {
+  return conn.tokenEnc ? decryptCisoToken(conn.tokenEnc) : null;
 }

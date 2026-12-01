@@ -6,10 +6,13 @@
 // Flow :
 //   1. Cree un CisoAssistantSyncRun (status=running) -> retourne le runId
 //      utilise par l'UI SSE pour streamer les logs.
-//   2. Charge la connexion CISO Assistant du tenant + dechiffre password.
+//   2. Charge la connexion CISO Assistant du tenant + dechiffre son jeton
+//      d'acces personnel. Une connexion sans jeton (enregistree avant ce
+//      mode de connexion) ne tente rien : le run s'arrete, et le dit.
 //   3. Build le bundle Humanix (buildCisoBundle) -- pas d'appel HTTP local,
 //      on lit la DB directement (gain de latence + pas besoin d'API key).
-//   4. Login Knox + ensureFolder + loadExistingEvidences.
+//   4. ensureFolder (premier appel authentifie : c'est lui qui dit si le
+//      jeton est accepte) + loadExistingEvidences.
 //   5. Pour chaque evidence : upsert + ecrit une ligne dans run.logs.
 //   6. Met a jour run.status + counts + finishedAt.
 //   7. Audit log CISO_SYNC_COMPLETED ou CISO_SYNC_FAILED.
@@ -17,14 +20,22 @@
 // La fonction est async mais non-bloquante : la server action lance
 // runSync() en fire-and-forget puis retourne le runId immediatement, et
 // l'UI lit les logs via SSE.
+//
+// Le journal du run est diffuse tel quel par cette route SSE : aucune ligne
+// n'y est ecrite sans passer par le masque du jeton (cf. executeSync).
 
 import { AuditAction, AuditOutcome, AuditSeverity } from "@prisma/client";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/audit";
 import { SUPPORTED_FRAMEWORKS, type FrameworkRef } from "@/lib/mapping-grc";
 import { buildCisoBundle } from "./build-bundle";
-import { CisoAssistantClient, CisoError } from "./client";
-import { decryptCisoPassword } from "./encryption";
+import {
+  CisoAssistantClient,
+  CisoError,
+  TOKEN_REQUIRED_MESSAGE,
+  maskToken,
+} from "./client";
+import { readCisoToken } from "./encryption";
 import { renderSignedEvidencePdf } from "./evidence-pdf";
 import { getCurrentPublicKeyPem } from "./pdf-signing";
 import { HUMANIX_HUMAN_THREATS } from "./threats-catalog";
@@ -34,10 +45,23 @@ function nowLine(level: "INFO" | "OK" | "WARN" | "FAIL", msg: string): string {
   return `${ts} [${level}] ${msg}`;
 }
 
-async function appendLog(runId: string, line: string): Promise<void> {
+/**
+ * Ecrit une ligne au journal du run, apres en avoir retire le jeton.
+ *
+ * Seule ecriture du journal : ce que la route SSE diffuse au navigateur ne
+ * peut donc pas porter le jeton, quelle que soit l'origine du message
+ * (reponse de l'instance, erreur d'une bibliotheque). Le client masque deja
+ * ce qu'il lit ; ceci est la seconde barriere.
+ */
+async function writeLogLine(
+  runId: string,
+  line: string,
+  token: string | null,
+): Promise<void> {
+  const masked = maskToken(line, token);
   // On utilise une concat raw plutot que `set: existing + line` pour eviter
   // de relire le champ a chaque ligne. Postgres concat est atomique.
-  await db.$executeRaw`UPDATE "CisoAssistantSyncRun" SET logs = logs || ${line + "\n"} WHERE id = ${runId}`;
+  await db.$executeRaw`UPDATE "CisoAssistantSyncRun" SET logs = logs || ${masked + "\n"} WHERE id = ${runId}`;
 }
 
 export type SyncResult = {
@@ -115,8 +139,7 @@ async function executeSync(
   framework: FrameworkRef,
   conn: {
     baseUrl: string;
-    username: string;
-    passwordEnc: string;
+    tokenEnc: string | null;
     folderName: string;
     verifySSL: boolean;
     ownerEmail: string | null;
@@ -127,7 +150,6 @@ async function executeSync(
     createIncidents: boolean;
     pushMetrologySamples: boolean;
     syncGroupsAsTeams: boolean;
-    syncCampaigns: boolean;
     createWorkforceAsset: boolean;
     syncThreats: boolean;
     createDashboard: boolean;
@@ -143,7 +165,37 @@ async function executeSync(
   const baseUrl =
     process.env.NEXT_PUBLIC_BASE_URL || "https://humanix-academie.fr";
 
+  // Connexion enregistree sans jeton (avant ce mode de connexion) : on ne
+  // tente RIEN. Ni lecture des donnees, ni resolution, ni requete : le run
+  // s'arrete sur une ligne qui dit quoi faire.
+  if (!conn.tokenEnc) {
+    await writeLogLine(runId, nowLine("FAIL", TOKEN_REQUIRED_MESSAGE), null);
+    await db.cisoAssistantSyncRun.update({
+      where: { id: runId },
+      data: { status: "failed", finishedAt: new Date() },
+    });
+    await auditLog({
+      action: AuditAction.CISO_SYNC_FAILED,
+      outcome: AuditOutcome.FAILURE,
+      severity: AuditSeverity.WARNING,
+      actor,
+      tenantId,
+      target: { type: "ciso_sync_run", id: runId, label: framework },
+      message: `Sync failed : ${TOKEN_REQUIRED_MESSAGE}`,
+      metadata: { framework, reason: "auth_failed" },
+    });
+    return;
+  }
+
+  // Le jeton, des qu'il est dechiffre. Toute ligne du journal de ce run
+  // passe par appendLog, donc par le masque.
+  let token: string | null = null;
+  const appendLog = (id: string, line: string) => writeLogLine(id, line, token);
+
   try {
+    token = readCisoToken(conn);
+    if (!token) throw new CisoError("auth_failed", TOKEN_REQUIRED_MESSAGE);
+
     await appendLog(
       runId,
       nowLine("INFO", `Démarrage sync framework=${framework}`),
@@ -207,27 +259,30 @@ async function executeSync(
       ),
     );
 
-    const password = decryptCisoPassword(conn.passwordEnc);
     const client = new CisoAssistantClient({
       baseUrl: conn.baseUrl,
-      username: conn.username,
-      password,
+      token,
       folderName: conn.folderName,
       verifySSL: conn.verifySSL,
     });
 
     await appendLog(
       runId,
-      nowLine("INFO", `Login CISO Assistant : ${conn.baseUrl}`),
+      nowLine(
+        "INFO",
+        `Connexion par jeton d'accès personnel : ${conn.baseUrl}`,
+      ),
     );
-    await client.login();
-    await appendLog(runId, nowLine("OK", "Authentifié (token Knox)"));
-
     await appendLog(runId, nowLine("INFO", `Folder « ${conn.folderName} »...`));
+    // Premier appel authentifie : un jeton refuse, expire ou revoque s'arrete
+    // ici, avant toute ecriture (CisoError auth_failed).
     const folderId = await client.ensureFolder();
     await appendLog(
       runId,
-      nowLine("OK", `Folder « ${conn.folderName} » prêt (id ${folderId})`),
+      nowLine(
+        "OK",
+        `Jeton accepté, folder « ${conn.folderName} » prêt (id ${folderId})`,
+      ),
     );
 
     const existingCount = await client.loadExistingEvidences();
@@ -258,21 +313,31 @@ async function executeSync(
       );
     }
 
-    // v1.5 / v2.1 : sync owner -> User CISO Assistant. Si actif et ownerEmail
-    // defini, le client.ownerUserId est renseigne et inclus comme `owner`
-    // (ou `owners` pour Incident) dans tous les payloads downstream.
-    // Correctif v2.1 : on stocke desormais le User UUID (pas Actor UUID),
-    // ce qui correspond au contrat OpenAPI (`owner: array<uuid>` = User refs).
+    // v1.5 : responsable. Si l'option est active et ownerEmail defini, on
+    // resout ce que « owner » (ou « owners » pour Incident) attend : l'ACTEUR
+    // de l'utilisateur depuis la v3.10.0 de CISO Assistant, l'utilisateur
+    // lui-meme avant. Introuvable : on n'envoie PAS de responsable (un
+    // identifiant que l'instance ne connait pas ferait refuser chaque
+    // ecriture) et la synchronisation continue.
     if (conn.syncOwnerAsActor && conn.ownerEmail) {
       try {
-        const userId = await client.resolveOwnerUser(conn.ownerEmail);
-        if (userId) {
-          client.ownerUserId = userId;
+        const owner = await client.resolveOwner(conn.ownerEmail);
+        if (owner.kind === "actor") {
+          client.ownerId = owner.id;
           await appendLog(
             runId,
             nowLine(
               "OK",
-              `Owner ${conn.ownerEmail} → User ${userId} (assigné sur tous les artefacts)`,
+              `Responsable ${conn.ownerEmail} → acteur ${owner.id} (affecté à chaque objet écrit)`,
+            ),
+          );
+        } else if (owner.kind === "user") {
+          client.ownerId = owner.id;
+          await appendLog(
+            runId,
+            nowLine(
+              "OK",
+              `Responsable ${conn.ownerEmail} → utilisateur ${owner.id} (instance sans route /api/actors/, antérieure à la version 3.10.0)`,
             ),
           );
         } else {
@@ -280,13 +345,19 @@ async function executeSync(
             runId,
             nowLine(
               "WARN",
-              `Owner ${conn.ownerEmail} non résolu côté CISO Assistant (permissions insuffisantes ?)`,
+              `Responsable ${conn.ownerEmail} non affecté : ${owner.reason}. Les objets sont écrits sans responsable.`,
             ),
           );
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        await appendLog(runId, nowLine("WARN", `Sync owner: ${msg}`));
+        await appendLog(
+          runId,
+          nowLine(
+            "WARN",
+            `Responsable ${conn.ownerEmail} non affecté : ${msg}. Les objets sont écrits sans responsable.`,
+          ),
+        );
       }
     }
 
@@ -675,104 +746,6 @@ async function executeSync(
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         await appendLog(runId, nowLine("WARN", `Incident échec : ${msg}`));
-      }
-    }
-
-    // v1.9 Campaigns sync : push des PhishingCampaign Humanix actives/recentes
-    // (90 jours) comme Campaign CISO Assistant. Fire-and-forget.
-    if (conn.syncCampaigns) {
-      try {
-        const ninetyDaysAgo = new Date(Date.now() - 90 * 86400 * 1000);
-        const campaigns = await db.phishingCampaign.findMany({
-          where: {
-            tenantId,
-            OR: [{ isActive: true }, { sentAt: { gte: ninetyDaysAgo } }],
-          },
-          select: {
-            id: true,
-            title: true,
-            template: true,
-            channel: true,
-            scheduledAt: true,
-            sentAt: true,
-            isActive: true,
-            createdAt: true,
-          },
-        });
-        // Cote CISO Assistant, une Campaign DOIT etre liee a au moins un
-        // Framework et un Perimeter (M2M obligatoires cote Django). On
-        // les resout une fois en debut de boucle pour eviter N appels.
-        const perimRes = await client.ensureDefaultPerimeter();
-        const frameworkIds = await client.listFrameworkIds();
-        if (!perimRes.id) {
-          await appendLog(
-            runId,
-            nowLine(
-              "WARN",
-              `Campaigns sync : Perimeter par défaut non créé (${perimRes.error ?? "raison inconnue"}). Skip de la boucle.`,
-            ),
-          );
-        } else if (frameworkIds.length === 0) {
-          await appendLog(
-            runId,
-            nowLine(
-              "WARN",
-              "Campaigns sync : aucun Framework chargé côté CISO Assistant - charger une stored-library framework avant.",
-            ),
-          );
-        } else {
-          let campOk = 0;
-          let campFail = 0;
-          let firstCampError: string | undefined;
-          for (const c of campaigns) {
-            let status: "draft" | "in_progress" | "done" = "draft";
-            if (c.sentAt) status = c.isActive ? "in_progress" : "done";
-            else if (c.scheduledAt && c.scheduledAt <= new Date())
-              status = "in_progress";
-            // `scheduledAt` est nullable cote Prisma : on retombe sur sentAt
-            // ou createdAt pour ne pas crasher `toISOString()`.
-            const dueDateSource =
-              c.scheduledAt ?? c.sentAt ?? c.createdAt ?? new Date();
-            const r = await client.ensureCampaign({
-              name: `Humanix · ${c.title}`.slice(0, 255),
-              description:
-                `Campagne ${c.channel.toLowerCase()} Humanix Académie · ` +
-                `template ${c.template} · planifiée ${dueDateSource.toISOString().slice(0, 10)}.\n` +
-                `Synchronisée depuis Humanix Académie le ${new Date().toISOString()}.`,
-              status,
-              dueDate: dueDateSource.toISOString().slice(0, 10),
-              perimeterIds: [perimRes.id],
-              frameworkIds,
-            });
-            if (r.ok) campOk += 1;
-            else {
-              campFail += 1;
-              if (!firstCampError && r.error) firstCampError = r.error;
-            }
-          }
-          await appendLog(
-            runId,
-            nowLine(
-              campFail === 0 ? "OK" : "WARN",
-              `Campaigns sync : ${campOk}/${campaigns.length} campagnes${campFail > 0 ? ` (${campFail} échec(s))` : ""}`,
-            ),
-          );
-          if (firstCampError) {
-            await appendLog(
-              runId,
-              nowLine(
-                "WARN",
-                `Campaigns sync - première cause : ${firstCampError}`,
-              ),
-            );
-          }
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        await appendLog(
-          runId,
-          nowLine("WARN", `Campaigns sync bloc échec : ${msg}`),
-        );
       }
     }
 
@@ -1241,7 +1214,12 @@ async function executeSync(
       metadata: { framework, ok, fail, total: bundle.evidences.length },
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    // Masque AVANT la troncature de l'entree d'audit : un jeton coupe en deux
+    // ne serait plus reconnu.
+    const msg = maskToken(
+      err instanceof Error ? err.message : String(err),
+      token,
+    );
     const reason = err instanceof CisoError ? err.reason : "unknown";
     await appendLog(
       runId,

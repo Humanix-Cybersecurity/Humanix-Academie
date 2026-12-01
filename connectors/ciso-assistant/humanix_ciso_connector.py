@@ -10,9 +10,27 @@ Humanix Academie et une instance CISO Assistant (intuitem).
 Mode d'emploi :
     1. cp .env.sample .env
     2. Renseigner HUMANIX_API_KEY, HUMANIX_BASE_URL, CISO_BASE_URL,
-       CISO_USERNAME, CISO_PASSWORD
+       CISO_TOKEN
     3. python humanix_ciso_connector.py --framework ISO27001:2022 --dry-run
     4. Si OK : retirer --dry-run, ajouter en cron quotidien
+
+CONNEXION A CISO ASSISTANT
+
+    Par jeton d'acces personnel (CISO_TOKEN), envoye tel quel dans l'en-tete
+    "Authorization: Token <jeton>". Le jeton se cree dans CISO Assistant
+    (profil, "My profile", "Settings", "Security settings", "Personal
+    Access Tokens") ; il existe depuis la version 2.5.8. Il expire : a
+    l'echeance, le script s'arrete avec un message qui le dit.
+    CISO_USERNAME et CISO_PASSWORD ne sont plus lues.
+
+    Le jeton n'est ecrit dans aucun journal, meme quand CISO Assistant le
+    recopie dans une reponse d'erreur.
+
+CE QUI N'EST PAS VERIFIE
+
+    Ce script n'a pas ete essaye contre une instance reelle depuis le
+    passage au jeton. Ses tests (test_humanix_ciso_connector.py) emploient
+    des doublures.
 
 Licence : MIT (utilisable librement sans contagion AGPL).
 Auteur  : Humanix-Cybersecurity (Florian DURANO).
@@ -56,13 +74,43 @@ SUPPORTED_FRAMEWORKS = (
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
+# Ce qu'il faut dire en plus quand une variable manque.
+MISSING_HINTS = {
+    "CISO_TOKEN": " (jeton d'accès personnel CISO Assistant ; CISO_USERNAME et CISO_PASSWORD ne sont plus lues)",
+}
+
+# Ce qui remplace le jeton dans tout texte journalise ou affiche.
+TOKEN_MASK = "[jeton masqué]"
+
+
+def mask_token(text: str, token: str) -> str:
+    """Retire le jeton d'un texte destine a un journal ou a un message.
+
+    CISO Assistant, ou un mandataire devant lui, peut recopier l'en-tete
+    Authorization dans une reponse d'erreur, que ce script cite. A appliquer
+    AVANT toute troncature : un jeton coupe en deux ne serait plus reconnu.
+    """
+    return text.replace(token, TOKEN_MASK) if token else text
+
+
+def format_score(score: Any) -> str:
+    """Le score d'un controle, tel qu'il est ecrit dans la preuve.
+
+    L'export Humanix rend un ratio de 0 a 1, et n'en rend pas quand le
+    controle n'a pas de mesure : on ecrit un pourcentage entier, ou la
+    mention d'une mesure absente.
+    """
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return "non mesuré"
+    return f"{round(score * 100)} %"
+
+
 @dataclass
 class Config:
     humanix_base_url: str
     humanix_api_key: str
     ciso_base_url: str
-    ciso_username: str
-    ciso_password: str
+    ciso_token: str
     framework: str
     dry_run: bool
     timeout: int = 30
@@ -71,9 +119,11 @@ class Config:
     @classmethod
     def from_env_and_args(cls, args: argparse.Namespace) -> "Config":
         def must(key: str) -> str:
-            value = os.environ.get(key)
+            value = (os.environ.get(key) or "").strip()
             if not value:
-                raise SystemExit(f"Variable d'environnement manquante : {key}")
+                raise SystemExit(
+                    f"Variable d'environnement manquante : {key}{MISSING_HINTS.get(key, '')}"
+                )
             return value
 
         verify_ssl = os.environ.get("CISO_VERIFY_SSL", "true").lower() not in (
@@ -83,8 +133,7 @@ class Config:
             humanix_base_url=must("HUMANIX_BASE_URL").rstrip("/"),
             humanix_api_key=must("HUMANIX_API_KEY"),
             ciso_base_url=must("CISO_BASE_URL").rstrip("/"),
-            ciso_username=must("CISO_USERNAME"),
-            ciso_password=must("CISO_PASSWORD"),
+            ciso_token=must("CISO_TOKEN"),
             framework=args.framework,
             dry_run=args.dry_run,
             timeout=args.timeout,
@@ -109,7 +158,9 @@ def fetch_evidence_bundle(cfg: Config) -> dict[str, Any]:
     if r.status_code == 401:
         raise SystemExit("Cle API Humanix invalide ou revoquee.")
     if r.status_code == 402:
-        raise SystemExit("Plan tenant insuffisant : upgrade Essentielle requis.")
+        raise SystemExit(
+            "Offre insuffisante : l'export des preuves demande l'offre Pro ou supérieure."
+        )
     if r.status_code == 429:
         retry = r.headers.get("Retry-After", "60")
         raise SystemExit(f"Rate limit Humanix atteint. Retry dans {retry}s.")
@@ -140,8 +191,10 @@ class CisoAssistantClient:
     """Client minimal pour l'API REST Django de CISO Assistant.
 
     CISO Assistant (intuitem) utilise :
-      - Auth Knox : POST /api/iam/login/ avec {"username","password"}
-        retourne {"token": "<hash>"}. Header subsequent : "Authorization: Token <hash>".
+      - Un jeton d'acces personnel, cree dans l'interface, envoye dans
+        l'en-tete "Authorization: Token <jeton>" de chaque requete. Il n'y a
+        pas d'ouverture de session : c'est le premier appel (la liste des
+        dossiers) qui dit si le jeton est accepte.
       - Modele Evidence avec champs requis : name, description, folder (FK).
         Status enum : draft, missing, in_review, approved, rejected, expired.
         Le champ "link" est un URL sur la revision (pas dans le payload create
@@ -153,7 +206,7 @@ class CisoAssistantClient:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.session = requests.Session()
-        self.token: str | None = None
+        self.session.headers.update({"Authorization": f"Token {cfg.ciso_token}"})
         self.folder_id: str | None = None
         # Cache du listing des evidences du folder Humanix, peuple a la demande
         # pour eviter N appels GET /api/evidences/ pendant l'upsert loop.
@@ -163,33 +216,20 @@ class CisoAssistantClient:
             # les warnings InsecureRequestWarning qui spamment les logs.
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-    def login(self) -> None:
-        """Auth Knox via /api/iam/login/ (username = email du superuser)."""
-        url = f"{self.cfg.ciso_base_url}/api/iam/login/"
-        log.info("CISO Assistant login : %s", url)
-        r = self.session.post(
-            url,
-            json={
-                "username": self.cfg.ciso_username,
-                "password": self.cfg.ciso_password,
-            },
-            timeout=self.cfg.timeout,
-            verify=self.cfg.verify_ssl,
-        )
-        if r.status_code != 200:
-            raise SystemExit(
-                f"Login CISO Assistant echec : {r.status_code} {r.text[:200]}"
-            )
-        self.token = r.json().get("token") or r.json().get("access")
-        if not self.token:
-            raise SystemExit("Token CISO Assistant non retourne par /login.")
-        self.session.headers.update({"Authorization": f"Token {self.token}"})
+    def _masked(self, text: str) -> str:
+        return mask_token(text, self.cfg.ciso_token)
 
     def ensure_humanix_folder(self) -> str:
         """Cree ou retrouve le folder 'Humanix Academie' (requis sur Evidence)."""
         url = f"{self.cfg.ciso_base_url}/api/folders/"
-        # 1. Lister pour voir si deja la
+        # 1. Lister pour voir si deja la. Premier appel authentifie : c'est
+        #    lui qui dit si le jeton est accepte.
         r = self.session.get(url, timeout=self.cfg.timeout, verify=self.cfg.verify_ssl)
+        if r.status_code in (401, 403):
+            raise SystemExit(
+                f"Jeton CISO Assistant refusé, expiré ou révoqué (HTTP {r.status_code}) : "
+                "créez-en un nouveau dans CISO Assistant et placez-le dans CISO_TOKEN."
+            )
         r.raise_for_status()
         for folder in r.json().get("results", r.json() if isinstance(r.json(), list) else []):
             if folder.get("name") == HUMANIX_FOLDER_NAME:
@@ -204,7 +244,9 @@ class CisoAssistantClient:
             verify=self.cfg.verify_ssl,
         )
         if r.status_code not in (200, 201):
-            raise SystemExit(f"Creation folder echouee : {r.status_code} {r.text[:200]}")
+            raise SystemExit(
+                f"Creation folder echouee : {r.status_code} {self._masked(r.text)[:200]}"
+            )
         self.folder_id = r.json()["id"]
         log.info("Folder Humanix cree : %s", self.folder_id)
         return self.folder_id
@@ -256,7 +298,7 @@ class CisoAssistantClient:
             f"Source automatique : Humanix Académie\n"
             f"Référentiel : {self.cfg.framework}\n"
             f"Contrôle Humanix : {ref}\n"
-            f"Score Humanix : {evidence.get('score', 'n/a')}/100\n"
+            f"Score Humanix : {format_score(evidence.get('score'))}\n"
             f"Statut conformité Humanix : {evidence['status']}\n"
             f"Synchronisé : {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n"
         )
@@ -297,7 +339,9 @@ class CisoAssistantClient:
         if r.status_code in (200, 201):
             log.info("OK   %s %s -> evidence %s", verb, ref, r.json().get("id"))
             return r.json()
-        log.warning("FAIL %s %s : %s %s", verb, ref, r.status_code, r.text[:300])
+        log.warning(
+            "FAIL %s %s : %s %s", verb, ref, r.status_code, self._masked(r.text)[:300]
+        )
         return None
 
 
@@ -324,7 +368,7 @@ def map_status_to_ciso(humanix_status: str) -> str:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Synchronise Humanix Academie -> CISO Assistant",
     )
@@ -349,7 +393,7 @@ def main() -> int:
         "--output",
         help="Si fourni, ecrit le bundle Humanix dans ce fichier JSON (debug)",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     cfg = Config.from_env_and_args(args)
 
@@ -363,7 +407,6 @@ def main() -> int:
     # 2. Push CISO Assistant
     ciso = CisoAssistantClient(cfg)
     if not cfg.dry_run:
-        ciso.login()
         ciso.ensure_humanix_folder()
 
     success, failure = 0, 0

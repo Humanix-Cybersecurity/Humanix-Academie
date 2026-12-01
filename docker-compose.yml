@@ -259,10 +259,10 @@ services:
       # Defense en profondeur : forecasts/heatmap/risk-score passent par
       # ce client, donc impossibles de muter par accident.
       DATABASE_URL_READONLY: "postgresql://humanix_ro_user:${POSTGRES_READONLY_PASSWORD:-humanix_ro_demo_16_chars_min}@postgres:5432/humanix?schema=public"
-      # Signe les sessions, chiffre les mots de passe SMTP et CISO Assistant
-      # ranges en base. Jamais de valeur dans ce fichier : il en a porte une,
-      # publique, jusqu'en novembre 2026. Le conteneur refuse en plus de
-      # demarrer avec une valeur d'exemple (cf. docker-entrypoint.sh).
+      # Signe les sessions, chiffre le mot de passe SMTP et le jeton CISO
+      # Assistant ranges en base. Jamais de valeur dans ce fichier : il en a
+      # porte une, publique, jusqu'en novembre 2026. Le conteneur refuse en
+      # plus de demarrer avec une valeur d'exemple (cf. docker-entrypoint.sh).
       AUTH_SECRET: "${AUTH_SECRET:?AUTH_SECRET absent du .env - le generer avec openssl rand -base64 32, voir docs/installation.md (etape 2)}"
       AUTH_URL: "${AUTH_URL:-http://localhost:80}"
       AUTH_TRUST_HOST: "true" # Indispensable derrière un reverse proxy

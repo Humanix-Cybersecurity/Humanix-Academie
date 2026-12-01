@@ -45,7 +45,7 @@ export default function CisoAssistantIntegrationPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-500 text-white font-semibold hover:bg-primary-600 transition shadow-sm"
           >
             <span aria-hidden="true">📖</span>
-            Voir les 17 fonctionnalités en détail
+            Voir les 16 fonctionnalités en détail
           </Link>
         </div>
       </header>
@@ -111,7 +111,7 @@ export default function CisoAssistantIntegrationPage() {
               📊 Scénarios de risque
             </p>
             <p className="text-gray-600 dark:text-gray-400 text-xs">
-              Si la couverture humaine s'effrite (au moins 30 % de contrôles non
+              Si la couverture humaine s'effrite (plus de 30 % de contrôles non
               conformes, deux contrôles partiels ou plus, ou déclenchement
               précoce), Humanix génère un scénario{" "}
               <em>« Compromission via couche humaine sous-formée »</em> sous une
@@ -136,7 +136,7 @@ export default function CisoAssistantIntegrationPage() {
             </p>
             <p className="text-gray-600 dark:text-gray-400 text-xs">
               Le RSSI ou le DPO désigné est créé comme utilisateur CISO
-              Assistant s'il n'existe pas, puis affecté comme{" "}
+              Assistant s'il n'existe pas, puis son acteur est affecté comme{" "}
               <em>responsable</em> sur toutes les preuves, constats et
               incidents. Le responsable filtre son périmètre nativement dans
               l'interface CISO Assistant.
@@ -238,7 +238,7 @@ export default function CisoAssistantIntegrationPage() {
           viewBox="0 0 700 220"
           className="w-full max-w-3xl mx-auto"
           role="img"
-          aria-label="Schéma d'architecture : Humanix Académie transmet les preuves et les PDF signés Ed25519 à CISO Assistant via API REST, après authentification Knox."
+          aria-label="Schéma d'architecture : Humanix Académie transmet les preuves et les PDF signés Ed25519 à CISO Assistant via son API REST, en s'authentifiant par un jeton d'accès personnel créé dans CISO Assistant."
         >
           <defs>
             <linearGradient
@@ -380,7 +380,7 @@ export default function CisoAssistantIntegrationPage() {
             POST /api/evidences/ + envoi du PDF Ed25519
           </text>
 
-          {/* Flèche retour : authentification Knox */}
+          {/* Flèche retour : jeton de CISO Assistant */}
           <line
             x1="475"
             y1="125"
@@ -398,7 +398,7 @@ export default function CisoAssistantIntegrationPage() {
             fill="#7C3AED"
             fontWeight="700"
           >
-            jeton Knox (POST /api/iam/login/)
+            jeton d'accès personnel de CISO Assistant
           </text>
 
           {/* Bandeau bas */}
@@ -438,10 +438,11 @@ export default function CisoAssistantIntegrationPage() {
             <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
               Pour les RSSI, DAF et membres de la direction qui ne veulent pas
               toucher au terminal : Humanix embarque une console
-              d'administration dédiée. Vous renseignez vos identifiants CISO
-              Assistant <strong>une seule fois</strong>, puis vous synchronisez
-              en un clic, avec un terminal en direct à la manière d'un journal
-              d'intégration continue.
+              d'administration dédiée. Vous y collez un jeton d'accès personnel
+              créé dans CISO Assistant,{" "}
+              <strong>à renouveler à son échéance</strong>, puis vous
+              synchronisez en un clic, avec un terminal en direct à la manière
+              d'un journal d'intégration continue.
             </p>
           </div>
         </div>
@@ -452,8 +453,8 @@ export default function CisoAssistantIntegrationPage() {
               1. Configurer
             </p>
             <p className="text-gray-600 dark:text-gray-400">
-              URL de base, compte, mot de passe (chiffré en AES-256-GCM). Le
-              bouton « Tester la connexion » valide en deux secondes.
+              URL de base et jeton d'accès personnel (chiffré en AES-256-GCM).
+              Le bouton « Tester la connexion » dit si le jeton est accepté.
             </p>
           </div>
           <div className="bg-white dark:bg-slate-800 rounded-lg p-3 border border-gray-200 dark:border-slate-700">
@@ -638,7 +639,12 @@ export default function CisoAssistantIntegrationPage() {
 
       <p className="text-center text-xs text-gray-500 mt-10">
         Spécification technique :{" "}
-        <a href="/INTEGRATION_CISO_ASSISTANT.md" className="underline">
+        <a
+          href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/docs/INTEGRATION_CISO_ASSISTANT.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
           INTEGRATION_CISO_ASSISTANT.md
         </a>{" "}
         · Correspondances : <code>lib/mapping-grc.ts</code> · Service :{" "}

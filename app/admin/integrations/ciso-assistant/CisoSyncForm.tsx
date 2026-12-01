@@ -11,6 +11,10 @@
 // L'etat est minimal : tout est cote serveur (DB), on rerend la page via
 // revalidatePath() apres chaque action. Seul le runId actif de la sync en
 // cours est state local, pour pouvoir afficher le terminal SSE.
+//
+// La connexion se fait par un jeton d'acces personnel CISO Assistant. Le
+// formulaire ne le recoit jamais : il sait seulement s'il y en a un
+// (`hasToken`). Champ vide a la modification = jeton conserve.
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -22,10 +26,14 @@ import {
 } from "./actions";
 import CisoSyncTerminal from "./CisoSyncTerminal";
 import { dateHeureParis } from "@/lib/date-paris";
+// ./token n'importe rien : ce composant part au navigateur, il ne doit pas y
+// emmener le client de l'API (undici, node:dns).
+import { TOKEN_REQUIRED_MESSAGE } from "@/lib/ciso-assistant/token";
 
 type ExistingConnection = {
   baseUrl: string;
-  username: string;
+  /** La connexion enregistree a-t-elle un jeton ? Le jeton, lui, ne vient pas. */
+  hasToken: boolean;
   folderName: string;
   ownerEmail: string | null;
   verifySSL: boolean;
@@ -36,7 +44,6 @@ type ExistingConnection = {
   createIncidents: boolean;
   pushMetrologySamples: boolean;
   syncGroupsAsTeams: boolean;
-  syncCampaigns: boolean;
   enableLiveMode: boolean;
   lastLiveSyncAt: string | null;
   lastLiveSyncEvent: string | null;
@@ -67,11 +74,17 @@ export default function CisoSyncForm({
   } | null>(null);
   const [framework, setFramework] = useState(frameworks[0]);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  // Connexion enregistree avant le passage au jeton : a reconfigurer.
+  const tokenMissing = existing !== null && !existing.hasToken;
 
   const onSave = async (formData: FormData) => {
     setToast(null);
     try {
-      await saveConnection(formData);
+      const result = await saveConnection(formData);
+      if (!result.ok) {
+        setToast({ kind: "err", text: result.message });
+        return;
+      }
       setToast({ kind: "ok", text: "Connexion enregistrée." });
       router.refresh();
     } catch (err) {
@@ -142,10 +155,27 @@ export default function CisoSyncForm({
           Configuration de la connexion
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-5">
-          Renseignez l'URL et un compte CISO Assistant ayant les droits de créer
-          un folder et des evidences. Le password est chiffré AES-256-GCM en
-          base.
+          Renseignez l'URL de votre instance et un jeton d'accès personnel CISO
+          Assistant. La personne qui crée le jeton doit pouvoir y créer un
+          folder et des evidences. Le jeton est chiffré en AES-256-GCM en base,
+          et n'est jamais réaffiché.
         </p>
+
+        {tokenMissing && (
+          <div
+            role="alert"
+            className="mb-5 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/15 border border-amber-300 dark:border-amber-800/50 text-sm text-amber-900 dark:text-amber-200"
+          >
+            <p className="font-bold">{TOKEN_REQUIRED_MESSAGE}</p>
+            <p className="mt-1">
+              Cette connexion a été enregistrée avec un compte et un mot de
+              passe. La route de connexion qu'elle employait a été retirée de
+              CISO Assistant à sa version 3.18.3. Tant qu'aucun jeton n'est
+              saisi ci-dessous, rien n'est envoyé : ni synchronisation, ni mode
+              temps réel.
+            </p>
+          </div>
+        )}
 
         <form action={onSave} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -164,32 +194,6 @@ export default function CisoSyncForm({
             </label>
             <label className="block">
               <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                Utilisateur (email)
-              </span>
-              <input
-                type="email"
-                name="username"
-                required
-                defaultValue={existing?.username ?? ""}
-                placeholder="connecteur@client.fr"
-                className="w-full rounded-lg border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white text-sm"
-              />
-            </label>
-            <label className="block">
-              <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                Mot de passe
-              </span>
-              <input
-                type="password"
-                name="password"
-                placeholder={
-                  existing ? "(inchangé si laissé vide)" : "Mot de passe"
-                }
-                className="w-full rounded-lg border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white text-sm"
-              />
-            </label>
-            <label className="block">
-              <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                 Nom du folder côté CISO Assistant
               </span>
               <input
@@ -198,6 +202,44 @@ export default function CisoSyncForm({
                 defaultValue={existing?.folderName ?? "Humanix Académie"}
                 className="w-full rounded-lg border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white text-sm"
               />
+            </label>
+            <label className="block md:col-span-2">
+              <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                Jeton d'accès personnel
+              </span>
+              <input
+                type="password"
+                name="token"
+                autoComplete="off"
+                spellCheck={false}
+                required={!existing?.hasToken}
+                placeholder={
+                  existing?.hasToken
+                    ? "(inchangé si laissé vide)"
+                    : "Collez ici le jeton créé dans CISO Assistant"
+                }
+                className="w-full rounded-lg border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white text-sm font-mono"
+              />
+              <span className="block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Où le créer dans CISO Assistant : icône du profil, « My profile
+                », « Settings », onglet « Security settings », bloc « Personal
+                Access Tokens », bouton « Generate new token » (chemin relevé
+                dans la version 4.3.5 ; le jeton existe depuis la version
+                2.5.8). Il n'est affiché qu'une fois, à sa création. Sa durée se
+                choisit de 1 à 365 jours, 30 par défaut ; une personne ne peut
+                pas avoir plus de cinq jetons en cours, et un compte « tiers »
+                n'y a pas droit.
+              </span>
+              <span className="block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Le jeton expire : à l'échéance, la synchronisation s'arrête
+                jusqu'à la saisie d'un nouveau jeton.
+              </span>
+              <span className="block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Sur l'offre hébergée par l'éditeur de CISO Assistant, l'API
+                n'est ouverte qu'aux adresses autorisées (« Settings », «
+                Infrastructure ») : tant que l'adresse d'où part cette
+                plateforme n'y figure pas, aucun appel n'aboutit.
+              </span>
             </label>
             <label className="block md:col-span-2">
               <span className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
@@ -309,7 +351,9 @@ export default function CisoSyncForm({
                     CISO Assistant (User créé s'il n'existe pas), puis son Actor
                     est assigné comme owner sur chaque evidence et finding
                     générés. Nécessite des permissions admin sur l'instance CISO
-                    Assistant pour la création de User.
+                    Assistant pour la création de User. Si aucun Actor ne lui
+                    correspond, aucun owner n'est envoyé, et le journal de
+                    synchronisation le signale.
                   </span>
                 </span>
               </label>
@@ -371,25 +415,6 @@ export default function CisoSyncForm({
                     et incidents par équipe nativement. Les membres ne sont pas
                     pushés automatiquement (cf. demande 1 du document roadmap
                     intuitem).
-                  </span>
-                </span>
-              </label>
-              <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input
-                  type="checkbox"
-                  name="syncCampaigns"
-                  defaultChecked={existing?.syncCampaigns ?? false}
-                  className="rounded border-gray-300 dark:border-slate-600 text-primary-500 mt-0.5"
-                />
-                <span>
-                  <strong>Synchroniser les campagnes</strong> phishing simulé /
-                  smishing.
-                  <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    À chaque sync, pour chaque PhishingCampaign Humanix active
-                    ou récente (90 jours), crée/maintient une Campaign CISO
-                    Assistant avec statut mappé (draft / in_progress / done). Le
-                    RSSI suit toutes ses campagnes dans son cockpit GRC
-                    habituel.
                   </span>
                 </span>
               </label>
@@ -597,7 +622,7 @@ export default function CisoSyncForm({
       </section>
 
       {/* ============ Bouton Synchroniser ============ */}
-      {existing && existing.lastTestStatus === "ok" && (
+      {existing && existing.hasToken && existing.lastTestStatus === "ok" && (
         <section className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
           <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
             Synchroniser un framework

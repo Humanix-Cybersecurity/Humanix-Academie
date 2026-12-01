@@ -10,9 +10,17 @@
 //   - Sont strictement scoped au tenant de l'admin (pas de cross-tenant)
 //
 // La sync elle-meme tourne en fire-and-forget : runSync() ne fait que
-// creer le run et retourne le runId. L'execution reelle (login CISO +
+// creer le run et retourne le runId. L'execution reelle (lectures et
 // upserts) tourne en arriere-plan et ecrit dans run.logs. L'UI streame
 // les logs via SSE -> /api/admin/ciso-sync/[runId]/stream.
+//
+// La connexion se fait par un jeton d'acces personnel CISO Assistant, range
+// chiffre. Il n'est jamais rendu au navigateur, ni ecrit au journal d'audit.
+// Aucun compte ni mot de passe n'est plus lu.
+//
+// Un refus de saisie est RENDU ({ ok: false, message }), pas leve : en
+// production, Next remplace le message d'une erreur levee par une action
+// serveur par un texte generique, et la personne ne saurait pas quoi corriger.
 
 import { revalidatePath } from "next/cache";
 import { AuditAction, AuditOutcome, AuditSeverity } from "@prisma/client";
@@ -21,8 +29,8 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/audit";
 import {
-  encryptCisoPassword,
-  decryptCisoPassword,
+  encryptCisoToken,
+  readCisoToken,
 } from "@/lib/ciso-assistant/encryption";
 import { testCisoConnection } from "@/lib/ciso-assistant/client";
 import { runCisoSync } from "@/lib/ciso-assistant/sync";
@@ -45,13 +53,13 @@ async function requireAdmin() {
   };
 }
 
-export async function saveConnection(formData: FormData): Promise<{
-  ok: true;
-}> {
+export async function saveConnection(
+  formData: FormData,
+): Promise<{ ok: true } | { ok: false; message: string }> {
   const { tenantId, actor } = await requireAdmin();
   const baseUrl = String(formData.get("baseUrl") ?? "").trim();
-  const username = String(formData.get("username") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
+  // Les blancs autour d'un collage sont retires ; rien d'autre n'est touche.
+  const token = String(formData.get("token") ?? "").trim();
   const folderName =
     String(formData.get("folderName") ?? "").trim() || "Humanix Académie";
   const ownerEmail = String(formData.get("ownerEmail") ?? "").trim() || null;
@@ -63,79 +71,79 @@ export async function saveConnection(formData: FormData): Promise<{
   const createIncidents = formData.get("createIncidents") === "on";
   const pushMetrologySamples = formData.get("pushMetrologySamples") === "on";
   const syncGroupsAsTeams = formData.get("syncGroupsAsTeams") === "on";
-  const syncCampaigns = formData.get("syncCampaigns") === "on";
   const enableLiveMode = formData.get("enableLiveMode") === "on";
   const createWorkforceAsset = formData.get("createWorkforceAsset") === "on";
   const syncThreats = formData.get("syncThreats") === "on";
   const createDashboard = formData.get("createDashboard") === "on";
 
-  if (!baseUrl || !username) {
-    throw new Error("Base URL et username obligatoires");
+  const refus = (message: string) => ({ ok: false as const, message });
+
+  if (!baseUrl) {
+    return refus("L'URL de base est obligatoire.");
   }
   if (!/^https?:\/\//.test(baseUrl)) {
-    throw new Error("Base URL doit commencer par http:// ou https://");
+    return refus("L'URL de base doit commencer par http:// ou https://.");
   }
   if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
-    throw new Error("Email du responsable invalide");
+    return refus("L'adresse du responsable est invalide.");
+  }
+  // Le jeton part tel quel dans un en-tete HTTP : ni blanc, ni retour a la
+  // ligne, ni caractere hors ASCII. Le message ne recopie pas la saisie.
+  if (token && !/^[\x21-\x7e]+$/.test(token)) {
+    return refus(
+      "Ce jeton contient un blanc, un retour à la ligne ou un caractère " +
+        "accentué : collez-le tel que CISO Assistant l'a affiché.",
+    );
   }
 
   const existing = await db.cisoAssistantConnection.findUnique({
     where: { tenantId },
   });
 
-  // Si pas de nouveau password fourni et la conn existe, on garde l'ancien.
-  let passwordEnc: string;
-  if (password) {
-    passwordEnc = encryptCisoPassword(password);
+  // Champ vide sur une connexion qui a deja un jeton : on le conserve.
+  let tokenEnc: string;
+  if (token) {
+    tokenEnc = encryptCisoToken(token);
+  } else if (existing?.tokenEnc) {
+    tokenEnc = existing.tokenEnc;
   } else if (existing) {
-    passwordEnc = existing.passwordEnc;
+    return refus(
+      "Jeton d'accès personnel obligatoire : cette connexion n'en a pas encore.",
+    );
   } else {
-    throw new Error("Password obligatoire pour une nouvelle connexion");
+    return refus(
+      "Jeton d'accès personnel obligatoire pour une nouvelle connexion.",
+    );
   }
 
+  const settings = {
+    baseUrl,
+    tokenEnc,
+    folderName,
+    ownerEmail,
+    verifySSL,
+    createAppliedControls,
+    createFindings,
+    createRiskScenarios,
+    syncOwnerAsActor,
+    createIncidents,
+    pushMetrologySamples,
+    syncGroupsAsTeams,
+    enableLiveMode,
+    createWorkforceAsset,
+    syncThreats,
+    createDashboard,
+  };
+
+  // Un jeton est enregistre : le compte et le mot de passe d'une ancienne
+  // connexion ne servent plus a rien, on ne garde pas un secret mort. Les
+  // deux colonnes restent obligatoires dans le schema (cf. son commentaire) :
+  // on y ecrit une chaine vide, jamais null.
+  const sansAncienSecret = { username: "", passwordEnc: "" };
   await db.cisoAssistantConnection.upsert({
     where: { tenantId },
-    create: {
-      tenantId,
-      baseUrl,
-      username,
-      passwordEnc,
-      folderName,
-      ownerEmail,
-      verifySSL,
-      createAppliedControls,
-      createFindings,
-      createRiskScenarios,
-      syncOwnerAsActor,
-      createIncidents,
-      pushMetrologySamples,
-      syncGroupsAsTeams,
-      syncCampaigns,
-      enableLiveMode,
-      createWorkforceAsset,
-      syncThreats,
-      createDashboard,
-    },
-    update: {
-      baseUrl,
-      username,
-      passwordEnc,
-      folderName,
-      ownerEmail,
-      verifySSL,
-      createAppliedControls,
-      createFindings,
-      createRiskScenarios,
-      syncOwnerAsActor,
-      createIncidents,
-      pushMetrologySamples,
-      syncGroupsAsTeams,
-      syncCampaigns,
-      enableLiveMode,
-      createWorkforceAsset,
-      syncThreats,
-      createDashboard,
-    },
+    create: { tenantId, ...settings, ...sansAncienSecret },
+    update: { ...settings, ...sansAncienSecret },
   });
 
   await auditLog({
@@ -163,11 +171,11 @@ export async function testConnection(): Promise<{
   if (!conn) {
     return { ok: false, message: "Aucune connexion configurée" };
   }
-  const password = decryptCisoPassword(conn.passwordEnc);
+  // Sans jeton (connexion enregistree avant ce mode de connexion), le test
+  // ne tente rien et rend « connexion a reconfigurer ».
   const result = await testCisoConnection({
     baseUrl: conn.baseUrl,
-    username: conn.username,
-    password,
+    token: readCisoToken(conn) ?? "",
     folderName: conn.folderName,
     verifySSL: conn.verifySSL,
   });

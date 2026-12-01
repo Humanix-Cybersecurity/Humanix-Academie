@@ -201,8 +201,8 @@ verifier_schema() {
 #
 #   AUTH_SECRET signe les sessions : qui le connait se fabrique celle de
 #   n'importe quel compte, administration comprise, sans mot de passe. Il
-#   chiffre aussi les mots de passe SMTP et CISO Assistant ranges en base, et
-#   signe les liens de desinscription.
+#   chiffre aussi le mot de passe SMTP et le jeton CISO Assistant ranges en
+#   base, et signe les liens de desinscription.
 #
 #   Or ce depot a publie des valeurs d'exemple pour ce secret : celle que le
 #   docker-compose.yml d'auto-hebergement ecrivait en dur jusqu'en novembre
@@ -299,8 +299,8 @@ verifier_secrets() {
     echo "      openssl rand -hex 32         pour CRON_SECRET"
     echo ""
     echo "  Sur une instance qui a deja servi, changer AUTH_SECRET deconnecte"
-    echo "  tout le monde et rend illisibles les mots de passe SMTP et CISO"
-    echo "  Assistant enregistres : lire docs/upgrade.md avant."
+    echo "  tout le monde et rend illisibles le mot de passe SMTP et le jeton"
+    echo "  CISO Assistant enregistres : lire docs/upgrade.md avant."
     echo ""
   } >&2
   exit 1
