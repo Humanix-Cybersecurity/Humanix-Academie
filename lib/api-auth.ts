@@ -1,16 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Authentification API key pour endpoints /api/v1/*
+// Authentification API key pour endpoints /api/v1/* et /scim/v2/*
 import { db } from "@/lib/db";
 import { hashApiKey } from "@/lib/crypto";
 import { planHasFeature, normalizePlan } from "@/lib/plans";
+import { parseScopes, type ApiScope } from "@/lib/api-scopes";
 
 export type ApiAuthResult = {
   ok: boolean;
   tenantId?: string;
   apiKeyId?: string;
+  /** Portees de la cle (lib/api-scopes.ts). Toujours "read" au moins. */
+  scopes?: ApiScope[];
   error?: string;
   status?: number;
 };
+
+/**
+ * La cle authentifiee porte-t-elle cette portee ? Faux sans authentification
+ * reussie, et faux si les portees ne sont pas connues : dans le doute, une
+ * route qui ecrit refuse.
+ */
+export function keyHasScope(auth: ApiAuthResult, scope: ApiScope): boolean {
+  return auth.ok === true && (auth.scopes ?? []).includes(scope);
+}
 
 export async function authenticateApiKey(req: Request): Promise<ApiAuthResult> {
   const auth = req.headers.get("authorization");
@@ -51,5 +63,10 @@ export async function authenticateApiKey(req: Request): Promise<ApiAuthResult> {
     .update({ where: { id: key.id }, data: { lastUsedAt: new Date() } })
     .catch(() => {});
 
-  return { ok: true, tenantId: key.tenantId, apiKeyId: key.id };
+  return {
+    ok: true,
+    tenantId: key.tenantId,
+    apiKeyId: key.id,
+    scopes: parseScopes(key.scopes),
+  };
 }

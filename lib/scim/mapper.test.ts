@@ -417,3 +417,48 @@ describe("scimToPrismaCreate : active en chaine", () => {
     );
   });
 });
+
+// Le produit cherche un compte par son adresse EN MINUSCULES a la connexion
+// (lib/auth.ts), et toutes les autres creations de compte l'enregistrent
+// ainsi. Un annuaire envoie souvent "Camille.Martin@Entreprise.example" :
+// enregistree telle quelle, cette personne ne pourrait pas se connecter.
+describe("l'adresse est enregistree en minuscules", () => {
+  it("a la creation, depuis userName ou depuis l'adresse primaire", () => {
+    expect(
+      scimToPrismaCreate({ userName: " Camille.Martin@Entreprise.Example " })
+        ?.email,
+    ).toBe("camille.martin@entreprise.example");
+    expect(
+      scimToPrismaCreate({
+        userName: "cmartin",
+        emails: [{ value: "Camille.MARTIN@Entreprise.Example", primary: true }],
+      })?.email,
+    ).toBe("camille.martin@entreprise.example");
+  });
+
+  it("au changement par PATCH, avec ou sans path", () => {
+    expect(
+      applyScimPatch(samplePrismaUser, [
+        {
+          op: "replace",
+          path: "userName",
+          value: "C.Martin@Entreprise.Example",
+        },
+      ]),
+    ).toEqual({ email: "c.martin@entreprise.example" });
+    expect(
+      applyScimPatch(samplePrismaUser, [
+        { op: "replace", value: { userName: "C.Martin@Entreprise.Example" } },
+      ]),
+    ).toEqual({ email: "c.martin@entreprise.example" });
+  });
+
+  it("le nom affiche, lui, garde sa casse", () => {
+    expect(
+      scimToPrismaCreate({
+        userName: "A@B.Example",
+        displayName: "Camille MARTIN",
+      }),
+    ).toMatchObject({ email: "a@b.example", name: "Camille MARTIN" });
+  });
+});

@@ -21,7 +21,7 @@ vi.mock("@/lib/crypto", () => ({
   hashApiKey: vi.fn(() => "b5f3c1a90e7d4f22"),
 }));
 
-import { authenticateApiKey } from "./api-auth";
+import { authenticateApiKey, keyHasScope } from "./api-auth";
 import { db } from "@/lib/db";
 import { hashApiKey } from "@/lib/crypto";
 
@@ -160,7 +160,38 @@ describe("authenticateApiKey — succes", () => {
   it("retourne le tenantId et l'id de cle", async () => {
     dbMock.apiKey.findUnique.mockResolvedValue(activeKey());
     const res = await authenticateApiKey(reqWith(`Bearer ${VALID_TOKEN}`));
-    expect(res).toEqual({ ok: true, tenantId: "t1", apiKeyId: "key1" });
+    expect(res).toEqual({
+      ok: true,
+      tenantId: "t1",
+      apiKeyId: "key1",
+      scopes: ["read"],
+    });
+  });
+
+  it("rend les portees de la cle : lecture seule sans autre mention", async () => {
+    for (const scopes of ["read", "", null, undefined, "write", "admin"]) {
+      dbMock.apiKey.findUnique.mockResolvedValue(activeKey({ scopes }));
+      const res = await authenticateApiKey(reqWith(`Bearer ${VALID_TOKEN}`));
+      expect(res.scopes).toEqual(["read"]);
+      expect(keyHasScope(res, "scim")).toBe(false);
+    }
+  });
+
+  it("rend la portee scim quand la cle la porte", async () => {
+    dbMock.apiKey.findUnique.mockResolvedValue(
+      activeKey({ scopes: "read,scim" }),
+    );
+    const res = await authenticateApiKey(reqWith(`Bearer ${VALID_TOKEN}`));
+    expect(res.scopes).toEqual(["read", "scim"]);
+    expect(keyHasScope(res, "scim")).toBe(true);
+  });
+
+  it("keyHasScope : jamais vrai sans authentification reussie", () => {
+    expect(keyHasScope({ ok: false, scopes: ["read", "scim"] }, "scim")).toBe(
+      false,
+    );
+    expect(keyHasScope({ ok: true }, "scim")).toBe(false);
+    expect(keyHasScope({ ok: true }, "read")).toBe(false);
   });
 
   it("met a jour lastUsedAt sans bloquer la reponse", async () => {

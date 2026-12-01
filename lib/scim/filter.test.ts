@@ -205,3 +205,32 @@ describe("Integration parseScimFilter → filterToPrismaWhere", () => {
     expect(where).toEqual({ isActive: true });
   });
 });
+
+// Les adresses sont enregistrees en minuscules : un annuaire qui cherche
+// "Camille.Martin@Entreprise.example" doit trouver le compte.
+describe("filterToPrismaWhere : une adresse se cherche sans casse", () => {
+  it("userName eq et emails.value eq cherchent l'adresse en minuscules", () => {
+    for (const attribut of ["userName", "emails.value"]) {
+      const f = parseScimFilter(
+        `${attribut} eq "Camille.Martin@Entreprise.Example"`,
+      );
+      expect(filterToPrismaWhere(f!)).toEqual({
+        email: "camille.martin@entreprise.example",
+      });
+    }
+  });
+
+  it("userName ne aussi", () => {
+    const f = parseScimFilter('userName ne "A@B.Example"');
+    expect(filterToPrismaWhere(f!)).toEqual({ email: { not: "a@b.example" } });
+  });
+
+  it("un identifiant ou un nom gardent leur casse", () => {
+    expect(filterToPrismaWhere(parseScimFilter('id eq "cmAbC123"')!)).toEqual({
+      id: "cmAbC123",
+    });
+    expect(
+      filterToPrismaWhere(parseScimFilter('displayName eq "Camille MARTIN"')!),
+    ).toEqual({ name: "Camille MARTIN" });
+  });
+});

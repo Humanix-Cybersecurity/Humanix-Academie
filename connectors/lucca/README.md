@@ -12,7 +12,7 @@ Synchronise les utilisateurs **Lucca** (HR souverain français) vers **Humanix A
 
 - Python 3.10+
 - Compte Lucca avec API activée (Settings → API → générer une clé application)
-- Clé API Humanix (plan Pro ou supérieur)
+- Clé API Humanix avec l'écriture SCIM, créée par un compte ADMIN dans `/admin/api-keys` (plan Pro ou supérieur). Une clé ordinaire ne fait que lire : le connecteur recevrait une erreur 403.
 
 ## Installation
 

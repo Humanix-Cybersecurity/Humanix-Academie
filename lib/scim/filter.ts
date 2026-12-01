@@ -68,11 +68,18 @@ export function filterToPrismaWhere(
   const field = fieldMap[attr];
   if (!field) return null;
 
+  // Les adresses sont enregistrees en minuscules (lib/scim/mapper.ts) : une
+  // egalite se cherche donc en minuscules, quelle que soit la casse recue.
+  const exact =
+    field === "email" && typeof filter.value === "string"
+      ? filter.value.trim().toLowerCase()
+      : filter.value;
+
   switch (filter.op) {
     case "eq":
-      return { [field]: filter.value };
+      return { [field]: exact };
     case "ne":
-      return { [field]: { not: filter.value } };
+      return { [field]: { not: exact } };
     case "co":
       if (typeof filter.value !== "string") return null;
       return { [field]: { contains: filter.value, mode: "insensitive" } };
