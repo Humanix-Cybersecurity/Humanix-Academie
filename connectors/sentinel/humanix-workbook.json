@@ -58,6 +58,7 @@
         "query": "HumanixCompliance_CL\n| where TenantName_s == '{Tenant}' and Framework_s == '{Framework}'\n| summarize arg_max(TimeGenerated, *) by ControlRef_s\n| summarize\n    Compliant = countif(Status_s == 'compliant'),\n    Partial = countif(Status_s == 'partial'),\n    NonCompliant = countif(Status_s == 'non_compliant'),\n    NotAssessed = countif(Status_s == 'not_assessed')",
         "size": 3,
         "title": "Statut global - dernier export",
+        "timeContextFromParameter": "TimeRange",
         "queryType": 0,
         "visualization": "tiles",
         "tileSettings": {
@@ -73,7 +74,8 @@
         "version": "KqlItem/1.0",
         "query": "HumanixCompliance_CL\n| where TenantName_s == '{Tenant}' and Framework_s == '{Framework}'\n| summarize avg(Score_d) by bin(TimeGenerated, 1d)\n| render timechart",
         "size": 0,
-        "title": "Évolution du score moyen (30j)",
+        "title": "Évolution du score moyen",
+        "timeContextFromParameter": "TimeRange",
         "queryType": 0,
         "visualization": "timechart"
       },
@@ -86,6 +88,7 @@
         "query": "HumanixCompliance_CL\n| where TenantName_s == '{Tenant}' and Framework_s == '{Framework}'\n| summarize arg_max(TimeGenerated, *) by ControlRef_s\n| project ControlRef_s, ControlName_s, Category_s, Status_s, Score_d\n| order by Status_s desc, Score_d asc",
         "size": 0,
         "title": "Détail par contrôle - dernier état",
+        "timeContextFromParameter": "TimeRange",
         "queryType": 0,
         "visualization": "table",
         "gridSettings": {

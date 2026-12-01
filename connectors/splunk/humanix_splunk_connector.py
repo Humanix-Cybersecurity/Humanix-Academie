@@ -12,9 +12,18 @@ Usage :
     python humanix_splunk_connector.py --framework ISO27001:2022 --dry-run
 
 Pré-requis Splunk :
-    Settings → Data inputs → HTTP Event Collector → New Token
-    Source type recommandé : humanix:compliance:evidence
-    Index recommandé : security_compliance (ou main)
+    Créer un jeton HEC : Settings > Add Data > monitor > HTTP Event Collector
+    (en Splunk Enterprise, activer d'abord HEC dans Settings > Data Inputs >
+    HTTP Event Collector > Global Settings).
+    Le type de source "humanix:compliance:evidence" est posé par l'export.
+    Splunk Cloud : l'adresse est https://http-inputs-<hôte>.splunkcloud.com:443
+
+Les événements sont au format de l'export "splunk-cim-v1" de Humanix : du
+JSON pour HEC. Ce nom est celui de notre format, pas une version du Common
+Information Model de Splunk ; sept champs en portent les noms.
+
+Ce connecteur a été écrit d'après la documentation de Splunk ; il n'a été
+essayé contre aucun Splunk réel.
 
 Licence : MIT.
 """
@@ -54,7 +63,7 @@ def must_env(key: str) -> str:
 
 
 def fetch_humanix(framework: str) -> str:
-    """Pull NDJSON depuis Humanix au format Splunk CIM."""
+    """Lit l'export de Humanix au format "splunk-cim-v1" (JSON pour HEC)."""
     base = must_env("HUMANIX_BASE_URL").rstrip("/")
     api_key = must_env("HUMANIX_API_KEY")
 
@@ -69,7 +78,7 @@ def fetch_humanix(framework: str) -> str:
     if r.status_code == 401:
         raise SystemExit("Cle API Humanix invalide.")
     if r.status_code == 402:
-        raise SystemExit("Plan tenant insuffisant : upgrade Essentielle requis.")
+        raise SystemExit("L'export demande l'offre Pro ou superieure.")
     if r.status_code == 429:
         raise SystemExit("Rate limit Humanix atteint. Retry plus tard.")
     r.raise_for_status()

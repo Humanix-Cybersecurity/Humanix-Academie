@@ -249,8 +249,8 @@ export default function SentinelIntegrationPage() {
           </text>
 
           <text x="400" y="195" textAnchor="middle" fontSize="11" fill="#555">
-            Auth : OAuth2 client_credentials (Azure AD App Registration) · Rôle
-            : Monitoring Metrics Publisher
+            Auth : OAuth2 client_credentials (Microsoft Entra ID) · Rôle :
+            Monitoring Metrics Publisher
           </text>
         </svg>
       </section>
@@ -261,31 +261,40 @@ export default function SentinelIntegrationPage() {
           id="setup-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Setup Azure (10 min, à faire une fois)
+          Mise en place dans Azure (une fois)
         </h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+          Parcours écrit d'après la documentation de Microsoft. Le connecteur et
+          son classeur n'ont été essayés dans aucun espace de travail réel.
+        </p>
         <ol className="space-y-3 text-sm list-decimal list-inside">
           <li>
-            <strong>Data Collection Endpoint</strong> : Azure Portal → DCE →
-            Create. Notez l'ingestion endpoint URI.
+            <strong>Point de collecte</strong> : Monitor → Data Collection
+            Endpoints → Create. Notez la valeur « Logs ingestion ».
           </li>
           <li>
-            <strong>Custom Log Table</strong> : Log Analytics workspace → Tables
-            → New custom log (DCR-based). Nom : <code>HumanixCompliance</code>.
-            Schéma fourni dans le README du connecteur.
+            <strong>Fichier d'exemple</strong> : le portail déduit le schéma
+            d'un fichier d'exemple, pas d'une liste de colonnes. Le connecteur
+            l'écrit avec <code>--dry-run --output exemple.json</code>.
           </li>
           <li>
-            <strong>Data Collection Rule</strong> : créée automatiquement avec
-            la table. Notez son <em>Immutable ID</em>.
+            <strong>Table et règle de collecte</strong> : espace de travail Log
+            Analytics → Tables → Create → New custom log (DCR based). Nom :{" "}
+            <code>HumanixCompliance</code>. L'assistant vous fait créer la règle
+            de collecte et demande le fichier d'exemple. Son identifiant
+            immuable se lit ensuite dans Overview → JSON View (
+            <code>immutableId</code>).
           </li>
           <li>
-            <strong>App Registration</strong> : Azure AD → App registrations →
-            New. Récupérez Tenant ID, Client ID, Client Secret. Ajoutez le rôle{" "}
-            <code>Monitoring Metrics Publisher</code> sur la DCR.
+            <strong>Inscription d'application</strong> : Microsoft Entra ID →
+            App registrations → New registration. Récupérez les identifiants du
+            locataire et de l'application, et un secret. Donnez-lui le rôle{" "}
+            <code>Monitoring Metrics Publisher</code> sur la règle de collecte.
           </li>
           <li>
-            <strong>Workbook</strong> : Sentinel → Workbooks → New →{" "}
-            <code>&lt;/&gt;</code> → collez le contenu de{" "}
-            <code>humanix-workbook.json</code> (fourni avec le connecteur).
+            <strong>Classeur</strong> : Sentinel → Workbooks → Add workbook →
+            Edit → éditeur avancé (<code>&lt;/&gt;</code>) → collez le contenu
+            de <code>humanix-workbook.json</code> (fourni avec le connecteur).
           </li>
         </ol>
       </section>

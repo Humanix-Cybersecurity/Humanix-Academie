@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Formatters SIEM : Splunk CIM v1 + Sentinel/ArcSight CEF v1.
+// Formatters SIEM : JSON pour Splunk HEC ("splunk-cim-v1") + CEF ("sentinel-cef-v1").
 // Cible : injection dans Splunk HEC, Microsoft Sentinel CEF Forwarder, Sekoia,
 // Elastic Security, Wazuh, Graylog ou tout SIEM consommateur de NDJSON / CEF.
 //
 // Choix de format :
 //  - splunk-cim-v1 : NDJSON (newline-delimited JSON), une preuve par ligne,
 //    structure HEC native ("time", "host", "source", "sourcetype", "event").
-//    Champs CIM standardises ou possible (signature, severity, src_user...).
+//    Sept champs portent un nom du Common Information Model de Splunk
+//    (action, app, vendor_product, severity, severity_id, signature,
+//    signature_id). "splunk-cim-v1" est le nom de NOTRE format, pas une
+//    version du CIM, et ces evenements n'entrent dans aucun de ses modeles.
 //
 //  - sentinel-cef-v1 : CEF (ArcSight Common Event Format), une preuve par
 //    ligne. Format reconnu par tous les SIEM majeurs.
@@ -67,7 +70,7 @@ function statusToSeverityLabel(status: EvidenceStatus): string {
 }
 
 // ===========================================================================
-// Format Splunk CIM v1 (NDJSON)
+// Format "splunk-cim-v1" : JSON pour Splunk HEC (NDJSON)
 // ===========================================================================
 
 /**
@@ -88,7 +91,7 @@ export function buildSplunkCimNdjson(args: {
 
   const lines = evidences.map((e) => {
     const event = {
-      // Champs CIM Compliance / Change data model
+      // Champs qui portent un nom du CIM de Splunk
       action: "evidence_exported",
       app: HUMANIX_PRODUCT,
       vendor_product: `${HUMANIX_VENDOR} ${HUMANIX_PRODUCT}`,

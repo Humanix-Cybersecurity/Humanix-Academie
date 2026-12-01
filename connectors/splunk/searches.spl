@@ -1,16 +1,23 @@
 ; =============================================================================
 ; humanix-splunk-searches.spl
-; Searches Splunk officielles pour Humanix Académie Community Edition.
+; Sept recherches d'exemple pour les événements Humanix Académie.
 ;
-; Importez ces searches dans votre Splunk via :
+; Ce fichier se lit, il ne s'importe pas : recopiez une recherche à la fois
+; dans la barre de recherche de Splunk, ou dans
 ;   Settings -> Searches, reports, and alerts -> New report
-; OU copiez/collez directement dans la barre de recherche.
+; Les lignes qui commencent par ";" sont des notes, pas du SPL.
+;
+; Ces recherches n'ont été lancées dans aucun Splunk : relisez-les et
+; essayez-les sur vos données avant d'en faire une alerte.
 ;
 ; Pré-requis : connecteur humanix-splunk-connector déployé
 ; (cf. README.md du même dossier).
 ;
-; Sourcetype attendu : "humanix:compliance:evidence"
-; Index recommandé : security_compliance
+; Type de source : "humanix:compliance:evidence"
+; Champs disponibles : ceux de l'export, et eux seuls (tenant_name,
+; framework, control_ref, control_name, control_category,
+; compliance_status, compliance_score de 0 à 1, severity, severity_id…).
+; L'export ne contient aucune donnée par personne ni par service.
 ; =============================================================================
 
 
@@ -35,11 +42,12 @@ earliest=-24h
 
 
 ; -----------------------------------------------------------------------------
-; 3. Alerte dégradation : contrôle qui passe de "compliant" à "non_compliant".
-;    À programmer en alerte schedulée (toutes les heures).
+; 3. Régression : contrôle "compliant" au début de la période choisie et
+;    "non_compliant" à la fin. L'export est quotidien : une alerte par jour
+;    suffit.
 ; -----------------------------------------------------------------------------
 
-sourcetype="humanix:compliance:evidence" severity_id>=7
+sourcetype="humanix:compliance:evidence"
 | stats latest(compliance_status) as current_status,
         earliest(compliance_status) as previous_status
         by tenant_name, control_ref
@@ -48,17 +56,17 @@ sourcetype="humanix:compliance:evidence" severity_id>=7
 
 
 ; -----------------------------------------------------------------------------
-; 4. Top 10 tenants à risque (plus bas score moyen).
-;    Pour les MSP qui multi-instancient Humanix pour leurs clients.
+; 4. Les dix espaces au score moyen le plus bas (le score va de 0 à 1).
+;    Pour un prestataire qui suit plusieurs espaces Humanix.
 ; -----------------------------------------------------------------------------
 
 sourcetype="humanix:compliance:evidence"
 earliest=-7d
 | stats avg(compliance_score) as avg_score by tenant_name
 | sort 10 avg_score
-| eval risk_band = case(avg_score < 40, "Critique",
-                        avg_score < 60, "À surveiller",
-                        avg_score < 80, "Correct",
+| eval risk_band = case(avg_score < 0.4, "Critique",
+                        avg_score < 0.6, "À surveiller",
+                        avg_score < 0.8, "Correct",
                         true(), "Excellent")
 
 
@@ -75,25 +83,26 @@ sourcetype="humanix:compliance:evidence" framework="NIS2"
 
 
 ; -----------------------------------------------------------------------------
-; 6. Heatmap Sensibilisation par service / par mois.
-;    Combinable avec un heatmap dans Splunk Visualization.
+; 6. Score moyen par catégorie de contrôle et par mois.
+;    L'export n'a pas de champ par service : la catégorie du contrôle est le
+;    seul axe disponible.
 ; -----------------------------------------------------------------------------
 
 sourcetype="humanix:compliance:evidence"
 earliest=-3mon
 | eval mois = strftime(_time, "%Y-%m")
-| stats avg(compliance_score) as score by mois, service
-| xyseries mois service score
+| stats avg(compliance_score) as score by mois, control_category
+| xyseries mois control_category score
 
 
 ; -----------------------------------------------------------------------------
-; 7. Détection d'inactivité prolongée (60+ jours sans nouveau score).
-;    Signal qu'un tenant a probablement abandonné l'usage.
+; 7. Espaces sans nouvel export depuis plus de 60 jours.
+;    Le connecteur ne tourne plus, ou l'espace n'est plus suivi.
 ; -----------------------------------------------------------------------------
 
 sourcetype="humanix:compliance:evidence"
 | stats latest(_time) as last_seen by tenant_name
 | eval days_since = (now() - last_seen) / 86400
 | where days_since > 60
-| eval action = "Relancer le tenant ou clore l'abonnement"
+| eval action = "Vérifier le connecteur de cet espace"
 | sort -days_since
