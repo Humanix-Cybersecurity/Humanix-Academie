@@ -35,21 +35,21 @@ python humanix_antiphishing_bridge.py
 
 Pour la prod, déployer derrière un reverse proxy HTTPS et exposer :
 
-- `https://humanix-antiphishing.exemple.fr/webhook/mailinblack`
-- `https://humanix-antiphishing.exemple.fr/webhook/vade`
+- `https://humanix-antiphishing.entreprise.example/webhook/mailinblack`
+- `https://humanix-antiphishing.entreprise.example/webhook/vade`
 
 ## Configuration côté Mailinblack
 
 Console admin → Webhooks → Ajouter :
 
-- URL : `https://humanix-antiphishing.exemple.fr/webhook/mailinblack`
+- URL : `https://humanix-antiphishing.entreprise.example/webhook/mailinblack`
 - Événements : `phishing.detected`
 
 ## Configuration côté Vade
 
 Vade Secure for M365 → Webhook Configuration → Add :
 
-- Endpoint : `https://humanix-antiphishing.exemple.fr/webhook/vade`
+- Endpoint : `https://humanix-antiphishing.entreprise.example/webhook/vade`
 - Type : `ThreatDetection`
 
 ## Licence

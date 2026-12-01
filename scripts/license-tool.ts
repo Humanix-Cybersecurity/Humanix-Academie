@@ -246,7 +246,7 @@ Commandes :
 Exemples :
   npm run licensing:keygen
   npm run licensing:generate -- --tenant="Acme Corp" --plan=pro --seats=100 --years=1
-  npm run licensing:generate -- --tenant="Beta SAS" --plan=premium --domain=humanix.beta.fr --years=2
+  npm run licensing:generate -- --tenant="Beta SAS" --plan=premium --domain=humanix.beta.example --years=2
   npm run licensing:inspect "HUMANIX-LICENSE-v1.eyJ...."
   npm run licensing:verify "HUMANIX-LICENSE-v1.eyJ...."
 

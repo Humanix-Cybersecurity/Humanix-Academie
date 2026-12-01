@@ -40,28 +40,37 @@ async function main() {
 
   // === 1. Créer 9 utilisateurs LEARNER supplémentaires (passe à ~10) ===
   const demoUsers = [
-    { email: "alice.martin.communaute@humanix-demo.fr", name: "Alice Martin" },
-    { email: "bob.dupont.communaute@humanix-demo.fr", name: "Bob Dupont" },
     {
-      email: "claire.bernard.communaute@humanix-demo.fr",
+      email: "alice.martin.communaute@humanix-demo.example",
+      name: "Alice Martin",
+    },
+    { email: "bob.dupont.communaute@humanix-demo.example", name: "Bob Dupont" },
+    {
+      email: "claire.bernard.communaute@humanix-demo.example",
       name: "Claire Bernard",
     },
-    { email: "david.petit.communaute@humanix-demo.fr", name: "David Petit" },
     {
-      email: "emma.rousseau.communaute@humanix-demo.fr",
+      email: "david.petit.communaute@humanix-demo.example",
+      name: "David Petit",
+    },
+    {
+      email: "emma.rousseau.communaute@humanix-demo.example",
       name: "Emma Rousseau",
     },
     {
-      email: "francois.moreau.communaute@humanix-demo.fr",
+      email: "francois.moreau.communaute@humanix-demo.example",
       name: "François Moreau",
     },
     {
-      email: "gabrielle.simon.communaute@humanix-demo.fr",
+      email: "gabrielle.simon.communaute@humanix-demo.example",
       name: "Gabrielle Simon",
     },
-    { email: "hugo.laurent.communaute@humanix-demo.fr", name: "Hugo Laurent" },
     {
-      email: "isabelle.michel.communaute@humanix-demo.fr",
+      email: "hugo.laurent.communaute@humanix-demo.example",
+      name: "Hugo Laurent",
+    },
+    {
+      email: "isabelle.michel.communaute@humanix-demo.example",
       name: "Isabelle Michel",
     },
   ];

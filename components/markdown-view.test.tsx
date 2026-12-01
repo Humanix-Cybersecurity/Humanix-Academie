@@ -179,8 +179,8 @@ describe("MarkdownView - ce qui ne change pas", () => {
   });
 
   it("rend toujours un lien externe dans un nouvel onglet", () => {
-    const h = html("Voir [la page](https://exemple.fr/page).");
-    expect(h).toContain('href="https://exemple.fr/page"');
+    const h = html("Voir [la page](https://entreprise.example/page).");
+    expect(h).toContain('href="https://entreprise.example/page"');
     expect(h).toContain('rel="noopener noreferrer"');
   });
 

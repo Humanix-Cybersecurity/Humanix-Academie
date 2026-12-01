@@ -39,34 +39,34 @@ contribue à cet écosystème en publiant le mapping **couche humaine
 ### Méthode 2 - Via l'API CISO Assistant (curl)
 
 ```bash
-TOKEN=$(curl -sX POST https://ciso.exemple.fr/api/iam/login/ \
+TOKEN=$(curl -sX POST https://ciso.entreprise.example/api/iam/login/ \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin@exemple.fr","password":"..."}' \
+  -d '{"username":"admin@entreprise.example","password":"..."}' \
   | jq -r .token)
 
 # Upload + import du framework Humanix
-curl -X POST "https://ciso.exemple.fr/api/stored-libraries/upload/" \
+curl -X POST "https://ciso.entreprise.example/api/stored-libraries/upload/" \
   -H "Authorization: Token $TOKEN" \
   -H "Content-Type: application/x-yaml" \
   --data-binary @humanix-awareness-catalog-v1.yaml
 
 # Récupère l'id, puis import
-LIB_ID=$(curl -s "https://ciso.exemple.fr/api/stored-libraries/?urn=urn:humanix:risk:library:humanix-awareness-catalog-v1" \
+LIB_ID=$(curl -s "https://ciso.entreprise.example/api/stored-libraries/?urn=urn:humanix:risk:library:humanix-awareness-catalog-v1" \
   -H "Authorization: Token $TOKEN" | jq -r '.results[0].id')
 
-curl -X POST "https://ciso.exemple.fr/api/stored-libraries/$LIB_ID/import/" \
+curl -X POST "https://ciso.entreprise.example/api/stored-libraries/$LIB_ID/import/" \
   -H "Authorization: Token $TOKEN"
 
 # Idem pour le mapping
-curl -X POST "https://ciso.exemple.fr/api/stored-libraries/upload/" \
+curl -X POST "https://ciso.entreprise.example/api/stored-libraries/upload/" \
   -H "Authorization: Token $TOKEN" \
   -H "Content-Type: application/x-yaml" \
   --data-binary @mapping-humanix-awareness-to-iso27001-2022.yaml
 
-LIB_ID=$(curl -s "https://ciso.exemple.fr/api/stored-libraries/?urn=urn:humanix:risk:library:mapping-humanix-awareness-to-iso27001-2022" \
+LIB_ID=$(curl -s "https://ciso.entreprise.example/api/stored-libraries/?urn=urn:humanix:risk:library:mapping-humanix-awareness-to-iso27001-2022" \
   -H "Authorization: Token $TOKEN" | jq -r '.results[0].id')
 
-curl -X POST "https://ciso.exemple.fr/api/stored-libraries/$LIB_ID/import/" \
+curl -X POST "https://ciso.entreprise.example/api/stored-libraries/$LIB_ID/import/" \
   -H "Authorization: Token $TOKEN"
 ```
 

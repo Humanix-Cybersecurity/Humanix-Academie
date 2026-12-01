@@ -80,7 +80,7 @@ export async function sendReminders(tenantId: string): Promise<ReminderResult> {
   };
 
   const isDemo = process.env.DEMO_MODE === "true";
-  const fromEmail = process.env.EMAIL_FROM || "hex@humanixacademy.fr";
+  const fromEmail = process.env.EMAIL_FROM || "hex@humanix-cybersecurity.fr";
 
   for (const c of candidates) {
     const status = isDemo ? "simulated" : "sent";

@@ -371,7 +371,7 @@ logs et des métriques), rôle Editor, jeton mis dans l'environnement du
 terminal seulement, jamais dans un fichier du dépôt ni dans une discussion.
 
 ```bash
-export GRAFANA_URL=https://grafana.exemple.fr
+export GRAFANA_URL=https://grafana.entreprise.example
 export GRAFANA_TOKEN=glsa_...        # colle-le ici, dans le terminal seulement
 python3 infra/grafana/provisionner-alertes.py             # crée ou met à jour les 11 règles
 ```
