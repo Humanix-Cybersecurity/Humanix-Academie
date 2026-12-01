@@ -95,7 +95,7 @@ export default function LuccaIntegrationPage() {
           <li>
             Cloner{" "}
             <a
-              href="https://github.com/humanix-cybersecurity/humanix-lucca-connector"
+              href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/tree/main/connectors/lucca"
               className="font-bold underline"
             >
               le connecteur Python

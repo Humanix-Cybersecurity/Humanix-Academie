@@ -27,13 +27,13 @@ Connecteur Python autonome qui :
 
 ## Endpoint - formats supportés
 
-| Format                       | Usage                                               |
-| ---------------------------- | --------------------------------------------------- |
-| `ciso-assistant-v1` (défaut) | Intégration CISO Assistant native                   |
-| `oscal-v1`                   | Standard NIST - débloque Eramba, RegScale, OpenSCAP |
-| `splunk-cim-v1`              | NDJSON HEC-compatible                               |
-| `sentinel-cef-v1`            | CEF - Sentinel, QRadar, Sekoia, Wazuh, Graylog      |
-| `raw`                        | JSON brut Humanix (debug)                           |
+| Format                       | Usage                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ciso-assistant-v1` (défaut) | Intégration CISO Assistant native                                                                        |
+| `oscal-v1`                   | OSCAL Assessment Results 1.1.2 (NIST), valide au schéma officiel ; import dans un outil tiers non essayé |
+| `splunk-cim-v1`              | NDJSON HEC-compatible                                                                                    |
+| `sentinel-cef-v1`            | CEF - Sentinel, QRadar, Sekoia, Wazuh, Graylog                                                           |
+| `raw`                        | JSON brut Humanix (debug)                                                                                |
 
 ## Mapping référentiels → données Humanix
 

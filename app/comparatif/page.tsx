@@ -486,7 +486,7 @@ const ROWS: Row[] = [
   {
     category: "Intégrations",
     feature: "Format OSCAL v1.1.2 (NIST) - preuves portables",
-    humanix: win("Oui - format=oscal-v1, compatible Eramba/RegScale"),
+    humanix: win("Oui - format=oscal-v1, valide au schéma officiel du NIST"),
     knowbe4: loss("Non"),
     cyberGuru: loss("Non"),
     hoxhunt: loss("Non"),
@@ -535,8 +535,8 @@ const ROWS: Row[] = [
   },
   {
     category: "Intégrations",
-    feature: "Connecteurs souverains 🇫🇷 (Sekoia, HarfangLab, Mailinblack/Vade)",
-    humanix: win("Oui - 3 connecteurs FR natifs MIT"),
+    feature: "Connecteurs souverains 🇫🇷 (Sekoia, HarfangLab, Mailinblack)",
+    humanix: win("Oui - 3 connecteurs FR sous licence MIT, dont 2 en bêta"),
     knowbe4: loss("Non"),
     cyberGuru: loss("Non"),
     hoxhunt: loss("Non"),

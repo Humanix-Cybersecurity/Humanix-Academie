@@ -91,12 +91,12 @@ export default function SplunkIntegrationPage() {
         <p className="text-sm text-gray-600 dark:text-gray-300 mt-3">
           Pour la production, utilisez le{" "}
           <a
-            href="https://github.com/humanix-cybersecurity/humanix-splunk-connector"
+            href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/tree/main/connectors/splunk"
             className="font-bold underline"
           >
             connecteur Python officiel ↗
           </a>{" "}
-          (licence MIT, dry-run, batch, retry).
+          (licence MIT, mode d'essai sans envoi, envoi par lots de 100).
         </p>
       </section>
 

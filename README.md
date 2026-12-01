@@ -82,8 +82,8 @@ PME et ETI, pas comme un PDF décoratif. Trois leviers d'adoption :
   pouvant aller jusqu'à 10 M€ ou 2 % du CA mondial pour les entités
   essentielles. En France, ces obligations ne s'appliqueront qu'une fois
   la loi de transposition adoptée et entrée en vigueur : le certificat
-  sert à s'y préparer. Export OSCAL v1.1.2 directement intégrable dans
-  CISO Assistant, audit trail intégral opposable.
+  sert à s'y préparer. Export OSCAL v1.1.2 valide au schéma officiel du
+  NIST, connecteur dédié pour CISO Assistant, audit trail intégral opposable.
 - **Reconnaissance publique, un objectif** - Humanix Académie vise à
   devenir _le « Pix de la cybersécurité »_ côté sensibilisation. À ce
   jour, aucun label ni agrément public ne couvre ce type de plateforme
