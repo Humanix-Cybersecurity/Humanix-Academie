@@ -68,7 +68,7 @@ const SAMPLE_RESPONSE = `{
   "links": {
     "trust_center": "https://humanix-academie.fr/securite",
     "confidentiality_policy": "https://humanix-academie.fr/confidentialite",
-    "dpa_template": "https://humanix-academie.fr/securite#dpa",
+    "dpa_template": "https://humanix-academie.fr/securite#rgpd",
     "admin_dpo_dashboard": "https://humanix-academie.fr/admin/dpo"
   }
 }`;

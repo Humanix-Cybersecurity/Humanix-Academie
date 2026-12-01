@@ -17,19 +17,13 @@ import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { chargerPieces, construirePreuves } from "@/lib/conformite/preuves";
 import {
   FRAMEWORKS,
   SUPPORTED_FRAMEWORKS,
-  isDocumentaryOnly,
-  statusFromMetric,
   type FrameworkRef,
-  type EvidenceStatus,
 } from "@/lib/mapping-grc";
-import {
-  computeGrcMetrics,
-  resolveArtifactUrl,
-  resolveMetricValue,
-} from "@/lib/grc-metrics";
+import { computeGrcMetrics } from "@/lib/grc-metrics";
 import { buildOscalAssessmentResults } from "@/lib/oscal";
 import { buildSplunkCimNdjson, buildSentinelCef } from "@/lib/siem-formatters";
 import { fireWebhook } from "@/lib/webhooks/dispatcher";
@@ -137,7 +131,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "tenant_not_found" }, { status: 404 });
   }
 
-  const metrics = await computeGrcMetrics(tenantId);
+  const [metrics, pieces] = await Promise.all([
+    computeGrcMetrics(tenantId),
+    chargerPieces(tenantId),
+  ]);
   // NEXT_PUBLIC_BASE_URL est inline au build-time par Next. Avec
   // docker-compose passant "" si la var shell n'existe pas, on a "" au
   // runtime -- le `??` ne remplace pas "". On utilise `||` pour aussi
@@ -147,52 +144,17 @@ export async function GET(req: Request) {
     `https://${req.headers.get("host") ?? "humanix-academie.fr"}`;
 
   // ----- 5. Construction des evidences -----
-  const evidences = framework.controls
-    .filter((c) => !controlsFilter || controlsFilter.has(c.ref))
-    .map((control) => {
-      // Premier artifact metric -> calcule le score/statut
-      const metricArtifact = control.artifacts.find((a) => a.type === "metric");
-      const metricValue = metricArtifact
-        ? resolveMetricValue(metricArtifact, metrics)
-        : null;
-
-      let status: EvidenceStatus;
-      if (metricArtifact && metricValue !== null) {
-        status = statusFromMetric(metricValue, control);
-      } else if (isDocumentaryOnly(control)) {
-        status = "compliant"; // un document existe par construction
-      } else {
-        status = "not_assessed";
-      }
-
-      const artifacts = control.artifacts.map((a) => {
-        const value =
-          a.type === "metric" ? resolveMetricValue(a, metrics) : null;
-        const link = resolveArtifactUrl(a, baseUrl, tenantId);
-        return {
-          type: a.type,
-          name: a.label,
-          ...(value !== null && {
-            value: Math.round(value * 1000) / 10,
-            unit: "%",
-          }),
-          ...(link && { url: link }),
-          ...(a.filter && { filter: a.filter }),
-        };
-      });
-
-      return {
-        control_ref: control.ref,
-        control_name: control.name,
-        category: control.category,
-        status,
-        ...(metricValue !== null && {
-          score: Math.round(metricValue * 100) / 100,
-        }),
-        ...(control.scopeNote && { scope_note: control.scopeNote }),
-        artifacts,
-      };
-    });
+  // Le statut de chaque controle et ses pieces viennent d'une seule regle,
+  // partagee avec le lot CISO Assistant et la console /admin/conformite
+  // (cf. lib/conformite/preuves.ts).
+  const evidences = construirePreuves({
+    framework,
+    metrics,
+    pieces,
+    baseUrl,
+    tenantId,
+    controlsFilter,
+  });
 
   const generatedAt = new Date();
 

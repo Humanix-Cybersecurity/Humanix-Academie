@@ -246,7 +246,7 @@ export function buildOscalAssessmentResults(args: {
             uuid: methodeUuid,
             title: `Méthode d'évaluation Humanix Académie - ${framework.title}`,
             description:
-              "Évaluation automatique : il n'existe pas de plan d'évaluation au format OSCAL. Pour chaque contrôle, Humanix Académie compare un indicateur mesuré dans l'organisation aux seuils fixés pour ce contrôle. Un contrôle qui ne repose que sur des documents est tenu pour satisfait. Un contrôle sans indicateur ou sans seuil n'est pas évalué.",
+              "Évaluation automatique : il n'existe pas de plan d'évaluation au format OSCAL. Pour chaque contrôle, Humanix Académie compare un indicateur mesuré dans l'organisation aux seuils fixés pour ce contrôle. Un contrôle qui ne repose que sur des documents est tenu pour satisfait quand Humanix Académie produit lui-même la pièce, ou quand l'organisation en a laissé une trace : acceptation des conditions générales pour le contrat de sous-traitance, étape de son parcours RGPD pour le registre des traitements. Un contrôle sans indicateur, sans seuil ou sans pièce n'est pas évalué.",
             rlinks: [
               {
                 href: `${baseUrl}${PAGE_DE_L_EXPORT}`,

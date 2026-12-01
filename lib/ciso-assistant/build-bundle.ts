@@ -15,34 +15,15 @@
 // webhook outbound.
 
 import {
-  FRAMEWORKS,
-  isDocumentaryOnly,
-  statusFromMetric,
-  type FrameworkRef,
-  type EvidenceStatus,
-} from "@/lib/mapping-grc";
-import {
-  computeGrcMetrics,
-  resolveArtifactUrl,
-  resolveMetricValue,
-} from "@/lib/grc-metrics";
+  chargerPieces,
+  construirePreuves,
+  type Preuve,
+} from "@/lib/conformite/preuves";
+import { FRAMEWORKS, type FrameworkRef } from "@/lib/mapping-grc";
+import { computeGrcMetrics } from "@/lib/grc-metrics";
 
-export type CisoEvidence = {
-  control_ref: string;
-  control_name: string;
-  category?: string;
-  status: EvidenceStatus;
-  score?: number;
-  scope_note?: string;
-  artifacts: {
-    type: string;
-    name: string;
-    value?: number;
-    unit?: string;
-    url?: string;
-    filter?: Record<string, string | number | boolean>;
-  }[];
-};
+/** Une preuve du lot : la meme que celle de la route d'export. */
+export type CisoEvidence = Preuve;
 
 export type CisoBundle = {
   version: "1.0";
@@ -81,53 +62,19 @@ export async function buildCisoBundle(opts: {
 }): Promise<CisoBundle> {
   const { tenant, frameworkRef, baseUrl, apiKeyId, controlsFilter } = opts;
   const framework = FRAMEWORKS[frameworkRef];
-  const metrics = await computeGrcMetrics(tenant.id);
+  const [metrics, pieces] = await Promise.all([
+    computeGrcMetrics(tenant.id),
+    chargerPieces(tenant.id),
+  ]);
 
-  const evidences: CisoEvidence[] = framework.controls
-    .filter((c) => !controlsFilter || controlsFilter.has(c.ref))
-    .map((control) => {
-      const metricArtifact = control.artifacts.find((a) => a.type === "metric");
-      const metricValue = metricArtifact
-        ? resolveMetricValue(metricArtifact, metrics)
-        : null;
-
-      let status: EvidenceStatus;
-      if (metricArtifact && metricValue !== null) {
-        status = statusFromMetric(metricValue, control);
-      } else if (isDocumentaryOnly(control)) {
-        status = "compliant";
-      } else {
-        status = "not_assessed";
-      }
-
-      const artifacts = control.artifacts.map((a) => {
-        const value =
-          a.type === "metric" ? resolveMetricValue(a, metrics) : null;
-        const link = resolveArtifactUrl(a, baseUrl, tenant.id);
-        return {
-          type: a.type,
-          name: a.label,
-          ...(value !== null && {
-            value: Math.round(value * 1000) / 10,
-            unit: "%",
-          }),
-          ...(link && { url: link }),
-          ...(a.filter && { filter: a.filter }),
-        };
-      });
-
-      return {
-        control_ref: control.ref,
-        control_name: control.name,
-        category: control.category,
-        status,
-        ...(metricValue !== null && {
-          score: Math.round(metricValue * 100) / 100,
-        }),
-        ...(control.scopeNote && { scope_note: control.scopeNote }),
-        artifacts,
-      };
-    });
+  const evidences: CisoEvidence[] = construirePreuves({
+    framework,
+    metrics,
+    pieces,
+    baseUrl,
+    tenantId: tenant.id,
+    controlsFilter,
+  });
 
   return {
     version: "1.0",

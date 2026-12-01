@@ -29,7 +29,9 @@ const RESSOURCES: Ressource[] = [
       "Page publique, traçable, à transmettre à votre direction ou à votre client",
   },
   {
-    href: "/securite#dpa",
+    // L'ancre #dpa n'a jamais existe : le contrat est decrit dans la
+    // section « Conformité RGPD » du centre de confiance.
+    href: "/securite#rgpd",
     emoji: "📄",
     title: "Contrat de sous-traitance (DPA)",
     description:

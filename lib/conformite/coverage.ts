@@ -9,14 +9,19 @@
 // sont déclarés `outOfScope` et affichés honnêtement).
 
 import {
+  AUCUNE_PIECE,
+  chargerPieces,
+  evaluerControle,
+  noteDesPieces,
+  type PiecesOrganisation,
+} from "@/lib/conformite/preuves";
+import {
   FRAMEWORKS,
   SUPPORTED_FRAMEWORKS,
-  isDocumentaryOnly,
-  statusFromMetric,
   type FrameworkRef,
   type EvidenceStatus,
 } from "@/lib/mapping-grc";
-import { computeGrcMetrics, resolveMetricValue } from "@/lib/grc-metrics";
+import { computeGrcMetrics } from "@/lib/grc-metrics";
 
 export type ControlCoverage = {
   ref: string;
@@ -70,36 +75,32 @@ function summarize(controls: ControlCoverage[]): FrameworkCoverage["summary"] {
   };
 }
 
-/** Couverture d'UN référentiel pour un tenant, à partir de métriques déjà calculées. */
+/**
+ * Couverture d'UN référentiel pour un tenant, à partir de métriques déjà
+ * calculées et des traces que l'organisation a laissées de ses pièces
+ * (contrat de sous-traitance, registre). Sans traces, les contrôles qui ne
+ * reposent que sur elles ne sont pas évalués : cf. lib/conformite/preuves.ts.
+ */
 export function frameworkCoverage(
   ref: FrameworkRef,
   metrics: Awaited<ReturnType<typeof computeGrcMetrics>>,
+  pieces: PiecesOrganisation = AUCUNE_PIECE,
 ): FrameworkCoverage {
   const fw = FRAMEWORKS[ref];
   const controls: ControlCoverage[] = fw.controls.map((control) => {
-    const metricArtifact = control.artifacts.find((a) => a.type === "metric");
-    const score = metricArtifact
-      ? resolveMetricValue(metricArtifact, metrics)
-      : null;
-
-    let status: EvidenceStatus;
-    if (metricArtifact && score !== null) {
-      status = statusFromMetric(score, control);
-    } else if (isDocumentaryOnly(control)) {
-      // Contrôle documentaire : un artefact (politique, certificat) existe par
-      // construction -> couvert.
-      status = "compliant";
-    } else {
-      status = "not_assessed";
-    }
-
+    const { status, score } = evaluerControle(control, metrics, pieces);
+    // La note dit aussi d'où vient le statut : l'écran et l'export
+    // racontent la même chose.
+    const note = [control.scopeNote, noteDesPieces(control, pieces)]
+      .filter(Boolean)
+      .join(" ");
     return {
       ref: control.ref,
       name: control.name,
       category: control.category,
       status,
       score,
-      scopeNote: control.scopeNote,
+      scopeNote: note || undefined,
     };
   });
 
@@ -121,6 +122,11 @@ export function frameworkCoverage(
 export async function computeAllFrameworksCoverage(
   tenantId: string,
 ): Promise<FrameworkCoverage[]> {
-  const metrics = await computeGrcMetrics(tenantId);
-  return SUPPORTED_FRAMEWORKS.map((ref) => frameworkCoverage(ref, metrics));
+  const [metrics, pieces] = await Promise.all([
+    computeGrcMetrics(tenantId),
+    chargerPieces(tenantId),
+  ]);
+  return SUPPORTED_FRAMEWORKS.map((ref) =>
+    frameworkCoverage(ref, metrics, pieces),
+  );
 }

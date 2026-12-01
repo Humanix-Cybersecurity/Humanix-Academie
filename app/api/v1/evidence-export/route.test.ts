@@ -36,10 +36,27 @@ vi.mock("@/lib/grc-metrics", async (original) => ({
 }));
 
 const journal = vi.fn();
+// Les traces que l'organisation a laissees de ses pieces : date
+// d'acceptation des CGV (qui emportent le contrat de sous-traitance) et etape
+// « registre » de son parcours RGPD. Vides par defaut.
+const traces = vi.hoisted(() => ({
+  cgv: null as { cgvVersion: string; cgvAcceptedAt: Date } | null,
+  registre: null as string | null,
+}));
 vi.mock("@/lib/db", () => ({
   db: {
     tenant: {
-      findUnique: async () => ({ id: "t1", name: "Essai", slug: "essai" }),
+      findUnique: async () => ({
+        id: "t1",
+        name: "Essai",
+        slug: "essai",
+        cgvVersion: traces.cgv?.cgvVersion ?? null,
+        cgvAcceptedAt: traces.cgv?.cgvAcceptedAt ?? null,
+      }),
+    },
+    etapeConformiteTenant: {
+      findUnique: async () =>
+        traces.registre ? { statut: traces.registre } : null,
     },
     event: {
       create: (a: unknown) => {
@@ -50,6 +67,13 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+import { buildCisoBundle } from "@/lib/ciso-assistant/build-bundle";
+import { computeAllFrameworksCoverage } from "@/lib/conformite/coverage";
+import {
+  ancreExiste,
+  estServi,
+} from "@/lib/conformite/pages-servies.test-util";
+import { SUPPORTED_FRAMEWORKS } from "@/lib/mapping-grc";
 import { GET } from "./route";
 
 function appeler(requete: string) {
@@ -66,7 +90,26 @@ beforeEach(() => {
   journal.mockReset();
   webhook.mockReset();
   webhook.mockResolvedValue(undefined);
+  traces.cgv = null;
+  traces.registre = null;
 });
+
+type Preuve = {
+  control_ref: string;
+  status: string;
+  scope_note?: string;
+  artifacts: { name: string; url?: string }[];
+};
+async function preuves(requete: string) {
+  const res = await appeler(requete);
+  expect(res.status).toBe(200);
+  const corps = (await res.json()) as {
+    evidences: Preuve[];
+    summary: Record<string, number>;
+  };
+  const parRef = new Map(corps.evidences.map((e) => [e.control_ref, e]));
+  return { ...corps, de: (ref: string) => parRef.get(ref)! };
+}
 
 describe("GET /api/v1/evidence-export", () => {
   it("400 sans referentiel, avec la liste de ceux qui sont acceptes", async () => {
@@ -182,5 +225,135 @@ describe("GET /api/v1/evidence-export", () => {
     expect(JSON.stringify(document)).not.toContain(
       "oscal-component-definition",
     );
+  });
+
+  // -------------------------------------------------------------------------
+  // Pieces que Humanix ne produit pas : contrat de sous-traitance et registre
+  // -------------------------------------------------------------------------
+  // Avant : leurs adresses menaient a /dpa et /registre-traitements (404 en
+  // production), et les controles qui n'avaient qu'elles etaient declares
+  // conformes chez tout le monde.
+
+  it("RGPD sans aucune trace : le contrat et le registre ne valent pas preuve", async () => {
+    const { de, summary } = await preuves("?framework=RGPD");
+    for (const ref of ["art-5", "art-28", "art-30"])
+      expect(de(ref).status, ref).toBe("not_assessed");
+    expect(de("art-28").scope_note).toContain("aucune acceptation en ligne");
+    expect(de("art-30").scope_note).toContain("non renseignée");
+    // Sept controles. Restent evalues, et conformes, les deux dont Humanix
+    // produit la piece : le journal d'audit (art-25) et la procedure
+    // d'incident (art-33). Avant, cinq etaient dits conformes.
+    expect(summary).toMatchObject({
+      total_controls: 7,
+      assessed_controls: 2,
+      compliant: 2,
+    });
+    expect(de("art-25").status).toBe("compliant");
+    expect(de("art-33").status).toBe("compliant");
+  });
+
+  it("RGPD avec les traces : le statut suit ce que l'organisation a fait", async () => {
+    traces.cgv = {
+      cgvVersion: "2026-08-14",
+      cgvAcceptedAt: new Date("2026-09-01T08:00:00Z"),
+    };
+    traces.registre = "en_cours";
+    const { de } = await preuves("?framework=RGPD");
+    expect(de("art-28").status).toBe("compliant");
+    expect(de("art-28").scope_note).toContain(
+      "accepté avec les CGV (version 2026-08-14) le 01/09/2026",
+    );
+    expect(de("art-30").status).toBe("partial");
+    expect(de("art-5").status).toBe("partial");
+    traces.registre = "fait";
+    expect((await preuves("?framework=RGPD")).de("art-30").status).toBe(
+      "compliant",
+    );
+  });
+
+  it("un controle que sa note dit hors perimetre n'est plus exporte comme conforme", async () => {
+    // ANSSI M9, M19, M22, M25 : aucun artefact, « Hors scope Humanix ».
+    traces.cgv = { cgvVersion: "v", cgvAcceptedAt: new Date() };
+    traces.registre = "fait";
+    const { de } = await preuves("?framework=ANSSI-HG");
+    for (const ref of ["M9", "M19", "M22", "M25"]) {
+      expect(de(ref).artifacts, ref).toEqual([]);
+      expect(de(ref).scope_note, ref).toMatch(/^Hors scope/);
+      expect(de(ref).status, ref).toBe("not_assessed");
+    }
+  });
+
+  it("dans tous les formats, aucune adresse de preuve ne mene a une page absente", async () => {
+    const base = "https://test";
+    const vues = new Set<string>();
+    for (const referentiel of ["RGPD", "ISO27001:2022", "NIS2", "ANSSI-HG"])
+      for (const format of [
+        "ciso-assistant-v1",
+        "raw",
+        "oscal-v1",
+        "splunk-cim-v1",
+        "sentinel-cef-v1",
+      ]) {
+        const res = await GET(
+          new Request(
+            `${base}/api/v1/evidence-export?framework=${referentiel}&format=${format}`,
+            { headers: { authorization: "Bearer hxa_x", host: "test" } },
+          ),
+        );
+        expect(res.status, `${referentiel} ${format}`).toBe(200);
+        const texte = await res.text();
+        for (const m of texte.matchAll(/https:\/\/test(\/[^"\\\s|]*)/g))
+          vues.add(m[1]);
+      }
+    expect([...vues]).toEqual(
+      expect.arrayContaining(["/securite#rgpd", "/admin/conformite-rgpd"]),
+    );
+    for (const adresse of vues) {
+      const [chemin, ancre] = adresse.split("#");
+      expect(estServi(chemin), adresse).toBe(true);
+      if (ancre) expect(ancreExiste(chemin, ancre), adresse).toBe(true);
+    }
+    expect([...vues].join(" ")).not.toMatch(/\/dpa\b|registre-traitements/);
+  });
+
+  it("la route, le lot CISO Assistant et la console disent la meme chose de chaque controle", async () => {
+    // Trois copies de la regle vivaient dans trois fichiers. Elles lisent
+    // maintenant lib/conformite/preuves.ts ; ce test dit si l'une s'en ecarte.
+    for (const etat of [
+      { cgv: null, registre: null },
+      {
+        cgv: { cgvVersion: "v", cgvAcceptedAt: new Date("2026-09-01") },
+        registre: "en_cours",
+      },
+    ]) {
+      traces.cgv = etat.cgv;
+      traces.registre = etat.registre;
+      const console = await computeAllFrameworksCoverage("t1");
+      for (const ref of SUPPORTED_FRAMEWORKS) {
+        const res = await GET(
+          new Request(`https://test/api/v1/evidence-export?framework=${ref}`, {
+            headers: { authorization: "Bearer hxa_x", host: "test" },
+          }),
+        );
+        const route = (await res.json()) as { evidences: Preuve[] };
+        const lot = await buildCisoBundle({
+          tenant: { id: "t1", name: "Essai" },
+          frameworkRef: ref,
+          baseUrl: "https://test",
+        });
+        expect(lot.evidences, ref).toEqual(route.evidences);
+        const ecran = console.find((c) => c.ref === ref)!;
+        expect(
+          ecran.controls.map((c) => [c.ref, c.status, c.scopeNote ?? null]),
+          ref,
+        ).toEqual(
+          route.evidences.map((e) => [
+            e.control_ref,
+            e.status,
+            e.scope_note ?? null,
+          ]),
+        );
+      }
+    }
   });
 });

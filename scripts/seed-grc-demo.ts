@@ -7,7 +7,10 @@
 // Usage : docker exec humanix-app npx tsx scripts/seed-grc-demo.ts
 //
 // État final attendu après run + sync :
-//   - A.5.1, A.5.24, A.6.6 : compliant (contrôles documentaires, toujours)
+//   - A.5.1, A.5.24 : compliant (une pièce produite par Humanix suffit)
+//   - A.6.6  : not_assessed  tant que l'espace n'a pas accepté les CGV en
+//              ligne : sa seule pièce est le contrat de sous-traitance
+//              (cf. lib/conformite/preuves.ts)
 //   - A.7.7  : compliant     (module "bureau-propre" déployé)
 //   - A.6.8  : partial       (phishingReportRate = 0.3, entre 0.2 et 0.5)
 //   - A.6.3  : non_compliant (tenant_score < 0.4, faible engagement)
@@ -255,7 +258,8 @@ async function main() {
   );
 
   console.log("\n=== Métriques attendues après ce seed ===");
-  console.log("- A.5.1, A.5.24, A.6.6 → compliant     (documentaire)");
+  console.log("- A.5.1, A.5.24 → compliant   (pièce produite par Humanix)");
+  console.log("- A.6.6  → not_assessed  (CGV non acceptées en ligne)");
   console.log("- A.7.7  → compliant     (module bureau-propre déployé)");
   console.log("- A.6.8  → partial       (phishingReportRate ≈ 0.3)");
   console.log("- A.6.3  → non_compliant (tenant_score faible, ~0.05)");
