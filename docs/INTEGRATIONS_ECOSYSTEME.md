@@ -28,7 +28,7 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 | --- | --------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | 1   | **`format=oscal-v1`** sur `/api/v1/evidence-export` (NIST 1.1.2 Assessment Results)                                               | ✅ livré |
 | 2   | **Webhook outbound `evidence.exported`** signé HMAC-SHA256 + page de doc publique `/integrations/webhooks`                        | ✅ livré |
-| 3   | **SCIM v2 complet** (`/scim/v2/{ServiceProviderConfig,ResourceTypes,Users,Users/[id],Groups}`) + page de doc `/integrations/scim` | ✅ livré |
+| 3   | **SCIM v2 complet** (`/scim/v2/{ServiceProviderConfig,ResourceTypes,Users,Users/[id],Groups}`) + page de doc `/integrations/scim` | 🟡 bêta  |
 | 4   | **Hub `/integrations`** - vue agrégée des connecteurs (livrés + roadmap, filtre par origine FR/UE/US/Standard)                    | ✅ livré |
 
 ---
@@ -37,8 +37,8 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 
 | #   | Livrable                                                                                                         | Statut   |
 | --- | ---------------------------------------------------------------------------------------------------------------- | -------- |
-| 4   | **Microsoft Sentinel** : workbook clé en main + Logs Ingestion API + format CEF + page `/integrations/sentinel`  | ✅ livré |
-| 5   | **Splunk HEC** : `format=splunk-cim-v1` (NDJSON) + connecteur Python + page `/integrations/splunk` + SPL queries | ✅ livré |
+| 4   | **Microsoft Sentinel** : workbook clé en main + Logs Ingestion API + format CEF + page `/integrations/sentinel`  | 🟡 bêta  |
+| 5   | **Splunk HEC** : `format=splunk-cim-v1` (NDJSON) + connecteur Python + page `/integrations/splunk` + SPL queries | 🟡 bêta  |
 | 5b  | **Format CEF générique** : aussi compatible QRadar, Sekoia, Elastic Security, Wazuh, Graylog                     | ✅ bonus |
 
 ---
@@ -47,19 +47,19 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 
 | #   | Livrable                                                                                                            | Statut   |
 | --- | ------------------------------------------------------------------------------------------------------------------- | -------- |
-| 6   | **Connecteur Lucca** - Python MIT, sync HR vers SCIM v2 + page `/integrations/lucca`                                | ✅ livré |
-| 7   | **Plugin GLPI** - bridge Python, webhooks signés → tickets GLPI 10.x + page `/integrations/glpi`                    | ✅ livré |
+| 6   | **Connecteur Lucca** - Python MIT, sync HR vers SCIM v2 + page `/integrations/lucca`                                | 🟡 bêta  |
+| 7   | **Plugin GLPI** - bridge Python, webhooks signés → tickets GLPI 10.x + page `/integrations/glpi`                    | 🟡 bêta  |
 | 8   | **CyberMalveillance.gouv.fr** - page liaison officielle + ressources intégrées + démarche de référencement en cours | ✅ livré |
 
 ---
 
 ### ✅ Sprint 13 - Souveraineté française (LIVRÉ - mai 2026) 🇫🇷
 
-| #   | Livrable                                                                                                                                                                            | Statut   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 9   | **Sekoia.io** - connecteur Python push CEF vers Intake API + page `/integrations/sekoia`                                                                                            | ✅ livré |
-| 10  | **HarfangLab** - lecture des alertes EDR, formation pour les personnes concernées (table de correspondance à fournir) + page `/integrations/harfanglab`                             | 🟡 bêta  |
-| 11  | **Mailinblack / Vade** - pont HTTP générique : signalement d'un message bloqué → formation des destinataires (relais à la charge du client) + page `/integrations/mailinblack-vade` | 🟡 bêta  |
+| #   | Livrable                                                                                                                                                                            | Statut  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 9   | **Sekoia.io** - connecteur Python push CEF vers Intake API + page `/integrations/sekoia`                                                                                            | 🟡 bêta |
+| 10  | **HarfangLab** - lecture des alertes EDR, formation pour les personnes concernées (table de correspondance à fournir) + page `/integrations/harfanglab`                             | 🟡 bêta |
+| 11  | **Mailinblack / Vade** - pont HTTP générique : signalement d'un message bloqué → formation des destinataires (relais à la charge du client) + page `/integrations/mailinblack-vade` | 🟡 bêta |
 
 ---
 
@@ -74,7 +74,7 @@ Effort cumulé faible, ROI maximal car débloque des dizaines d'outils en aval.
 | Nov 2026  | 13     | Sekoia + HarfangLab + Mailinblack/Vade                             | ✅✅✅   | -    | -        |
 | 2027      | 14+    | Élargissement opportuniste (Eramba, Vanta, Defender O365, Patrowl) | -        | -    | -        |
 
-**Total fin 2026 : 11 connecteurs natifs, dont deux en bêta (HarfangLab, Mailinblack / Vade), jamais essayés sur un compte réel de l'éditeur.** Aucun concurrent (KnowBe4, Mantra, Hoxhunt, Phished) n'en a plus de 3.
+**Total fin 2026 : 11 connecteurs natifs, dont huit en bêta (SCIM v2, Sentinel, Splunk, Lucca, GLPI, Sekoia, HarfangLab, Mailinblack / Vade), jamais essayés sur un système réel.** Aucun concurrent (KnowBe4, Mantra, Hoxhunt, Phished) n'en a plus de 3.
 
 ### 🇫🇷 Souveraineté de l'hébergement du code source
 

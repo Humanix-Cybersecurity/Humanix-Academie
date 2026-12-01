@@ -385,7 +385,8 @@ cloud managé ou via une licence commerciale.
 | Phishing simulé (templates + IA Mistral)                            | Cloud Pro / Enterprise |
 | Quishing campaigns + poster generator                               | Cloud Pro / Enterprise |
 | Pack NIS2 turnkey complet                                           | Cloud Pro / Enterprise |
-| SSO SAML / SCIM enterprise                                          | Cloud Enterprise       |
+| Provisionnement SCIM v2 (bêta)                                      | Cloud Pro / Enterprise |
+| SSO SAML                                                            | Cloud Enterprise       |
 | Marque blanche + portail revendeur multi-clients                    | Cloud Enterprise       |
 
 Tarifs cloud : voir [humanix-cybersecurity.fr/tarifs](https://humanix-cybersecurity.fr/tarifs).
