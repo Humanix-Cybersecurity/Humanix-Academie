@@ -140,7 +140,7 @@ export async function notifyMandatoryForUser(
   const isDemo = process.env.DEMO_MODE === "true";
   const canSend = !isDemo && isEmailConfigured();
   const status = canSend ? "sent" : "simulated";
-  const fromEmail = process.env.EMAIL_FROM || "hex@humanixacademy.fr";
+  const fromEmail = process.env.EMAIL_FROM || "hex@humanix-cybersecurity.fr";
 
   const completed = saisons.filter((s) => s.doneEpisodes >= s.totalEpisodes);
   const pending = saisons.filter((s) => s.doneEpisodes < s.totalEpisodes);

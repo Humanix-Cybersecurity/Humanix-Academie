@@ -154,7 +154,7 @@ export default function MarketplaceSecurityPage() {
       <div className="mt-8 text-center text-sm text-gray-500 italic">
         Document complet :{" "}
         <a
-          href="https://github.com/humanix/academy/blob/main/MARKETPLACE_SECURITY.md"
+          href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/docs/MARKETPLACE_SECURITY.md"
           className="text-accent-500 underline"
         >
           MARKETPLACE_SECURITY.md

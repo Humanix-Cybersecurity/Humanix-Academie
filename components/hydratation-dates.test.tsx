@@ -111,7 +111,7 @@ const adminExterne = (
     tenantId="t1"
     entry={{
       userId: "u1",
-      email: "nicolas@exemple.fr",
+      email: "nicolas@entreprise.example",
       name: "Nicolas",
       effectiveRole: "ADMIN",
       source: "external",

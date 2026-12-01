@@ -49,7 +49,7 @@ function renduDans(tz: string, element: ReactElement): string {
 // UTC : deja le lendemain a Paris).
 const securite = (
   <SecurityPanel
-    email="florian@exemple.fr"
+    email="florian@entreprise.example"
     hasPassword
     passwordUpdatedAt="2026-09-30T22:30:00.000Z"
     mfaEnabled

@@ -5,7 +5,7 @@
 
 async function main() {
   const baseUrl = process.env.CISO_BASE_URL ?? "http://backend:8000";
-  const username = process.env.CISO_USERNAME ?? "admin@humanix-test.fr";
+  const username = process.env.CISO_USERNAME ?? "admin@humanix-test.example";
   const password = process.env.CISO_PASSWORD ?? "Password123!";
   const folderId =
     process.env.CISO_FOLDER_ID ?? "3a16f5af-8c88-49ca-8f7b-cb73ab169380";

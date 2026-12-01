@@ -79,7 +79,7 @@ export async function POST(req: Request) {
   }
 
   const isDemo = process.env.DEMO_MODE === "true";
-  const fromEmail = process.env.EMAIL_FROM || "hex@humanixacademy.fr";
+  const fromEmail = process.env.EMAIL_FROM || "hex@humanix-cybersecurity.fr";
 
   let sent = 0;
   let simulated = 0;

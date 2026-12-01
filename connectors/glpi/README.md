@@ -32,7 +32,7 @@ python humanix_glpi_bridge.py
 Pour la production, déployer derrière un reverse proxy HTTPS (HAProxy, Nginx, Caddy) et exposer sur un sous-domaine, par exemple :
 
 ```
-https://humanix-bridge.exemple.fr/webhook
+https://humanix-bridge.entreprise.example/webhook
 ```
 
 ## Configuration côté Humanix
@@ -40,7 +40,7 @@ https://humanix-bridge.exemple.fr/webhook
 Dans `/admin/integrations` → **Nouveau webhook** :
 
 - **Type** : Generic
-- **URL** : `https://humanix-bridge.exemple.fr/webhook`
+- **URL** : `https://humanix-bridge.entreprise.example/webhook`
 - **Secret** : copier `HUMANIX_WEBHOOK_SECRET` du `.env`
 - **Events** : `phishing.reported`, `phishing.campaign_completed`, `evidence.exported`
 
