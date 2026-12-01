@@ -170,7 +170,7 @@ export default function CisoAssistantIntegrationPage() {
               🤖 Serveur MCP (agent IA souverain)
             </p>
             <p className="text-gray-700 dark:text-gray-300 text-xs">
-              Premier serveur MCP du marché de la sensibilisation cyber. Six
+              Premier serveur MCP du marché de la sensibilisation cyber. Quatre
               outils en lecture seule pour interroger Humanix en langage naturel
               depuis votre agent d'IA : Mistral, LM Studio, Anything LLM, ou
               Ollama via passerelle. ChatGPT, Claude et Gemini sont également

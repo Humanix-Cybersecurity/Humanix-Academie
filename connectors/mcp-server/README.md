@@ -31,16 +31,31 @@ Avec ce connecteur :
 - l'agent appelle `humanix_team_module_performance(module="mots-de-passe", team="marketing")` via MCP
 - vous obtenez la réponse **dans la conversation** : _« 2 utilisateurs (pseudonymisés) en échec, scores 55% et 48%. Je suggère une session de rappel. »_
 
-Le serveur expose **6 outils read-only** :
+Le serveur expose **4 outils read-only** :
 
 | Outil MCP                              | Usage                                                                                                  |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `humanix_evidence_export`              | Preuves vivantes par framework (ISO 27001, NIS2, RGPD, ANSSI HG, NIST CSF)                             |
-| `humanix_users_at_risk`                | Top N utilisateurs avec score de risque humain le plus élevé                                           |
-| `humanix_compliance_score`             | Score conformité humaine par framework, breakdown par contrôle                                         |
-| `humanix_recent_campaigns`             | Campagnes phishing/awareness des N derniers jours                                                      |
+| `humanix_evidence_export`              | État de chaque contrôle et preuves par référentiel (ISO 27001, NIS2, RGPD, ANSSI HG, NIST CSF)         |
+| `humanix_compliance_score`             | Score global de conformité de l'organisation (0-100), sans référentiel ni détail par contrôle          |
 | `humanix_team_module_performance`      | Drill-down : completion + quiz d'une équipe sur un module, top failing users pseudonymisés (RGPD-safe) |
-| `humanix_recommend_modules_for_threat` | Recommande 1-5 modules Humanix adaptés à une menace identifiée par votre analyse de risque             |
+| `humanix_recommend_modules_for_threat` | Recommande les modules Humanix adaptés à une menace, à partir de mots-clés (phishing, whaling...)      |
+
+`humanix_evidence_export` rend du JSON par défaut (`ciso-assistant-v1`) ou
+de l'OSCAL (`oscal-v1`), et du texte pour les formats destinés à un SIEM
+(`splunk-cim-v1`, `sentinel-cef-v1`). Sa route est limitée à 10 appels par
+heure et par organisation, et chaque export est journalisé.
+
+`humanix_recommend_modules_for_threat` reconnaît des mots-clés (`phishing`,
+`whaling`, `ransomware`, `password`, `nis2`...), pas des phrases : une menace
+écrite en français courant, comme « fraude au président », ne correspond à
+rien. La description de l'outil donne la liste à l'agent, qui traduit.
+
+> **Deux outils retirés.** Les premières versions de ce guide annonçaient
+> aussi `humanix_users_at_risk` et `humanix_recent_campaigns`. Ils appelaient
+> des routes que le produit ne sert pas et ne pouvaient rendre qu'une erreur.
+> `humanix_compliance_score` ne prend plus de référentiel : le score qu'il
+> rend est global, le détail par référentiel est dans
+> `humanix_evidence_export`.
 
 **Read-only par design** : un agent IA n'a pas l'autorité humaine pour
 modifier l'état d'un programme de sensibilisation. Les écritures restent
@@ -82,7 +97,7 @@ Pour vérifier l'installation avant de configurer un client :
 HUMANIX_API_KEY=hxa_xxxxxxxxxxxxxxxx HUMANIX_BASE_URL=https://votre-espace.humanix-academie.fr node dist/index.js
 ```
 
-Le serveur écrit `[humanix-mcp] Server connected. 6 outils exposes.` sur la
+Le serveur écrit `[humanix-mcp] Server connected. 4 outils exposes.` sur la
 sortie d'erreur, puis attend les messages du client. `Ctrl+C` l'arrête.
 
 ## Configuration des clients (priorité souveraine)
@@ -159,13 +174,13 @@ avez écrite, et sans `HUMANIX_BASE_URL` le serveur refuse de démarrer.
 
 ## Exemples de prompts
 
-> _« Donne-moi le score de conformité humaine NIS2 et explique-moi les 3 contrôles les plus en retard. »_
+> _« Où en sont nos preuves NIS2 ? Explique-moi les 3 contrôles les plus en retard. »_
 
-> _« Liste les 10 utilisateurs les plus à risque, propose un plan de remédiation par profil. »_
+> _« Quel est notre score de conformité global, et que signifie son verdict ? »_
 
 > _« Qui dans l'équipe Comptabilité n'a pas compris la politique de mots de passe ? »_
 
-> _« Mon analyse de risque CISO Assistant a identifié 'fraude au président' comme critique. Quels modules Humanix recommandez-vous ? »_
+> _« Mon analyse de risque CISO Assistant a identifié le ransomware comme critique. Quels modules Humanix recommandez-vous ? »_
 
 > _« Exporte les preuves OSCAL ISO 27001:2022 du tenant et propose-moi un mapping vers les contrôles CIS v8. »_
 
@@ -189,6 +204,12 @@ npm run build    # genère dist/
 ```
 
 Coverage cible 80% sur la logique de `tools.ts` (validation arguments, dispatch, erreurs API).
+
+Les tests se lancent depuis un clone complet du dépôt : ils lisent les routes
+du produit (`app/api/v1`) pour vérifier que chaque outil appelle une route qui
+existe, avec des paramètres qu'elle lit, et les pages qui annoncent le
+connecteur pour vérifier qu'elles n'en disent pas plus que lui. Dans une copie
+du seul dossier `connectors/mcp-server`, ils échouent.
 
 ## Licence
 

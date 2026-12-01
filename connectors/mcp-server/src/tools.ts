@@ -7,12 +7,10 @@
 // du filtrage et de l'audit avant de retourner les donnees a l'agent.
 
 import {
-  fetchComplianceScore,
+  fetchConformityScore,
   fetchEvidenceExport,
   fetchModuleRecommendations,
-  fetchRecentCampaigns,
   fetchTeamModulePerformance,
-  fetchUsersAtRisk,
   HumanixApiError,
   type EvidenceFormat,
   type EvidenceFramework,
@@ -28,11 +26,56 @@ const FRAMEWORK_VALUES = [
 ] as const satisfies ReadonlyArray<EvidenceFramework>;
 
 const FORMAT_VALUES = [
-  "humanix-v1",
+  "ciso-assistant-v1",
   "oscal-v1",
   "splunk-cim-v1",
   "sentinel-cef-v1",
 ] as const satisfies ReadonlyArray<EvidenceFormat>;
+
+// Format demande quand l'agent n'en donne pas : celui que la route applique
+// elle-meme par defaut.
+const DEFAULT_FORMAT: EvidenceFormat = "ciso-assistant-v1";
+
+// Mots-cles de lib/threat-modules.ts (THREAT_TO_MODULES), la table que lit
+// /api/v1/recommend-modules. Elle ne connait pas le francais courant :
+// « fraude au president » ne rend rien, et « mot de passe » rend les modules
+// de teletravail, parce que « mot » se lit dans « remote_work ». L'outil
+// annoncait du texte libre « en anglais ou francais » ; on donne plutot a
+// l'agent le vocabulaire qui marche. src/routes.test.ts verifie que chaque
+// mot liste ici est bien une cle de la table.
+const THREAT_KEYWORDS = [
+  "phishing",
+  "spear_phishing",
+  "whaling",
+  "vishing",
+  "smishing",
+  "quishing",
+  "ransomware",
+  "malware",
+  "data_breach",
+  "password",
+  "credential_stuffing",
+  "social_engineering",
+  "insider_threat",
+  "cloud",
+  "remote_work",
+  "byod",
+  "shadow_it",
+  "rgpd",
+  "nis2",
+  "supply_chain",
+  "ai_misuse",
+  "visio",
+  "meeting",
+  "social_media",
+  "physical_access",
+  "incident_response",
+  "hr",
+  "accounting",
+  "dev",
+  "crypto",
+  "sextortion",
+] as const;
 
 export type ToolDefinition = {
   name: string;
@@ -49,7 +92,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   {
     name: "humanix_evidence_export",
     description:
-      "Exporte les preuves vivantes (formations completees, certificats, campagnes phishing) au format demande par framework de conformite. Idéal pour audit RSSI ou injection dans CISO Assistant. Read-only.",
+      "Exporte, pour un référentiel de conformité, l'état de chaque contrôle que Humanix sait prouver (statut, score, preuves associées) et un résumé : contrôles conformes, partiels, non conformes. Utile pour un audit ou pour alimenter CISO Assistant. Lecture seule : rien n'est modifié, mais chaque export est journalisé, notifié aux webhooks abonnés, et la route est limitée à 10 appels par heure et par organisation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,64 +105,21 @@ export const TOOLS: readonly ToolDefinition[] = [
           type: "string",
           enum: FORMAT_VALUES as unknown as string[],
           description:
-            "Format de sortie. humanix-v1 = JSON natif lisible. oscal-v1 = NIST OSCAL Assessment Results. splunk-cim-v1 = Splunk Common Information Model. sentinel-cef-v1 = ArcSight CEF (Sentinel/QRadar/Sekoia).",
-          default: "humanix-v1",
+            "Format de sortie. ciso-assistant-v1 (défaut) = JSON, résumé et état de chaque contrôle. oscal-v1 = NIST OSCAL Assessment Results, en JSON. splunk-cim-v1 = événements Splunk CIM, rendus en texte (NDJSON, une ligne par contrôle). sentinel-cef-v1 = lignes ArcSight CEF (Sentinel, QRadar, Sekoia), rendues en texte.",
+          default: DEFAULT_FORMAT,
         },
       },
       required: ["framework"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "humanix_users_at_risk",
-    description:
-      "Retourne le top N des utilisateurs avec le score de risque humain le plus eleve (basé sur reponses phishing simules, taux completion modules, fraicheur formations). Read-only - utile pour cibler les remediations.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-          default: 10,
-          description: "Nombre d'utilisateurs a retourner (1-100).",
-        },
-      },
       additionalProperties: false,
     },
   },
   {
     name: "humanix_compliance_score",
     description:
-      "Score global de conformite humaine pour le framework demande (0-100), avec breakdown par controle. Read-only. Utile pour reporting COMEX et tableau de bord RSSI.",
+      "Score global de conformité cyber humaine de l'organisation, de 0 à 100, avec le taux d'activation des comptes, les épisodes terminés sur les épisodes attendus et un verdict. Le score est global : il ne dépend d'aucun référentiel et ne détaille aucun contrôle. Pour l'état d'un référentiel contrôle par contrôle, utiliser humanix_evidence_export. Lecture seule.",
     inputSchema: {
       type: "object",
-      properties: {
-        framework: {
-          type: "string",
-          enum: FRAMEWORK_VALUES as unknown as string[],
-          description: "Framework de conformite cible.",
-        },
-      },
-      required: ["framework"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "humanix_recent_campaigns",
-    description:
-      "Liste les campagnes phishing/sensibilisation lancees sur les N derniers jours, avec stats (taux de signalement, taux de clic, top users a risque). Read-only.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        days: {
-          type: "integer",
-          minimum: 1,
-          maximum: 365,
-          default: 30,
-          description: "Fenetre de jours en arriere (1-365).",
-        },
-      },
+      properties: {},
       additionalProperties: false,
     },
   },
@@ -147,15 +147,14 @@ export const TOOLS: readonly ToolDefinition[] = [
   },
   {
     name: "humanix_recommend_modules_for_threat",
-    description:
-      "Repond a une question RSSI type 'Mon analyse de risque identifie phishing finance, quels modules Humanix recommandez-vous ?'. Recoit du texte libre decrivant une menace (en anglais ou francais), retourne 1 a 5 modules Humanix tries par pertinence. Utile pour materialiser une analyse de risque CISO Assistant en parcours de formation cible.",
+    description: `Recommande les modules Humanix à prescrire face à une menace, triés par pertinence : 5 par défaut, 20 au plus, aucun si rien ne correspond. La route reconnaît des mots-clés, pas des phrases : ${THREAT_KEYWORDS.join(", ")}. Traduire la menace dans ces termes avant d'appeler : « fraude au président » devient whaling, « mot de passe » devient password. Utile pour passer d'une analyse de risque à un parcours de formation ciblé. Lecture seule.`,
     inputSchema: {
       type: "object",
       properties: {
         threat: {
           type: "string",
           description:
-            "Texte libre decrivant la menace ou le scenario de risque (ex: 'phishing finance', 'password reuse', 'social engineering vishing', 'ransomware', 'NIS2').",
+            "Un ou plusieurs mots-clés parmi ceux que la route reconnaît (ex. : 'phishing', 'whaling', 'password', 'ransomware', 'nis2'). Une phrase en français courant ne correspond à rien.",
         },
         limit: {
           type: "integer",
@@ -182,27 +181,32 @@ export async function callTool(
   args: Record<string, unknown>,
   cfg: HumanixConfig,
 ): Promise<ToolCallResult> {
+  // Un argument que l'outil ne declare pas est refuse, pas ignore. Le schema
+  // l'interdit deja (additionalProperties: false), mais rien ne l'appliquait :
+  // humanix_compliance_score(framework="NIS2") aurait rendu le score global
+  // comme si c'etait celui de NIS2.
+  const outil = TOOLS.find((t) => t.name === name);
+  if (outil) {
+    const acceptes = Object.keys(outil.inputSchema.properties);
+    const inconnus = Object.keys(args).filter((k) => !acceptes.includes(k));
+    if (inconnus.length > 0) {
+      return {
+        ok: false,
+        error: `Argument inconnu pour ${name} : ${inconnus.join(", ")}. Arguments acceptés : ${acceptes.length > 0 ? acceptes.join(", ") : "aucun"}.`,
+      };
+    }
+  }
+
   try {
     switch (name) {
       case "humanix_evidence_export": {
         const framework = parseFramework(args.framework);
-        const format = parseFormat(args.format ?? "humanix-v1");
+        const format = parseFormat(args.format ?? DEFAULT_FORMAT);
         const data = await fetchEvidenceExport(cfg, framework, format);
         return { ok: true, data };
       }
-      case "humanix_users_at_risk": {
-        const limit = parseLimit(args.limit ?? 10, 1, 100);
-        const data = await fetchUsersAtRisk(cfg, limit);
-        return { ok: true, data };
-      }
       case "humanix_compliance_score": {
-        const framework = parseFramework(args.framework);
-        const data = await fetchComplianceScore(cfg, framework);
-        return { ok: true, data };
-      }
-      case "humanix_recent_campaigns": {
-        const days = parseLimit(args.days ?? 30, 1, 365);
-        const data = await fetchRecentCampaigns(cfg, days);
+        const data = await fetchConformityScore(cfg);
         return { ok: true, data };
       }
       case "humanix_team_module_performance": {
@@ -238,6 +242,15 @@ export async function callTool(
     }
     return { ok: false, error: "Erreur inconnue" };
   }
+}
+
+/**
+ * Texte rendu a l'agent. Le JSON est mis en forme ; ce qui est deja du texte
+ * (NDJSON, CEF) passe tel quel, sans guillemets ni retours a la ligne
+ * echappes.
+ */
+export function toText(data: unknown): string {
+  return typeof data === "string" ? data : JSON.stringify(data, null, 2);
 }
 
 function parseFramework(v: unknown): EvidenceFramework {

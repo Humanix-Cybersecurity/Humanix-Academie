@@ -438,12 +438,12 @@ export default function ManifestePage() {
                   </div>
                   <div className="sm:col-span-2">
                     <pre className="text-xs sm:text-sm bg-slate-900 text-slate-100 dark:bg-black dark:text-emerald-300 rounded-xl p-5 overflow-x-auto font-mono leading-relaxed">
-                      {`> "Donne-moi le score NIS2 et les 5 utilisateurs
-   les plus à risque ce mois-ci."
+                      {`> "Donne-moi notre score de conformité et l'état
+   de nos preuves NIS2."
 
 🤖 Claude Desktop appelle :
-   ➜ humanix_compliance_score(framework="NIS2")
-   ➜ humanix_users_at_risk(limit=5)
+   ➜ humanix_compliance_score()
+   ➜ humanix_evidence_export(framework="NIS2")
 
 ✓ Réponse en 2 secondes. Pas de copier-coller.
   Pas de connexion VPN. Read-only par design.`}
