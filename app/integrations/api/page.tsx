@@ -6,11 +6,15 @@
 // telechargeable via /api/v1/openapi.json (pour Postman, Insomnia,
 // openapi-typescript, openapi-generator).
 //
-// Cette page liste les 5 endpoints avec exemples curl + reponses JSON
-// pour la lecture rapide cote prospect / acheteur. Les vrais devs
-// preferent importer le JSON dans leur tool prefere.
+// Cette page montre, pour chaque route de donnees, une requete curl et la
+// reponse qu'elle rend. Les exemples viennent de lib/openapi/exemples.ts et
+// les resumes de la specification : lib/openapi/spec.test.ts valide les uns
+// contre l'autre, et la specification contre les routes. Ne rien ecrire a la
+// main ici : la page d'avant montrait des reponses qu'aucune route ne rendait.
 
 import Link from "next/link";
+import { EXEMPLES_API } from "@/lib/openapi/exemples";
+import { OPENAPI_SPEC } from "@/lib/openapi/spec";
 
 export const metadata = {
   title: "API REST | Humanix Académie",
@@ -85,114 +89,26 @@ export default function ApiDocPage() {
           Endpoints
         </h2>
 
-        <Endpoint
-          method="GET"
-          path="/api/v1/users"
-          tag="Users"
-          summary="Liste des utilisateurs du tenant"
-          description="Retourne les users actifs avec risk score, niveau, dernière connexion. Pour le provisioning, préférer SCIM /scim/v2/Users."
-          curl={`curl -X GET "${PUBLIC_URL}/api/v1/users?limit=50" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`}
-          response={`{
-  "users": [
-    {
-      "id": "clxyz123...",
-      "email": "alice@acme.fr",
-      "name": "Alice Martin",
-      "role": "LEARNER",
-      "service": "Comptabilité",
-      "isActive": true,
-      "riskScore": 72,
-      "coins": 145,
-      "level": 3,
-      "lastSeenAt": "2026-05-09T08:14:23Z"
-    }
-  ],
-  "total": 42
-}`}
-        />
-
-        <Endpoint
-          method="GET"
-          path="/api/v1/progress"
-          tag="Progress"
-          summary="Avancement des utilisateurs"
-          description="Rows Progress (un par paire user/épisode). Idéal pour exports vers HRIS, BI, SIEM."
-          curl={`curl -X GET "${PUBLIC_URL}/api/v1/progress?since=2026-04-01T00:00:00Z" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`}
-          response={`{
-  "progress": [
-    {
-      "userEmail": "alice@acme.fr",
-      "saisonSlug": "phishing",
-      "episodeSlug": "01-mail-du-pdg",
-      "status": "COMPLETED",
-      "score": 85,
-      "bestQuizScorePct": 100,
-      "completedAt": "2026-05-08T14:23:45Z"
-    }
-  ],
-  "total": 215
-}`}
-        />
-
-        <Endpoint
-          method="GET"
-          path="/api/v1/saisons"
-          tag="Content"
-          summary="Catalogue des saisons / parcours"
-          description="Saisons publiées (globales + customs du tenant) avec compteur d'épisodes."
-          curl={`curl -X GET "${PUBLIC_URL}/api/v1/saisons" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`}
-          response={`{
-  "saisons": [
-    {
-      "slug": "phishing",
-      "title": "Phishing & ingénierie sociale",
-      "coverEmoji": "🎣",
-      "order": 1,
-      "isPublished": true,
-      "episodeCount": 6
-    }
-  ]
-}`}
-        />
-
-        <Endpoint
-          method="GET"
-          path="/api/v1/conformity-score"
-          tag="Compliance"
-          summary="Score de conformité agrégé"
-          description="KPIs agrégés du tenant pour reporting GRC (NIS2, RGPD, ISO 27001)."
-          curl={`curl -X GET "${PUBLIC_URL}/api/v1/conformity-score" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`}
-          response={`{
-  "tenantName": "ACME SAS",
-  "framework": "ISO27001:2022",
-  "masteryAverage": 71.4,
-  "activationRate": 92,
-  "mandatoryCompletionRate": 78,
-  "generatedAt": "2026-05-09T12:00:00Z"
-}`}
-        />
-
-        <Endpoint
-          method="GET"
-          path="/api/v1/evidence-export"
-          tag="SIEM"
-          summary="Export de preuves SIEM-ready"
-          description="Format compatible SIEM ou GRC : oscal-v1 (CISO Assistant, Eramba), splunk-cim-v1 (HEC), sentinel-cef-v1 (Sentinel/QRadar)."
-          curl={`# Splunk CIM (NDJSON, ingestion HEC directe)
-curl -X GET "${PUBLIC_URL}/api/v1/evidence-export?framework=ISO27001:2022&format=splunk-cim-v1" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"
-
-# Microsoft Sentinel CEF
-curl -X GET "${PUBLIC_URL}/api/v1/evidence-export?framework=NIS2&format=sentinel-cef-v1" \\
-  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`}
-          response={`# Splunk CIM v1 (NDJSON, 1 event par ligne)
-{"time":1715241600,"host":"humanix-academie.fr","sourcetype":"humanix:compliance","event":{"control_id":"A.6.3","status":"compliant","severity":"informational"}}
-{"time":1715241600,"host":"humanix-academie.fr","sourcetype":"humanix:compliance","event":{"control_id":"A.7.2","status":"partial","severity":"medium"}}`}
-        />
+        {EXEMPLES_API.map((exemple) => {
+          const operation = OPERATIONS[exemple.path]?.get;
+          return (
+            <Endpoint
+              key={exemple.path}
+              method="GET"
+              path={`/api/v1${exemple.path}`}
+              tag={operation?.tags[0] ?? ""}
+              summary={operation?.summary ?? exemple.path}
+              description={exemple.description}
+              curl={exemple.requetes
+                .map(
+                  (r) =>
+                    `${r.titre ? `# ${r.titre}\n` : ""}curl "${PUBLIC_URL}/api/v1${exemple.path}${r.requete}" \\\n  -H "Authorization: Bearer hxa_xxxxxxxxxxxx"`,
+                )
+                .join("\n\n")}
+              response={JSON.stringify(exemple.reponse, null, 2)}
+            />
+          );
+        })}
       </section>
 
       <footer className="max-w-5xl mx-auto px-4 py-12 text-center text-sm text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-slate-800">
@@ -235,8 +151,15 @@ curl -X GET "${PUBLIC_URL}/api/v1/evidence-export?framework=NIS2&format=sentinel
   );
 }
 
+// Le defaut est le service heberge : le site vitrine ne sert pas l'API.
 const PUBLIC_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr";
+
+// Resume et etiquette de chaque route, lus dans la specification.
+const OPERATIONS = OPENAPI_SPEC.paths as unknown as Record<
+  string,
+  { get?: { summary: string; tags: string[] } }
+>;
 
 function Tip({
   emoji,
