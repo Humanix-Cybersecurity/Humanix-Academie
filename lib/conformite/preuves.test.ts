@@ -87,8 +87,10 @@ function metriques(surcharge: Partial<GrcMetrics> = {}): GrcMetrics {
 }
 
 const TOUTES: PiecesOrganisation = {
-  cgvAccepteesLe: new Date("2026-09-01T08:00:00Z"),
-  cgvVersion: "2026-08-14",
+  cgvAccepteesLe: new Date("2026-10-01T08:00:00Z"),
+  cgvVersion: "1.1",
+  contratSigneLe: null,
+  contratReference: null,
   registre: "fait",
 };
 
@@ -149,12 +151,31 @@ beforeEach(() => {
 
 describe("ce qu'une piece permet de dire pour une organisation", () => {
   it("le contrat de sous-traitance : selon l'acceptation des CGV en ligne", () => {
-    // Les CGV disent que le DPA est accepte avec elles a la commande : leur
-    // date d'acceptation est la trace que le produit a de ce contrat.
+    // Depuis leur version 1.1, les CGV disent que le DPA est accepte avec
+    // elles a la commande : leur date d'acceptation est alors la trace que
+    // le produit a de ce contrat.
     expect(statutDeLaPiece(piece("dpa_pdf"), TOUTES)).toBe("compliant");
     expect(statutDeLaPiece(piece("dpa_pdf"), AUCUNE_PIECE)).toBe(
       "not_assessed",
     );
+  });
+
+  it("des CGV d'avant la 1.1 ne prouvent pas le contrat : il se signait a part", () => {
+    for (const cgvVersion of ["1.0", "2026-08-14", null])
+      expect(
+        statutDeLaPiece(piece("dpa_pdf"), { ...TOUTES, cgvVersion }),
+        String(cgvVersion),
+      ).toBe("not_assessed");
+  });
+
+  it("le contrat de sous-traitance : ou selon la signature notee par l'operateur", () => {
+    expect(
+      statutDeLaPiece(piece("dpa_pdf"), {
+        ...AUCUNE_PIECE,
+        contratSigneLe: new Date("2026-08-17T00:00:00Z"),
+        contratReference: "DPA-2026-003",
+      }),
+    ).toBe("compliant");
   });
 
   it("le registre : selon l'etape du parcours RGPD de l'organisation", () => {
@@ -218,13 +239,42 @@ describe("statut d'un controle", () => {
 
   it("CGV acceptees : les trois controles du contrat redeviennent conformes, pas ceux du registre", () => {
     expect(
-      changements({ ...AUCUNE_PIECE, cgvAccepteesLe: new Date() }),
+      changements({
+        ...AUCUNE_PIECE,
+        cgvAccepteesLe: new Date(),
+        cgvVersion: "1.1",
+      }),
     ).toEqual(
       attendus(
         { cle: "RGPD art-5", statut: "not_assessed" },
         { cle: "RGPD art-30", statut: "not_assessed" },
       ),
     );
+  });
+
+  it("contrat signe hors du produit : memes trois controles, memes deux restes", () => {
+    expect(
+      changements({
+        ...AUCUNE_PIECE,
+        contratSigneLe: new Date("2026-08-17T00:00:00Z"),
+        contratReference: "DPA-2026-003",
+      }),
+    ).toEqual(
+      attendus(
+        { cle: "RGPD art-5", statut: "not_assessed" },
+        { cle: "RGPD art-30", statut: "not_assessed" },
+      ),
+    );
+  });
+
+  it("des CGV d'avant la 1.1, sans signature : rien ne redevient conforme", () => {
+    expect(
+      changements({
+        ...AUCUNE_PIECE,
+        cgvAccepteesLe: new Date("2026-08-17T10:00:00Z"),
+        cgvVersion: "1.0",
+      }),
+    ).toEqual(changements(AUCUNE_PIECE));
   });
 
   it("registre en cours : partiel, et rien d'autre ne bouge", () => {
@@ -289,18 +339,46 @@ describe("la phrase qui dit d'ou vient le statut", () => {
 
   it("date et version des CGV quand elles ont ete acceptees", () => {
     expect(noteDesPieces(controle("dpa_pdf"), TOUTES)).toBe(
-      "Contrat de sous-traitance (DPA) : accepté avec les CGV (version 2026-08-14) le 01/09/2026.",
+      "Contrat de sous-traitance (DPA) : accepté avec les CGV (version 1.1) le 01/10/2026.",
     );
+  });
+
+  it("date et reference du contrat signe hors du produit", () => {
+    const signe = {
+      ...AUCUNE_PIECE,
+      contratSigneLe: new Date("2026-08-17T00:00:00Z"),
+    };
     expect(
-      noteDesPieces(controle("dpa_pdf"), { ...TOUTES, cgvVersion: null }),
+      noteDesPieces(controle("dpa_pdf"), {
+        ...signe,
+        contratReference: "DPA-2026-003",
+      }),
     ).toBe(
-      "Contrat de sous-traitance (DPA) : accepté avec les CGV le 01/09/2026.",
+      "Contrat de sous-traitance (DPA) : signé le 17/08/2026, hors du produit (référence : DPA-2026-003).",
+    );
+    expect(noteDesPieces(controle("dpa_pdf"), signe)).toBe(
+      "Contrat de sous-traitance (DPA) : signé le 17/08/2026, hors du produit.",
+    );
+  });
+
+  it("des CGV d'avant la 1.1 : la note dit que le contrat se signait a part", () => {
+    const anciennes = {
+      ...AUCUNE_PIECE,
+      cgvAccepteesLe: new Date("2026-08-17T10:00:00Z"),
+    };
+    expect(
+      noteDesPieces(controle("dpa_pdf"), { ...anciennes, cgvVersion: "1.0" }),
+    ).toBe(
+      "Contrat de sous-traitance (DPA) : les CGV acceptées le 17/08/2026 (version 1.0) prévoyaient un contrat signé à part, et aucune signature n'est enregistrée.",
+    );
+    expect(noteDesPieces(controle("dpa_pdf"), anciennes)).toBe(
+      "Contrat de sous-traitance (DPA) : des CGV ont été acceptées le 17/08/2026 sans que leur version soit enregistrée, ce qui ne prouve pas le contrat, et aucune signature n'est enregistrée.",
     );
   });
 
   it("dit qu'aucune trace n'existe, et ce qui reste a faire", () => {
     expect(noteDesPieces(controle("dpa_pdf"), AUCUNE_PIECE)).toBe(
-      "Contrat de sous-traitance (DPA) : aucune acceptation en ligne enregistrée. S'il a été signé à part, la pièce est à joindre par l'organisation.",
+      "Contrat de sous-traitance (DPA) : ni acceptation en ligne ni signature enregistrée. S'il a été signé à part, Humanix en enregistre la date sur demande.",
     );
     expect(
       noteDesPieces(controle("registre_traitements_pdf"), AUCUNE_PIECE),
@@ -442,7 +520,9 @@ describe("preuves d'un referentiel", () => {
     const sans = rgpd(AUCUNE_PIECE);
     const art28 = sans.find((p) => p.control_ref === "art-28")!;
     expect(art28.status).toBe("not_assessed");
-    expect(art28.scope_note).toContain("aucune acceptation en ligne");
+    expect(art28.scope_note).toContain(
+      "ni acceptation en ligne ni signature enregistrée",
+    );
     const avec = rgpd(TOUTES).find((p) => p.control_ref === "art-28")!;
     expect(avec.scope_note).toContain("accepté avec les CGV");
   });
@@ -503,13 +583,17 @@ describe("libelles des pieces", () => {
 describe("chargement des traces", () => {
   it("lit la date des CGV et l'etape du registre de CETTE organisation", async () => {
     base.tenant = {
-      cgvVersion: "2026-08-14",
-      cgvAcceptedAt: new Date("2026-09-01T08:00:00Z"),
+      cgvVersion: "1.1",
+      cgvAcceptedAt: new Date("2026-10-01T08:00:00Z"),
+      dpaSignedAt: new Date("2026-08-17T00:00:00Z"),
+      dpaReference: "DPA-2026-003",
     };
     base.etape = { statut: "en_cours" };
     expect(await chargerPieces("t1")).toEqual({
-      cgvAccepteesLe: new Date("2026-09-01T08:00:00Z"),
-      cgvVersion: "2026-08-14",
+      cgvAccepteesLe: new Date("2026-10-01T08:00:00Z"),
+      cgvVersion: "1.1",
+      contratSigneLe: new Date("2026-08-17T00:00:00Z"),
+      contratReference: "DPA-2026-003",
       registre: "en_cours",
     });
     expect(base.requetes).toEqual([
@@ -517,7 +601,12 @@ describe("chargement des traces", () => {
         modele: "tenant",
         args: {
           where: { id: "t1" },
-          select: { cgvVersion: true, cgvAcceptedAt: true },
+          select: {
+            cgvVersion: true,
+            cgvAcceptedAt: true,
+            dpaSignedAt: true,
+            dpaReference: true,
+          },
         },
       },
       {

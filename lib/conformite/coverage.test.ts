@@ -105,8 +105,10 @@ describe("frameworkCoverage - pièces que Humanix ne produit pas", () => {
   it("avec les traces, la couverture suit ce que l'organisation déclare", () => {
     expect(
       statuts({
-        cgvAccepteesLe: new Date("2026-09-01T08:00:00Z"),
-        cgvVersion: "2026-08-14",
+        cgvAccepteesLe: new Date("2026-10-01T08:00:00Z"),
+        cgvVersion: "1.1",
+        contratSigneLe: null,
+        contratReference: null,
         registre: "en_cours",
       }),
     ).toMatchObject({

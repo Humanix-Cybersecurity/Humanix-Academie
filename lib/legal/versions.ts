@@ -23,3 +23,31 @@ export const CGU_VERSION = DOCUMENTS_LEGAUX.cgu.version;
 
 /** Version des CGV enregistrée sur l'espace à la souscription ou à la montée de gamme. */
 export const CGV_VERSION = DOCUMENTS_LEGAUX.cgv.version;
+
+/**
+ * Première version des CGV selon laquelle le contrat de sous-traitance (DPA)
+ * « est accepté avec les présentes CGV lors de la commande ». Avant elle, les
+ * CGV le disaient « transmis au Client avant toute mise en service » et signé à
+ * part (app/cgv/page.tsx jusqu'au 2026-09-27) : avoir accepté ces CGV-là ne
+ * vaut pas avoir accepté le contrat.
+ */
+export const CGV_PREMIERE_VERSION_AVEC_CONTRAT = "1.1";
+
+function lireVersion(version: string): [number, number] | null {
+  const m = /^(\d+)\.(\d+)$/.exec(version);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/**
+ * Les CGV de cette version emportent-elles le contrat de sous-traitance ?
+ * Une version absente ou illisible n'emporte rien : dans le doute, la preuve
+ * manque.
+ */
+export function cgvEmportentLeContrat(
+  version: string | null | undefined,
+): boolean {
+  const lue = version ? lireVersion(version) : null;
+  const seuil = lireVersion(CGV_PREMIERE_VERSION_AVEC_CONTRAT);
+  if (!lue || !seuil) return false;
+  return lue[0] > seuil[0] || (lue[0] === seuil[0] && lue[1] >= seuil[1]);
+}

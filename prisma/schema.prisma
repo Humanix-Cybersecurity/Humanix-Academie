@@ -48,6 +48,17 @@ model Tenant {
   // ouvert par le superadmin ou un revendeur : le contrat est signe a part.
   cgvVersion            String?
   cgvAcceptedAt         DateTime?
+  // Contrat de sous-traitance (DPA) signe HORS du produit : contrats
+  // Enterprise, revendeurs, commandes anterieures a la version 1.1 des CGV
+  // (cf. lib/legal/contrat-sous-traitance.ts). Note par l'operateur de la
+  // plateforme dans /superadmin/tenants/[id] : la piece signee reste chez
+  // Humanix, le produit n'en garde que la date et la reference. Colonnes
+  // facultatives, ajoutees sans rien retirer : le schema n'evolue que par
+  // ajout.
+  dpaSignedAt           DateTime?
+  dpaReference          String?
+  dpaRecordedAt         DateTime?
+  dpaRecordedBy         String?
   // Statut normalise : active, past_due, canceled, incomplete, unpaid.
   // ("trialing" est un statut legacy retire en mai 2026 mais encore tolere
   // par le state machine pour les anciens tenants - cf. lib/subscription-state.ts).
