@@ -6,6 +6,50 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.19.1] - 2026-12-02 🔒 OpenSSL à jour dans l'image, et ses paquets système suivent enfin Alpine
+
+Un commit depuis la 1.19.0, publiée le même jour. L'analyse de son image a
+signalé deux avis sur OpenSSL, entrés le matin même dans la base de
+l'analyseur, qu'Alpine corrigeait depuis la veille. L'image ne recevait pas ce
+correctif. Cette version le lui donne, et corrige ce qui l'en privait. Rien
+d'autre ne change : ni le code, ni le schéma, ni les dépendances.
+
+### Security
+
+- **OpenSSL 3.5.10-r0 dans l'image.** Deux avis de déni de service dans la
+  pile QUIC d'OpenSSL, de gravité haute (CVE-2026-107494, CVE-2026-124709),
+  touchaient `openssl`, `libssl3` et `libcrypto3` en 3.5.9-r1. Le produit
+  n'active ni QUIC ni HTTP/3 : d'après son code et sa configuration, ces deux
+  avis ne l'exposent pas. La mise à jour est faite pour que l'image porte les
+  paquets corrigés, et que son analyse dise vrai. (#1092)
+
+### Fixed
+
+- **Les paquets système de l'image ne suivaient pas Alpine.** L'image de base
+  est épinglée par son empreinte, et l'étape qui installe les paquets sortait
+  du cache de construction tant que ni l'empreinte ni la ligne ne changeaient :
+  un correctif publié par Alpine n'entrait dans l'image qu'au changement
+  d'image de base. Une date, `PAQUETS_SYSTEME`, en tête du `Dockerfile`, fait
+  refaire l'étape quand on la change, et l'étape met désormais à jour ce que
+  l'image de base porte déjà. (#1092)
+
+### Exploitation
+
+- **Auto-hébergement : reconstruire l'image.** Une instance qui construit son
+  image garde ses paquets système dans son propre cache. Le changement de date
+  suffit à faire refaire l'étape à la prochaine construction.
+- **Quand l'analyse de l'image signale un paquet système** dont le correctif
+  existe chez Alpine : changer la date `PAQUETS_SYSTEME`, rien d'autre.
+
+### Dépendances
+
+Aucune montée de dépendance npm. Paquets système d'Alpine : `openssl`,
+`libssl3` et `libcrypto3` passent de 3.5.9-r1 à 3.5.10-r0.
+
+### Connu
+
+Ce que la 1.19.0 range sous « Connu » reste vrai.
+
 ## [1.19.0] - 2026-12-02 🔌 Chaque connecteur a été relu contre la documentation de son éditeur, et l'API contre sa spécification
 
 Vingt commits depuis la 1.18.0, presque tous de la même méthode : chaque
