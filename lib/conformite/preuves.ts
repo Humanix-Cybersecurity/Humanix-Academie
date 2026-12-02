@@ -18,8 +18,11 @@
 //
 //   - le CONTRAT DE SOUS-TRAITANCE (DPA). Les CGV disent qu'il est accepte
 //     avec elles a la commande en ligne, et signe a part pour les contrats
-//     Enterprise et les revendeurs. La seule trace que le produit en a est
-//     donc la date d'acceptation des CGV (Tenant.cgvAcceptedAt) ;
+//     Enterprise et les revendeurs. Deux traces en valent donc preuve
+//     (lib/legal/contrat-sous-traitance.ts) : la date d'acceptation en ligne
+//     de CGV qui l'emportent, c'est-a-dire en version 1.1 ou suivante
+//     (Tenant.cgvAcceptedAt), ou la date de signature notee par l'operateur
+//     de la plateforme (Tenant.dpaSignedAt) ;
 //   - le REGISTRE DES TRAITEMENTS. Il est tenu par l'organisation, hors de
 //     Humanix, qui n'en fournit qu'un modele. La seule trace est l'etape
 //     « registre » de son parcours RGPD (/admin/conformite-rgpd), qu'elle
@@ -34,6 +37,7 @@
 import { STATUTS, type StatutEtape } from "@/lib/conformite-rgpd/catalogue";
 import { dateParis } from "@/lib/date-paris";
 import { db } from "@/lib/db";
+import { preuveDuContrat } from "@/lib/legal/contrat-sous-traitance";
 import {
   resolveArtifactUrl,
   resolveMetricValue,
@@ -53,9 +57,15 @@ const CLE_REGISTRE = "registre-traitements";
 
 /** Les traces qu'une organisation a laissees des pieces qu'elle detient. */
 export type PiecesOrganisation = {
-  /** Acceptation en ligne des CGV, qui emportent le contrat de sous-traitance. */
+  /**
+   * Acceptation en ligne des CGV. Elles n'emportent le contrat de
+   * sous-traitance qu'a partir de leur version 1.1.
+   */
   cgvAccepteesLe: Date | null;
   cgvVersion: string | null;
+  /** Contrat signe hors du produit, note par l'operateur de la plateforme. */
+  contratSigneLe: Date | null;
+  contratReference: string | null;
   /** Etat declare de l'etape « registre » du parcours RGPD. */
   registre: StatutEtape | null;
 };
@@ -63,8 +73,20 @@ export type PiecesOrganisation = {
 export const AUCUNE_PIECE: PiecesOrganisation = {
   cgvAccepteesLe: null,
   cgvVersion: null,
+  contratSigneLe: null,
+  contratReference: null,
   registre: null,
 };
+
+/** La preuve du contrat de sous-traitance que ces traces constituent. */
+function contrat(pieces: PiecesOrganisation) {
+  return preuveDuContrat({
+    cgvVersion: pieces.cgvVersion,
+    cgvAcceptedAt: pieces.cgvAccepteesLe,
+    dpaSignedAt: pieces.contratSigneLe,
+    dpaReference: pieces.contratReference,
+  });
+}
 
 export async function chargerPieces(
   tenantId: string,
@@ -72,7 +94,12 @@ export async function chargerPieces(
   const [tenant, etape] = await Promise.all([
     db.tenant.findUnique({
       where: { id: tenantId },
-      select: { cgvVersion: true, cgvAcceptedAt: true },
+      select: {
+        cgvVersion: true,
+        cgvAcceptedAt: true,
+        dpaSignedAt: true,
+        dpaReference: true,
+      },
     }),
     db.etapeConformiteTenant.findUnique({
       where: { tenantId_cle: { tenantId, cle: CLE_REGISTRE } },
@@ -83,6 +110,8 @@ export async function chargerPieces(
   return {
     cgvAccepteesLe: tenant?.cgvAcceptedAt ?? null,
     cgvVersion: tenant?.cgvVersion ?? null,
+    contratSigneLe: tenant?.dpaSignedAt ?? null,
+    contratReference: tenant?.dpaReference ?? null,
     // Un statut que le catalogue ne connait pas ne vaut pas preuve.
     registre: (STATUTS as readonly string[]).includes(statut ?? "")
       ? (statut as StatutEtape)
@@ -97,7 +126,7 @@ export function statutDeLaPiece(
 ): EvidenceStatus {
   switch (artefact.source) {
     case "dpa_pdf":
-      return pieces.cgvAccepteesLe ? "compliant" : "not_assessed";
+      return contrat(pieces) ? "compliant" : "not_assessed";
     case "registre_traitements_pdf":
       if (pieces.registre === "fait") return "compliant";
       if (pieces.registre === "en_cours") return "partial";
@@ -130,6 +159,23 @@ export function evaluerControle(
   return { status: "not_assessed", score };
 }
 
+/** Ce que le produit sait du contrat de sous-traitance, en une phrase. */
+function noteDuContrat(pieces: PiecesOrganisation): string {
+  const preuve = contrat(pieces);
+  if (preuve?.par === "signature")
+    return `Contrat de sous-traitance (DPA) : signé le ${dateParis(preuve.le)}, hors du produit${
+      preuve.reference ? ` (référence : ${preuve.reference})` : ""
+    }.`;
+  if (preuve?.par === "cgv")
+    return `Contrat de sous-traitance (DPA) : accepté avec les CGV (version ${preuve.version}) le ${dateParis(preuve.le)}.`;
+  // Des CGV acceptees, mais qui n'emportent pas le contrat.
+  if (pieces.cgvAccepteesLe)
+    return pieces.cgvVersion
+      ? `Contrat de sous-traitance (DPA) : les CGV acceptées le ${dateParis(pieces.cgvAccepteesLe)} (version ${pieces.cgvVersion}) prévoyaient un contrat signé à part, et aucune signature n'est enregistrée.`
+      : `Contrat de sous-traitance (DPA) : des CGV ont été acceptées le ${dateParis(pieces.cgvAccepteesLe)} sans que leur version soit enregistrée, ce qui ne prouve pas le contrat, et aucune signature n'est enregistrée.`;
+  return "Contrat de sous-traitance (DPA) : ni acceptation en ligne ni signature enregistrée. S'il a été signé à part, Humanix en enregistre la date sur demande.";
+}
+
 /**
  * La phrase qui dit d'ou vient le statut, pour qui lit l'export. Null si le
  * controle ne cite ni le contrat ni le registre.
@@ -141,15 +187,7 @@ export function noteDesPieces(
   const cite = (source: ArtifactSource["source"]) =>
     control.artifacts.some((a) => a.source === source);
   const phrases: string[] = [];
-  if (cite("dpa_pdf")) {
-    phrases.push(
-      pieces.cgvAccepteesLe
-        ? `Contrat de sous-traitance (DPA) : accepté avec les CGV${
-            pieces.cgvVersion ? ` (version ${pieces.cgvVersion})` : ""
-          } le ${dateParis(pieces.cgvAccepteesLe)}.`
-        : "Contrat de sous-traitance (DPA) : aucune acceptation en ligne enregistrée. S'il a été signé à part, la pièce est à joindre par l'organisation.",
-    );
-  }
+  if (cite("dpa_pdf")) phrases.push(noteDuContrat(pieces));
   if (cite("registre_traitements_pdf")) {
     phrases.push(
       pieces.registre === "fait"

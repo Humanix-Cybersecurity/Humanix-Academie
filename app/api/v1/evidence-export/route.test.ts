@@ -37,10 +37,12 @@ vi.mock("@/lib/grc-metrics", async (original) => ({
 
 const journal = vi.fn();
 // Les traces que l'organisation a laissees de ses pieces : date
-// d'acceptation des CGV (qui emportent le contrat de sous-traitance) et etape
-// « registre » de son parcours RGPD. Vides par defaut.
+// d'acceptation des CGV (qui emportent le contrat de sous-traitance depuis
+// leur version 1.1), contrat signe hors du produit et note par l'operateur,
+// etape « registre » de son parcours RGPD. Vides par defaut.
 const traces = vi.hoisted(() => ({
   cgv: null as { cgvVersion: string; cgvAcceptedAt: Date } | null,
+  contrat: null as { dpaSignedAt: Date; dpaReference: string } | null,
   registre: null as string | null,
 }));
 vi.mock("@/lib/db", () => ({
@@ -52,6 +54,8 @@ vi.mock("@/lib/db", () => ({
         slug: "essai",
         cgvVersion: traces.cgv?.cgvVersion ?? null,
         cgvAcceptedAt: traces.cgv?.cgvAcceptedAt ?? null,
+        dpaSignedAt: traces.contrat?.dpaSignedAt ?? null,
+        dpaReference: traces.contrat?.dpaReference ?? null,
       }),
     },
     etapeConformiteTenant: {
@@ -91,6 +95,7 @@ beforeEach(() => {
   webhook.mockReset();
   webhook.mockResolvedValue(undefined);
   traces.cgv = null;
+  traces.contrat = null;
   traces.registre = null;
 });
 
@@ -238,7 +243,9 @@ describe("GET /api/v1/evidence-export", () => {
     const { de, summary } = await preuves("?framework=RGPD");
     for (const ref of ["art-5", "art-28", "art-30"])
       expect(de(ref).status, ref).toBe("not_assessed");
-    expect(de("art-28").scope_note).toContain("aucune acceptation en ligne");
+    expect(de("art-28").scope_note).toContain(
+      "ni acceptation en ligne ni signature enregistrée",
+    );
     expect(de("art-30").scope_note).toContain("non renseignée");
     // Sept controles. Restent evalues, et conformes, les deux dont Humanix
     // produit la piece : le journal d'audit (art-25) et la procedure
@@ -254,14 +261,14 @@ describe("GET /api/v1/evidence-export", () => {
 
   it("RGPD avec les traces : le statut suit ce que l'organisation a fait", async () => {
     traces.cgv = {
-      cgvVersion: "2026-08-14",
-      cgvAcceptedAt: new Date("2026-09-01T08:00:00Z"),
+      cgvVersion: "1.1",
+      cgvAcceptedAt: new Date("2026-10-01T08:00:00Z"),
     };
     traces.registre = "en_cours";
     const { de } = await preuves("?framework=RGPD");
     expect(de("art-28").status).toBe("compliant");
     expect(de("art-28").scope_note).toContain(
-      "accepté avec les CGV (version 2026-08-14) le 01/09/2026",
+      "accepté avec les CGV (version 1.1) le 01/10/2026",
     );
     expect(de("art-30").status).toBe("partial");
     expect(de("art-5").status).toBe("partial");
@@ -271,9 +278,33 @@ describe("GET /api/v1/evidence-export", () => {
     );
   });
 
+  it("RGPD avec un contrat signe hors du produit : conforme, et la note dit lequel", async () => {
+    traces.contrat = {
+      dpaSignedAt: new Date("2026-08-17T00:00:00Z"),
+      dpaReference: "DPA-2026-003",
+    };
+    const { de } = await preuves("?framework=RGPD");
+    expect(de("art-28").status).toBe("compliant");
+    expect(de("art-28").scope_note).toContain(
+      "signé le 17/08/2026, hors du produit (référence : DPA-2026-003)",
+    );
+  });
+
+  it("RGPD avec des CGV d'avant la 1.1 seulement : le contrat reste non evalue", async () => {
+    traces.cgv = {
+      cgvVersion: "1.0",
+      cgvAcceptedAt: new Date("2026-08-17T10:00:00Z"),
+    };
+    const { de } = await preuves("?framework=RGPD");
+    expect(de("art-28").status).toBe("not_assessed");
+    expect(de("art-28").scope_note).toContain(
+      "prévoyaient un contrat signé à part",
+    );
+  });
+
   it("un controle que sa note dit hors perimetre n'est plus exporte comme conforme", async () => {
     // ANSSI M9, M19, M22, M25 : aucun artefact, « Hors scope Humanix ».
-    traces.cgv = { cgvVersion: "v", cgvAcceptedAt: new Date() };
+    traces.cgv = { cgvVersion: "1.1", cgvAcceptedAt: new Date() };
     traces.registre = "fait";
     const { de } = await preuves("?framework=ANSSI-HG");
     for (const ref of ["M9", "M19", "M22", "M25"]) {
@@ -320,13 +351,24 @@ describe("GET /api/v1/evidence-export", () => {
     // Trois copies de la regle vivaient dans trois fichiers. Elles lisent
     // maintenant lib/conformite/preuves.ts ; ce test dit si l'une s'en ecarte.
     for (const etat of [
-      { cgv: null, registre: null },
+      { cgv: null, contrat: null, registre: null },
       {
-        cgv: { cgvVersion: "v", cgvAcceptedAt: new Date("2026-09-01") },
+        cgv: { cgvVersion: "1.1", cgvAcceptedAt: new Date("2026-10-01") },
+        contrat: null,
         registre: "en_cours",
+      },
+      {
+        // Des CGV d'avant la 1.1, et un contrat signe a part.
+        cgv: { cgvVersion: "1.0", cgvAcceptedAt: new Date("2026-08-17") },
+        contrat: {
+          dpaSignedAt: new Date("2026-08-17"),
+          dpaReference: "DPA-2026-003",
+        },
+        registre: "fait",
       },
     ]) {
       traces.cgv = etat.cgv;
+      traces.contrat = etat.contrat;
       traces.registre = etat.registre;
       const console = await computeAllFrameworksCoverage("t1");
       for (const ref of SUPPORTED_FRAMEWORKS) {

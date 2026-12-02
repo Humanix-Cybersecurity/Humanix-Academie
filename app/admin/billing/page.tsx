@@ -5,6 +5,8 @@
 //   - Prochain renouvellement / restriction d'accès si paiement KO
 //   - CTA upgrade / downgrade / annuler
 //   - Coordonnees de facturation + factures telechargeables
+//   - CGV en vigueur et contrat de sous-traitance : ce qui est enregistre
+//     pour cette organisation, et l'acceptation en ligne (CarteCgv)
 //
 // Le 2026-08-20, cette page portait une carte « 📄 Portail Mollie -
 // telecharger tes factures ». Elle promettait quelque chose qui n'existait
@@ -34,6 +36,7 @@ import { libellePrixPlan } from "@/lib/prix";
 import { MOLLIE_BUYABLE_PLANS } from "@/lib/mollie";
 import PlanUpgradeOptions from "@/components/PlanUpgradeOptions";
 import { db } from "@/lib/db";
+import CarteCgv from "@/components/admin/facturation/CarteCgv";
 import IdentiteForm from "@/components/admin/facturation/IdentiteForm";
 import ListeFactures from "@/components/admin/facturation/ListeFactures";
 import PaiementsAFacturer from "@/components/admin/facturation/PaiementsAFacturer";
@@ -41,33 +44,52 @@ import { paiementsAFacturer } from "@/lib/facturation/rattrapage";
 
 export const dynamic = "force-dynamic";
 
-export default async function BillingPage() {
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cgv?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) {
     throw new Error("Unauthorized: missing tenant context");
   }
   const tenantId = await getCurrentTenantId();
+  // Retour de l'acceptation des CGV (app/admin/billing/cgv-actions.ts).
+  const { cgv: retourCgv } = await searchParams;
 
-  const [state, usage, identite, factures, aFacturer] = await Promise.all([
-    getSubscriptionState(tenantId),
-    getSeatUsage(tenantId),
-    db.identiteFacturation.findUnique({ where: { tenantId } }),
-    db.facture.findMany({
-      where: { tenantId },
-      orderBy: { emiseLe: "desc" },
-      select: {
-        id: true,
-        numero: true,
-        emiseLe: true,
-        totalTtcCentimes: true,
-      },
-      take: 100,
-    }),
-    // `verifierRemboursements` relit chaque paiement chez Mollie : un appel
-    // reseau par paiement en attente. Acceptable ici -- la liste est courte et
-    // facturer un paiement rembourse coute plus cher que 200 ms.
-    paiementsAFacturer(tenantId, { verifierRemboursements: true }),
-  ]);
+  const [state, usage, identite, factures, aFacturer, organisation] =
+    await Promise.all([
+      getSubscriptionState(tenantId),
+      getSeatUsage(tenantId),
+      db.identiteFacturation.findUnique({ where: { tenantId } }),
+      db.facture.findMany({
+        where: { tenantId },
+        orderBy: { emiseLe: "desc" },
+        select: {
+          id: true,
+          numero: true,
+          emiseLe: true,
+          totalTtcCentimes: true,
+        },
+        take: 100,
+      }),
+      // `verifierRemboursements` relit chaque paiement chez Mollie : un appel
+      // reseau par paiement en attente. Acceptable ici -- la liste est courte et
+      // facturer un paiement rembourse coute plus cher que 200 ms.
+      paiementsAFacturer(tenantId, { verifierRemboursements: true }),
+      // Ce que le produit sait du contrat avec cette organisation.
+      db.tenant.findUnique({
+        where: { id: tenantId },
+        select: {
+          name: true,
+          paymentProvider: true,
+          cgvVersion: true,
+          cgvAcceptedAt: true,
+          dpaSignedAt: true,
+          dpaReference: true,
+        },
+      }),
+    ]);
 
   const upgradePlan = nextPlan(state.plan);
 
@@ -263,6 +285,16 @@ export default async function BillingPage() {
           </Link>
         )}
       </section>
+
+      {/* === CGV en vigueur et contrat de sous-traitance === */}
+      {organisation && (
+        <CarteCgv
+          nomOrganisation={organisation.name}
+          role={session.user.role}
+          trace={organisation}
+          retour={retourCgv}
+        />
+      )}
 
       {/* === Coordonnees de facturation et factures === */}
       <section

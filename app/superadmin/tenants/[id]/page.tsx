@@ -25,6 +25,16 @@ import {
   emettreFacturePourTenant,
   renvoyerNotificationFacture,
 } from "./actions";
+import {
+  enregistrerContratSousTraitance,
+  retirerContratSousTraitance,
+} from "./contrat-actions";
+import { dateParis } from "@/lib/date-paris";
+import {
+  abonneeEnLigne,
+  preuveDuContrat,
+} from "@/lib/legal/contrat-sous-traitance";
+import { CGV_PREMIERE_VERSION_AVEC_CONTRAT } from "@/lib/legal/versions";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +112,14 @@ export default async function TenantDetailPage({
       parentManaged: true,
       parentManagedAt: true,
       parent: { select: { id: true, name: true } },
+      // Traces du contrat de sous-traitance (section « Contrat »).
+      paymentProvider: true,
+      cgvVersion: true,
+      cgvAcceptedAt: true,
+      dpaSignedAt: true,
+      dpaReference: true,
+      dpaRecordedAt: true,
+      dpaRecordedBy: true,
     },
   });
   // tenant existe forcement (health serait null sinon). On a deja notFound() ci-dessus.
@@ -322,6 +340,12 @@ export default async function TenantDetailPage({
             "⚠ Renvoi impossible (messagerie non configurée, ou aucun ADMIN actif)."}
           {msg === "coordonnees-saisies" &&
             "✓ Coordonnées enregistrées pour ce tenant. La fiche indique qu'elles viennent de Humanix, pas du client."}
+          {msg === "contrat-enregistre" &&
+            "✓ Contrat de sous-traitance noté. L'export de conformité le lit dès maintenant."}
+          {msg === "contrat-retire" &&
+            "✓ Note du contrat de sous-traitance retirée."}
+          {msg === "contrat-absent" &&
+            "ℹ Aucun contrat de sous-traitance n'était noté pour ce tenant."}
           {msg === "facturation-echec" &&
             "⚠ Relance non envoyée (messagerie non configurée, ou aucun ADMIN actif). Voir le journal d'audit."}
         </div>
@@ -441,6 +465,112 @@ export default async function TenantDetailPage({
           </form>
         </section>
       )}
+
+      {/* === CONTRAT DE SOUS-TRAITANCE (DPA) ===
+          L'export de conformite ne tient ce contrat pour prouve que s'il en
+          existe une trace (lib/conformite/preuves.ts) : des CGV acceptees en
+          ligne dans une version qui l'emporte, ou une signature notee ici.
+          Enterprise, revendeurs et commandes d'avant cette version : le
+          contrat est signe a part, la piece reste chez Humanix. */}
+      <section
+        id="contrat"
+        aria-labelledby="contrat-title"
+        className="scroll-mt-8 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5"
+      >
+        <h2
+          id="contrat-title"
+          className="font-display font-bold text-primary-500 dark:text-accent-300 mb-2"
+        >
+          📝 Contrat de sous-traitance (DPA)
+        </h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
+          L&apos;export de conformité ne tient ce contrat pour prouvé que
+          s&apos;il en existe une trace : des CGV acceptées en ligne en version{" "}
+          {CGV_PREMIERE_VERSION_AVEC_CONTRAT} ou suivante, ou une signature
+          notée ici. Pour un contrat Enterprise, un revendeur ou une commande
+          antérieure à cette version, le contrat est signé à part : note sa date
+          et où la pièce est conservée.
+        </p>
+        <ul className="text-sm space-y-1 mb-4">
+          <li>
+            CGV en ligne :{" "}
+            <strong>
+              {tenantMeta.cgvAcceptedAt
+                ? `version ${tenantMeta.cgvVersion ?? "non enregistrée"}, le ${dateParis(tenantMeta.cgvAcceptedAt)}`
+                : "aucune acceptation enregistrée"}
+            </strong>
+            {abonneeEnLigne(tenantMeta)
+              ? " (abonnement en ligne : le compte ADMIN peut accepter depuis /admin/billing)"
+              : " (pas d'abonnement en ligne : rien à accepter en ligne)"}
+          </li>
+          <li>
+            Contrat signé :{" "}
+            <strong>
+              {tenantMeta.dpaSignedAt
+                ? `le ${dateParis(tenantMeta.dpaSignedAt)}, référence : ${tenantMeta.dpaReference ?? "aucune"}`
+                : "aucune signature notée"}
+            </strong>
+            {tenantMeta.dpaRecordedAt &&
+              ` (noté par ${tenantMeta.dpaRecordedBy ?? "inconnu"} le ${dateParis(tenantMeta.dpaRecordedAt)})`}
+          </li>
+          <li>
+            Ce que lit l&apos;export :{" "}
+            <strong>
+              {preuveDuContrat(tenantMeta)
+                ? "contrat prouvé"
+                : "aucune preuve, contrôles « non évalué »"}
+            </strong>
+          </li>
+        </ul>
+        <form
+          action={enregistrerContratSousTraitance}
+          className="flex flex-wrap items-end gap-3"
+        >
+          <input type="hidden" name="tenantId" value={id} />
+          <label className="text-sm">
+            <span className="block font-medium mb-1">Date de signature</span>
+            <input
+              type="date"
+              name="date"
+              required
+              max={new Date().toISOString().slice(0, 10)}
+              defaultValue={
+                tenantMeta.dpaSignedAt
+                  ? tenantMeta.dpaSignedAt.toISOString().slice(0, 10)
+                  : ""
+              }
+              className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2"
+            />
+          </label>
+          <label className="text-sm flex-1 min-w-64">
+            <span className="block font-medium mb-1">
+              Référence (où la pièce signée est conservée, ou son numéro)
+            </span>
+            <input
+              type="text"
+              name="reference"
+              required
+              maxLength={200}
+              defaultValue={tenantMeta.dpaReference ?? ""}
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2"
+            />
+          </label>
+          <button type="submit" className="btn-secondary text-sm">
+            {tenantMeta.dpaSignedAt ? "Corriger la note" : "Noter le contrat"}
+          </button>
+        </form>
+        {tenantMeta.dpaSignedAt && (
+          <form action={retirerContratSousTraitance} className="mt-3">
+            <input type="hidden" name="tenantId" value={id} />
+            <button
+              type="submit"
+              className="text-sm underline text-gray-600 dark:text-gray-300"
+            >
+              Retirer cette note
+            </button>
+          </form>
+        )}
+      </section>
 
       {/* === STATUT REVENDEUR (marque blanche multi-clients) === */}
       <section
