@@ -1,0 +1,242 @@
+{
+  "a_lire": [
+    "Exemples partages entre le connecteur Lucca (connectors/lucca, Python) et les routes SCIM du produit.",
+    "`lucca` est une personne telle que la rend GET /api/v3/users (forme documentee par Lucca, lue le 2026-12-01).",
+    "`comptes_humanix` sont des ressources SCIM telles que le produit les rend (lib/scim/mapper.ts, prismaToScim).",
+    "connectors/lucca/test_humanix_lucca_connector.py verifie que le connecteur envoie exactement `envoye`.",
+    "lib/scim/lucca.test.ts passe chaque `envoye` aux VRAIES routes SCIM et attend `effet`."
+  ],
+  "aujourd_hui": "2026-12-01",
+  "cas": [
+    {
+      "nom": "un départ : le contrat a pris fin hier",
+      "lucca": {
+        "id": 1,
+        "login": "p1",
+        "mail": "p1@entreprise.example",
+        "firstName": "Camille",
+        "lastName": "Martin1",
+        "department": {
+          "id": 3,
+          "name": "Comptabilité"
+        },
+        "dtContractStart": "2024-01-08T00:00:00",
+        "dtContractEnd": "2026-11-30T00:00:00"
+      },
+      "comptes_humanix": [
+        {
+          "id": "u1",
+          "userName": "p1@entreprise.example",
+          "displayName": "Camille Martin1",
+          "active": true,
+          "urn:humanix:scim:schemas:extension:User:1.0": {
+            "role": "LEARNER",
+            "service": "Comptabilité"
+          }
+        }
+      ],
+      "envoye": [
+        {
+          "methode": "PATCH",
+          "corps": {
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+              {
+                "op": "replace",
+                "path": "active",
+                "value": false
+              }
+            ]
+          }
+        }
+      ],
+      "effet": {
+        "compte": "u1",
+        "isActive": false
+      }
+    },
+    {
+      "nom": "une arrivée",
+      "lucca": {
+        "id": 2,
+        "login": "p2",
+        "mail": "p2@entreprise.example",
+        "firstName": "Camille",
+        "lastName": "Martin2",
+        "department": {
+          "id": 3,
+          "name": "Comptabilité"
+        },
+        "dtContractStart": "2024-01-08T00:00:00",
+        "dtContractEnd": null
+      },
+      "comptes_humanix": [],
+      "envoye": [
+        {
+          "methode": "POST",
+          "corps": {
+            "schemas": [
+              "urn:ietf:params:scim:schemas:core:2.0:User",
+              "urn:humanix:scim:schemas:extension:User:1.0"
+            ],
+            "userName": "p2@entreprise.example",
+            "displayName": "Camille Martin2",
+            "name": {
+              "givenName": "Camille",
+              "familyName": "Martin2"
+            },
+            "emails": [
+              {
+                "value": "p2@entreprise.example",
+                "primary": true,
+                "type": "work"
+              }
+            ],
+            "active": true,
+            "urn:humanix:scim:schemas:extension:User:1.0": {
+              "role": "LEARNER",
+              "service": "Comptabilité"
+            }
+          }
+        }
+      ],
+      "effet": {
+        "cree": "p2@entreprise.example",
+        "role": "LEARNER",
+        "service": "Comptabilité",
+        "isActive": true
+      }
+    },
+    {
+      "nom": "un changement de nom et de service",
+      "lucca": {
+        "id": 3,
+        "login": "p3",
+        "mail": "p3@entreprise.example",
+        "firstName": "Camille",
+        "lastName": "Bernard",
+        "department": {
+          "id": 9,
+          "name": "Direction"
+        },
+        "dtContractStart": "2024-01-08T00:00:00",
+        "dtContractEnd": null
+      },
+      "comptes_humanix": [
+        {
+          "id": "u3",
+          "userName": "p3@entreprise.example",
+          "displayName": "Camille Martin3",
+          "active": true,
+          "urn:humanix:scim:schemas:extension:User:1.0": {
+            "role": "LEARNER",
+            "service": "Comptabilité"
+          }
+        }
+      ],
+      "envoye": [
+        {
+          "methode": "PATCH",
+          "corps": {
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+              {
+                "op": "replace",
+                "path": "displayName",
+                "value": "Camille Bernard"
+              },
+              {
+                "op": "replace",
+                "path": "urn:humanix:scim:schemas:extension:User:1.0:service",
+                "value": "Direction"
+              }
+            ]
+          }
+        }
+      ],
+      "effet": {
+        "compte": "u3",
+        "name": "Camille Bernard",
+        "service": "Direction",
+        "isActive": true
+      }
+    },
+    {
+      "nom": "un retour : la personne est de nouveau en poste",
+      "lucca": {
+        "id": 4,
+        "login": "p4",
+        "mail": "p4@entreprise.example",
+        "firstName": "Camille",
+        "lastName": "Martin4",
+        "department": {
+          "id": 3,
+          "name": "Comptabilité"
+        },
+        "dtContractStart": "2024-01-08T00:00:00",
+        "dtContractEnd": null
+      },
+      "comptes_humanix": [
+        {
+          "id": "u4",
+          "userName": "p4@entreprise.example",
+          "displayName": "Camille Martin4",
+          "active": false,
+          "urn:humanix:scim:schemas:extension:User:1.0": {
+            "role": "LEARNER",
+            "service": "Comptabilité"
+          }
+        }
+      ],
+      "envoye": [
+        {
+          "methode": "PATCH",
+          "corps": {
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+              {
+                "op": "replace",
+                "path": "active",
+                "value": true
+              }
+            ]
+          }
+        }
+      ],
+      "effet": {
+        "compte": "u4",
+        "isActive": true
+      }
+    },
+    {
+      "nom": "rien n'a changé",
+      "lucca": {
+        "id": 5,
+        "login": "p5",
+        "mail": "p5@entreprise.example",
+        "firstName": "Camille",
+        "lastName": "Martin5",
+        "department": {
+          "id": 3,
+          "name": "Comptabilité"
+        },
+        "dtContractStart": "2024-01-08T00:00:00",
+        "dtContractEnd": null
+      },
+      "comptes_humanix": [
+        {
+          "id": "u5",
+          "userName": "p5@entreprise.example",
+          "displayName": "Camille Martin5",
+          "active": true,
+          "urn:humanix:scim:schemas:extension:User:1.0": {
+            "role": "LEARNER",
+            "service": "Comptabilité"
+          }
+        }
+      ],
+      "envoye": [],
+      "effet": {}
+    }
+  ]
+}

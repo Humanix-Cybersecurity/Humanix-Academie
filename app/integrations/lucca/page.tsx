@@ -7,11 +7,11 @@ import CopyableSnippet from "@/components/CopyableSnippet";
 export const metadata = {
   title: "Connecteur Lucca - Humanix Académie",
   description:
-    "Synchronisation HR auto : nouveau collaborateur dans Lucca → compte Humanix créé + onboarding cyber poussé. Connecteur Python souverain 🇫🇷.",
+    "Arrivée dans Lucca : le compte Humanix est créé. Départ : il est désactivé. Connecteur Python open source (MIT), à lancer chez vous.",
 };
 
-const CRON_SNIPPET = `# Toutes les heures, sync Lucca → Humanix
-0 * * * * cd /opt/humanix-lucca && set -a && . ./.env && set +a \\
+const CRON_SNIPPET = `# Une fois par jour : un départ se lit à la date de fin du contrat
+0 5 * * * cd /opt/humanix-lucca && set -a && . ./.env && set +a \\
   && python humanix_lucca_connector.py >> /var/log/humanix-lucca.log 2>&1`;
 
 export default function LuccaIntegrationPage() {
@@ -28,9 +28,14 @@ export default function LuccaIntegrationPage() {
           </span>
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-          Le mouvement HR de votre Lucca pilote automatiquement la vie cyber de
-          vos collaborateurs dans Humanix : compte créé à l'embauche, onboarding
-          poussé, soft-delete au départ. 100 % souverain, 100 % automatique.
+          Les arrivées et les départs enregistrés dans Lucca tiennent à jour les
+          comptes Humanix : compte créé le premier jour du contrat, désactivé le
+          lendemain du dernier, nom et service alignés sur Lucca.
+        </p>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-3xl mx-auto mt-3">
+          Connecteur écrit d'après la documentation publique de l'API de Lucca.
+          Il n'a été essayé contre aucun compte Lucca réel : commencez par le
+          mode d'essai, qui n'écrit rien.
         </p>
       </header>
 
@@ -47,27 +52,37 @@ export default function LuccaIntegrationPage() {
         </h2>
         <ol className="space-y-3 text-sm">
           <li>
-            <strong>1. Lucca</strong> - un nouveau collaborateur est créé par RH
-            (ou import via API).
+            <strong>1. Lucca</strong> - une personne est enregistrée, avec les
+            dates de son contrat.
           </li>
           <li>
-            <strong>2. Connecteur Humanix</strong> - déclenché en cron horaire,
-            pull les nouveaux users via <code>/api/v3/users</code>.
+            <strong>2. Connecteur</strong> - lancé une fois par jour, il lit
+            toutes les personnes de Lucca, parties comprises (
+            <code>/api/v3/users</code> avec <code>formerEmployees=true</code>
+            ).
           </li>
           <li>
-            <strong>3. SCIM v2 Humanix</strong> - POST /scim/v2/Users → compte
-            créé avec <code>role=LEARNER</code> et{" "}
-            <code>service=&lt;département Lucca&gt;</code>.
+            <strong>3. Arrivée</strong> - à partir du premier jour du contrat,{" "}
+            <code>POST /scim/v2/Users</code> crée le compte avec{" "}
+            <code>role=LEARNER</code> et le service lu dans Lucca. Humanix lui
+            affecte les parcours obligatoires de votre espace. Aucun courriel
+            n'est envoyé : la personne se connecte comme les autres.
           </li>
           <li>
-            <strong>4. Magic link</strong> - Humanix envoie automatiquement le
-            lien d'accès au collaborateur, avec module onboarding cyber
-            prioritaire.
+            <strong>4. Vie du contrat</strong> - le nom et le service suivent
+            Lucca. Rien n'est écrit quand rien n'a changé, et le rôle n'est
+            jamais modifié.
           </li>
           <li>
-            <strong>5. Au départ</strong> - Lucca passe le user en{" "}
-            <code>isActive=false</code>, le connecteur le détecte, soft-delete
-            côté Humanix (historique conservé pour audit).
+            <strong>5. Départ</strong> - Lucca n'a pas de champ « actif » : le
+            connecteur lit la date de fin du contrat (<code>dtContractEnd</code>
+            ). Le lendemain du dernier jour, il désactive le compte ;
+            l'historique de formation est conservé.
+          </li>
+          <li>
+            <strong>Ce qu'il ne touche pas</strong> - un compte Humanix que
+            Lucca ne connaît pas (créé à la main, compte d'administration) n'est
+            jamais lu ni modifié.
           </li>
         </ol>
       </section>
@@ -78,12 +93,12 @@ export default function LuccaIntegrationPage() {
           id="setup-title"
           className="text-2xl font-extrabold text-primary-500 mb-3"
         >
-          Setup en 5 minutes
+          Mise en place
         </h2>
         <ol className="space-y-3 text-sm list-decimal list-inside">
           <li>
-            Lucca → <strong>Settings → API</strong> → générer une clé
-            application avec scope lecture utilisateurs.
+            Lucca → <strong>Paramètres → Clé API</strong> → générer une clé qui
+            lit les utilisateurs.
           </li>
           <li>
             Humanix →{" "}
@@ -107,7 +122,7 @@ export default function LuccaIntegrationPage() {
           <li>
             Tester : <code>python humanix_lucca_connector.py --dry-run</code>
           </li>
-          <li>Activer en cron (1×/h recommandé) :</li>
+          <li>Planifier une exécution par jour :</li>
         </ol>
         <div className="mt-4">
           <CopyableSnippet code={CRON_SNIPPET} label="cron Lucca" />
@@ -149,22 +164,22 @@ export default function LuccaIntegrationPage() {
               <Row
                 lucca="firstName + lastName"
                 humanix="displayName + name"
-                notes="Mis à jour à chaque sync"
+                notes="Mis à jour à chaque exécution"
               />
               <Row
                 lucca="department.name"
                 humanix="service (extension Humanix)"
-                notes="Mappé automatiquement sur Group SCIM"
+                notes="Les groupes SCIM de Humanix se déduisent du service"
               />
               <Row
-                lucca="isActive"
+                lucca="dtContractStart, dtContractEnd"
                 humanix="active"
-                notes="false = soft-delete (historique conservé)"
+                notes="Désactivé le lendemain du dernier jour ; historique conservé"
               />
               <Row
-                lucca="(par défaut)"
+                lucca="(à la création)"
                 humanix="role = LEARNER"
-                notes="Élévation manuelle ADMIN/MANAGER côté Humanix"
+                notes="Le rôle se change dans Humanix ; le connecteur n'y touche plus ensuite"
               />
             </tbody>
           </table>
@@ -173,11 +188,12 @@ export default function LuccaIntegrationPage() {
 
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
         <h2 className="text-2xl font-extrabold mb-2">
-          100 % souverain, 100 % automatique 🇫🇷
+          Votre SIRH tient vos comptes à jour 🇫🇷
         </h2>
         <p className="opacity-90 mb-5">
-          Votre stack RH française parle à votre stack cyber française. Sans
-          intermédiaire US.
+          Un script Python sous licence MIT, que vous lancez chez vous : les
+          données vont de votre Lucca à votre espace Humanix, sans
+          intermédiaire.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link
