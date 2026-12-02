@@ -6,6 +6,170 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.19.0] - 2026-12-02 🔌 Chaque connecteur a été relu contre la documentation de son éditeur, et l'API contre sa spécification
+
+Vingt commits depuis la 1.18.0, presque tous de la même méthode : chaque
+connecteur a été confronté à la documentation de son éditeur, chaque route de
+l'API à ce que sa spécification annonce, chaque affirmation d'une page à ce
+que le code fait. Aucun connecteur relu n'en sort intact, et huit sont
+désormais dits en bêta, faute d'avoir été essayés sur un système réel.
+**Quatre changements demandent un geste après la mise à jour :**
+
+- **CISO Assistant** : toute connexion enregistrée s'arrête jusqu'à la saisie
+  d'un jeton d'accès personnel dans `/admin/integrations/ciso-assistant`. La
+  connexion par compte et mot de passe n'existe plus chez l'éditeur.
+- **SCIM** : une clé d'API existante ne fait plus que lire. Un annuaire déjà
+  branché doit recevoir une nouvelle clé, créée par un compte ADMIN avec la
+  case « Autoriser l'écriture SCIM ».
+- **Connecteur MCP** : `HUMANIX_BASE_URL` est obligatoire, et deux outils
+  sont retirés.
+- **Ponts HarfangLab et Mailinblack / Vade** : le pont exige un jeton
+  (`BRIDGE_TOKEN`), le connecteur HarfangLab une table « compte ; adresse »,
+  et la tâche planifiée « push » est à retirer.
+
+Les chiffres bougent aussi : un score de conformité gonflé par des comptes
+hors sièges baisse, et jusqu'à dix contrôles cessent d'être « conformes » dans
+les exports quand rien ne les prouve.
+
+### Security
+
+- **SCIM : écrire demande une clé créée pour cela.** Créer, modifier,
+  suspendre ou supprimer un compte par SCIM demande une clé d'API qui porte
+  la portée `scim`, que seul un compte ADMIN peut créer, par une case de la
+  console. Une clé ordinaire lit, et reçoit 403 sur toute écriture. Un compte
+  SUPERADMIN ne se gère pas par SCIM. Chaque écriture sensible par
+  l'annuaire, et chaque création, révocation ou suppression de clé, s'écrit
+  au journal d'audit. **Mise à jour recommandée pour toute instance où des
+  clés d'API ont été créées** ; le détail fait l'objet d'un avis de sécurité
+  du dépôt, publié après la livraison du service hébergé. (#1088)
+- **Pont GLPI : ce qui vient d'un message signalé est échappé.** Le sujet et
+  l'expéditeur d'un message signalé sont ceux du courriel d'un attaquant, et
+  GLPI lit le contenu d'un ticket comme du HTML : le pont les y écrivait tels
+  quels. Le corps reçu est aussi borné à 256 Kio avant lecture. (#1085)
+- **Pont Mailinblack / Vade : un jeton, et l'écoute locale.** Il écoutait
+  toutes les interfaces, sans authentification. Il exige un jeton et n'écoute
+  que la machine par défaut. (#1079)
+- **Connecteur MCP : plus d'URL par défaut.** La clé d'API part en en-tête
+  vers `HUMANIX_BASE_URL`, dont le défaut était un nom qui ne résout pas. La
+  variable devient obligatoire, et le guide ne renvoie plus vers un paquet
+  npm qui n'était pas publié : le nom est réservé depuis par un paquet sans
+  code. (#1071)
+- **Une faille se signalait à une adresse d'un domaine tiers.**
+  `docs/MARKETPLACE_SECURITY.md` donnait une adresse d'un domaine qui n'est
+  pas le nôtre. Le document donne le contact de `SECURITY.md`. Les autres
+  noms de tiers cités par le dépôt et par le contenu sont retirés avec lui :
+  un lien public, des expéditeurs de repli, des exemples. (#1072, #1073,
+  #1074)
+
+### Changed
+
+- **CISO Assistant : connexion par jeton d'accès personnel.** La route de
+  connexion par mot de passe a disparu chez l'éditeur à sa version 3.18.3 :
+  le client, la console et les scripts envoient le jeton, qui ne sort jamais
+  du client, journaux compris. Le responsable d'un objet est désormais un
+  acteur, comme l'éditeur l'attend depuis sa version 3.10.0. L'envoi des
+  campagnes est retiré : chacune créait une évaluation de conformité par
+  référentiel chargé. (#1083)
+- **Export de conformité : une pièce ne vaut preuve que si elle laisse une
+  trace.** Tout contrôle dont les preuves sont des documents était tenu pour
+  conforme, sans rien vérifier, y compris cinq contrôles sans aucune pièce.
+  Le contrat de sous-traitance vaut preuve si l'organisation a accepté les
+  CGV en ligne, le registre selon l'étape du parcours RGPD ; sans trace, le
+  contrôle est « non évalué ». Deux preuves renvoyaient vers des pages qui
+  n'existent pas. (#1080)
+- **Score de conformité : une seule population.** Les sièges étaient les
+  comptes d'apprenant actifs, les épisodes comptés ceux de tous les comptes :
+  le score pouvait dépasser 100. La même règle sert maintenant à la route, au
+  rapport PDF, à la console et aux métriques de l'export. Le paramètre
+  `since` de `/api/v1/evidence-export`, qui ne filtrait rien, est retiré, et
+  le document OSCAL est valide au schéma officiel du NIST. (#1078)
+- **Connecteur MCP : quatre outils au lieu de six.** Trois outils appelaient
+  des routes que le produit n'a jamais servies. Deux sont retirés, le
+  troisième appelle la bonne route, et un argument non déclaré est refusé au
+  lieu d'être ignoré. (#1075)
+- **Huit connecteurs en bêta.** SCIM v2, Microsoft Sentinel, Splunk, Lucca,
+  GLPI, Sekoia.io, HarfangLab et le pont pour les filtres de messagerie
+  n'ont été essayés contre aucun système réel : leurs pages, le hub et la
+  page presse le disent. Le hub compte 8 connecteurs livrés et 8 en bêta.
+  SCIM est ouvert dès l'offre Pro, comme le code le faisait déjà. (#1079,
+  #1087)
+- **Les annonces sur les connecteurs disent ce qui est vrai.** Vade, racheté
+  par l'allemand Hornetsecurity, lui-même racheté par l'américain Proofpoint,
+  n'est plus dit souverain ; aucune compatibilité du format OSCAL n'est
+  promise avec un outil nommé ; quatre liens vers des dépôts qui n'existent
+  pas sont corrigés. (#1081)
+
+### Fixed
+
+- **SCIM : PATCH fonctionne.** La route cherchait le tableau des opérations
+  sous une clé accentuée depuis mai 2026 : tout PATCH standard recevait 400,
+  de la 1.0.0 à la 1.18.0, et un annuaire ne pouvait pas désactiver un compte
+  par ce moyen. Derrière, `"False"` en chaîne, que Microsoft Entra ID envoie,
+  laissait le compte actif. Une suspension par l'annuaire s'écrit au journal
+  d'audit. La même passe d'accents avait cassé six ancres de sommaire des
+  pages légales et deux entrées du fil d'Ariane de la console. (#1084)
+- **Sekoia et GLPI envoient ce que leurs API attendent.** Le connecteur
+  Sekoia postait un corps que l'API d'ingestion ne documente pas, et comptait
+  un lot comme reçu sur un simple code 200. Le pont GLPI inversait l'échelle
+  d'urgence : un signalement partait en urgence basse. (#1085)
+- **Lucca : un départ est enfin vu.** Le connecteur lisait un champ que l'API
+  de Lucca n'a pas, et ne demandait pas les personnes parties : aucun compte
+  n'était désactivé. Il lit les dates du contrat, toutes les pages, et ne
+  crée plus de compte à une adresse inventée. (#1089)
+- **Splunk et Sentinel ne lisent que ce que l'export contient.** Des seuils
+  de 40, 60 et 80 sur un score exporté entre 0 et 1, un champ absent de
+  l'export, un classeur dont la période ne s'appliquait à aucune requête.
+  (#1082)
+- **Correspondances pour CISO Assistant.** Deux fichiers sur cinq visaient
+  des identifiants que CISO Assistant ne connaît pas ou n'évalue pas : il les
+  chargeait sans rien dire, et la ligne restait sans effet. ISO 27001, RGPD
+  et NIS2 passent en version 2. (#1086)
+- **Ponts HarfangLab et Mailinblack / Vade.** Ils appelaient la boucle fermée
+  avec une saison qui n'a jamais existé et des comptes de session là où la
+  route attend des adresses : rien n'était assigné. Aucun des deux éditeurs
+  de filtres ne documente de webhook sortant : le pont est annoncé comme un
+  récepteur générique. (#1079)
+- **La table des menaces comprend le français.** « Fraude au président » ou
+  « hameçonnage » ne rendaient rien, et la correspondance par morceaux de
+  mots assignait le module des développeurs sur « devez ». Les accents sont
+  repliés, les expressions comprises, et une clé ne répond plus qu'à des mots
+  entiers. (#1076)
+- **La spécification OpenAPI décrit ce que les routes rendent.** Elle
+  annonçait des champs, des paramètres et des enveloppes qui n'existent pas,
+  et taisait trois routes servies. Un test valide désormais la réponse de
+  chaque route contre son schéma. (#1077)
+
+### Exploitation
+
+- **Schéma : une colonne ajoutée**, `tokenEnc`, sur la connexion CISO
+  Assistant. Rien n'est retiré ni assoupli : la version précédente repose son
+  schéma sans échec, ce qui a été essayé sur un PostgreSQL jetable. (#1083)
+- **`.env.example`** : `CISO_TOKEN` remplace `CISO_USERNAME` et
+  `CISO_PASSWORD`, qui ne servent qu'à un script de contrôle en
+  développement. (#1083)
+- **Les tests Python des connecteurs ne tournent pas dans la CI.** Ils se
+  lancent à la main, sans dépendance ni réseau. Des tests du produit lisent
+  les scripts et partagent leurs exemples, mais ne voient pas tout : pour
+  les deux ponts de la boucle fermée, 17 des 29 défauts corrigés ne sont vus
+  que par les tests Python.
+
+### Dépendances
+
+Aucune montée dans cette version.
+
+### Connu
+
+- **`cross-spawn` 7.0.6** : deux avis (GHSA-ghv9-86vm-4v8m,
+  GHSA-w3gc-668g-rf8f) qui ne concernent que Windows. Il vient d'ESLint à la
+  racine, et du SDK MCP dans le connecteur, dont le serveur ne le charge
+  pas. Le correctif 7.1.2 est trop jeune pour la garde des sept jours ;
+  l'acceptation est datée jusqu'au 10 décembre 2026. (#1070)
+- **Aucun des huit connecteurs en bêta n'a été essayé contre un système
+  réel**, ni le connecteur CISO Assistant depuis son passage au jeton : les
+  tests emploient des doublures et les corps que documentent les éditeurs.
+- **`/api/v1/progress` rend au plus 500 lignes**, sans moyen de demander la
+  suite.
+
 ## [1.18.0] - 2026-11-30 🔎 Ce que le produit affirme a été vérifié sur sources, et la veille de sécurité ne dit plus vert sans avoir regardé
 
 Trente et un commits depuis la 1.17.0. Le premier motif de cette version est
