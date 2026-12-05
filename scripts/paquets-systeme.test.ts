@@ -47,6 +47,7 @@ describe("la date de rafraichissement des paquets systeme", () => {
       const lignes = stage.split("\n");
       const arg = lignes.indexOf("ARG PAQUETS_SYSTEME");
       const apk = lignes.findIndex(lanceApk);
+      // La date est citee dans l'etape, avant le premier appel a apk.
       expect(arg, "ARG PAQUETS_SYSTEME absent du stage").toBeGreaterThan(0);
       expect(apk, "aucune etape apk dans le stage").toBeGreaterThan(arg);
       // Une etape qui ne cite pas la date ne serait pas refaite avec elle.
@@ -57,21 +58,28 @@ describe("la date de rafraichissement des paquets systeme", () => {
   );
 
   it("aucune etape apk n'echappe a la date", () => {
-    expect(dockerfile.split("\n").filter(lanceApk)).toHaveLength(stages.length);
+    // Deux lignes apk par stage : la mise a jour, puis l'installation.
+    expect(dockerfile.split("\n").filter(lanceApk)).toHaveLength(
+      stages.length * 2,
+    );
   });
 });
 
-describe("ce que l'etape installe", () => {
+describe("ce que l'etape fait", () => {
   it.each(stages.map((s) => [/ AS (\w+)/.exec(s)![1], s]))(
-    "le stage %s met a jour OpenSSL et ses deux bibliotheques",
+    "le stage %s met a jour tous les paquets de l'image de base, puis installe les notres",
     (_nom, stage) => {
-      const etape = stage.split("\n").find(lanceApk) ?? "";
-      // --upgrade : libssl3 et libcrypto3 sont deja dans l'image de base, un
-      // `apk add` sans cette option les laisserait a leur version.
-      expect(etape).toContain("--upgrade");
-      expect(etape).toContain("--no-cache");
-      for (const paquet of ["openssl", "libssl3", "libcrypto3", "libc6-compat"])
-        expect(etape.split(/\s+/), paquet).toContain(paquet);
+      const lignes = stage.split("\n");
+      const arg = lignes.indexOf("ARG PAQUETS_SYSTEME");
+      const fin = lignes.findIndex((l, n) => n > arg && !l.endsWith("\\"));
+      const etape = lignes.slice(arg + 1, fin + 1).join("\n");
+      // Mettre a jour seulement les paquets nommes laissait les autres a la
+      // version de l'image de base : BusyBox est reste vulnerable ainsi.
+      expect(etape).toMatch(/apk upgrade --no-cache/);
+      expect(etape).toMatch(/apk add --no-cache libc6-compat openssl/);
+      expect(etape.indexOf("apk upgrade")).toBeLessThan(
+        etape.indexOf("apk add"),
+      );
     },
   );
 });
