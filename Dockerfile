@@ -9,16 +9,21 @@
 # (CVE-2026-107494, CVE-2026-124709) corriges la veille par Alpine en
 # 3.5.10-r0, alors que l'image portait toujours la 3.5.9-r1.
 #
-# Changer cette date refait l'etape dans les trois stages, et `--upgrade` met
-# a jour ce que l'image de base porte deja (libssl3, libcrypto3). A faire quand
-# l'analyse de l'image signale un paquet systeme dont le correctif existe.
-ARG PAQUETS_SYSTEME=2026-12-02
+# Changer cette date refait l'etape dans les trois stages. L'etape met a jour
+# TOUS les paquets de l'image de base (`apk upgrade`), puis installe les notres.
+# Le 2026-12-02 elle ne mettait a jour que les paquets qu'elle nommait : BusyBox
+# 1.37.0-r32, publie par Alpine la veille pour CVE-2026-140044, est reste
+# dehors, et l'analyse l'a signale le 2026-12-03. A faire quand l'analyse de
+# l'image signale un paquet systeme dont le correctif existe : changer la date,
+# rien d'autre.
+ARG PAQUETS_SYSTEME=2026-12-05
 
 # Stage 1 : dependencies
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
-  && apk add --no-cache --upgrade libc6-compat openssl libssl3 libcrypto3
+  && apk upgrade --no-cache \
+  && apk add --no-cache libc6-compat openssl
 WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma
@@ -28,7 +33,8 @@ RUN npm install --legacy-peer-deps --no-audit --no-fund
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
-  && apk add --no-cache --upgrade libc6-compat openssl libssl3 libcrypto3
+  && apk upgrade --no-cache \
+  && apk add --no-cache libc6-compat openssl
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -185,7 +191,8 @@ RUN npx esbuild \
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
-  && apk add --no-cache --upgrade libc6-compat openssl libssl3 libcrypto3
+  && apk upgrade --no-cache \
+  && apk add --no-cache libc6-compat openssl
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
