@@ -6,6 +6,100 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.20.0] - 2026-12-06 📜 Le contrat de sous-traitance laisse une trace, et l'image reçoit tous les correctifs d'Alpine
+
+Trois commits depuis la 1.19.1. Le premier donne à chaque organisation le
+moyen de laisser la trace de son contrat de sous-traitance, celle que l'export
+de conformité exige depuis la 1.19.0. Les deux autres ferment des avis de
+sécurité : BusyBox dans l'image, `cross-spawn` dans les verrous. **Le schéma
+gagne quatre colonnes facultatives.**
+
+### Added
+
+- **Accepter les conditions générales en vigueur depuis la facturation.** Sur
+  `/admin/billing`, une carte « Conditions générales de vente » dit ce qui est
+  enregistré pour l'organisation. Si elle est abonnée en ligne et n'a pas
+  accepté la version en vigueur, son compte ADMIN peut le faire, par une case
+  à cocher qui nomme l'organisation, la version des conditions et le contrat
+  de sous-traitance qui en fait partie. Ni un compte RSSI ni l'opérateur de la
+  plateforme ne peuvent accepter à sa place. Une version déjà acceptée n'est
+  jamais réécrite : sa date fait foi. (#1091)
+- **Noter un contrat signé hors du produit.** Sur la fiche d'une organisation,
+  l'opérateur de la plateforme note la date de signature du contrat de
+  sous-traitance d'une offre Enterprise ou d'un revendeur, avec une référence
+  qui dit où la pièce est conservée. Une note erronée se retire. La pièce
+  signée reste chez Humanix : le produit n'en garde que la trace. (#1091)
+- **Les trois écritures vont au journal d'audit.** L'acceptation y garde la
+  phrase acceptée, la personne et la date. (#1091)
+
+### Changed
+
+- **Ce qui prouve le contrat de sous-traitance dans l'export de conformité.**
+  Le contrat est prouvé par des conditions générales acceptées en ligne en
+  version 1.1 ou suivante, ou par une signature notée par l'opérateur. Des
+  conditions d'une version antérieure, ou sans version enregistrée, ne le
+  prouvent plus : avant la 1.1, elles prévoyaient un contrat signé à part. La
+  note de portée de l'export dit laquelle des deux traces fonde le statut, ou
+  pourquoi il n'y en a pas. Trois contrôles en dépendent : RGPD article 28,
+  ISO 27001 A.6.6, SOC 2 CC9.2. La spécification de l'API dit les deux
+  traces. (#1091)
+
+### Security
+
+- **BusyBox 1.37.0-r32 dans l'image.** L'analyse planifiée signalait depuis
+  le 3 décembre un avis de gravité haute, CVE-2026-140044, sur `busybox`,
+  `busybox-binsh` et `ssl_client` en 1.37.0-r31. Alpine le corrigeait depuis
+  le 1er décembre. (#1094)
+- **`cross-spawn` 7.1.2 dans les deux verrous**, la racine et le connecteur
+  MCP. Trois avis de la même famille (GHSA-ghv9-86vm-4v8m,
+  GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh), qui ne concernent que Windows,
+  sont corrigés. Les deux acceptations datées de la 1.19.0 sont levées : le
+  dépôt n'en porte plus aucune. `cross-spawn` n'entre pas dans l'image.
+  (#1095)
+
+### Fixed
+
+- **L'étape des paquets système ne mettait à jour que ceux qu'elle nommait.**
+  Celle de la 1.19.1 mettait à jour OpenSSL et ses deux bibliothèques, et
+  laissait les autres paquets à la version de l'image de base : le correctif
+  de BusyBox, publié avant la 1.19.1, n'y est pas entré. L'étape met
+  désormais à jour tous les paquets de l'image de base, puis installe les
+  nôtres. Un correctif d'Alpine n'a plus besoin d'être nommé pour entrer dans
+  l'image. (#1094)
+
+### Exploitation
+
+- **Schéma : quatre colonnes facultatives sur `Tenant`** (`dpaSignedAt`,
+  `dpaReference`, `dpaRecordedAt`, `dpaRecordedBy`). Rien n'est retiré, et
+  l'ancienne version tourne sur le nouveau schéma. Au retour arrière vers la
+  1.19.1, les notes de l'opérateur sont perdues ; les organisations restent.
+- **Rien ne change à la livraison pour une organisation sans acceptation ni
+  signature enregistrée** : ses trois contrôles restent « non évalué » tant
+  qu'une des deux traces n'existe pas.
+- **Auto-hébergement : reconstruire l'image.** La date `PAQUETS_SYSTEME`
+  passe au 5 décembre, ce qui fait refaire l'étape à la prochaine
+  construction.
+
+### Dépendances
+
+`cross-spawn` passe de 7.0.6 à 7.1.2 (dépendance de développement à la racine,
+dépendance du SDK MCP dans le connecteur). Paquets système d'Alpine :
+`busybox`, `busybox-binsh` et `ssl_client` passent de 1.37.0-r31 à 1.37.0-r32,
+`zlib` de 1.3.2-r1 à 1.4-r0, `apk-tools` et `libapk` de 3.0.9-r0 à 3.0.11-r0.
+C'est ce que le journal de construction de l'image a relevé ; son analyse ne
+signale plus rien, toutes gravités confondues.
+
+### Connu
+
+- **Les deux écrans du contrat de sous-traitance n'ont pas été ouverts dans
+  un navigateur avant cette version** : la carte et la section sont rendues
+  et lues par leurs tests.
+- **Une acceptation en ligne d'avant le 27 septembre 2026 ne se reconstitue
+  pas** : les conditions d'alors prévoyaient un contrat signé à part. Elle se
+  note par l'opérateur, pièce à l'appui.
+- Ce que la 1.19.0 range sous « Connu » reste vrai, sauf la ligne sur
+  `cross-spawn`.
+
 ## [1.19.1] - 2026-12-02 🔒 OpenSSL à jour dans l'image, et ses paquets système suivent enfin Alpine
 
 Un commit depuis la 1.19.0, publiée le même jour. L'analyse de son image a
