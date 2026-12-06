@@ -61,48 +61,4 @@
 #
 #   gh api advisories/<GHSA> --jq .withdrawn_at
 
-vulnerabilities:
-  # cross-spawn 7.0.6 : injection de commande SOUS WINDOWS quand la commande
-  # lancee est un fichier batch (.bat, .cmd), que cross-spawn fait passer
-  # par cmd.exe. Deux avis hauts de la meme famille, publies par l'amont le
-  # 2026-11-28 :
-  #   - GHSA-ghv9-86vm-4v8m / CVE-2026-137199, corrige en 7.1.0. Revu par
-  #     GitHub le 2026-12-01, qui le note "critical" (l'amont dit "high") :
-  #     npm audit le rapporte depuis ce matin-la ;
-  #   - GHSA-w3gc-668g-rf8f / CVE-2026-137197, corrige en 7.1.1 : la 7.1.0
-  #     ne couvrait pas tous les cas. Pas encore dans la base de GitHub au
-  #     2026-12-01 ; accepte d'avance, pour que sa revue ne remette pas
-  #     toutes les PR au rouge.
-  # Un troisieme, GHSA-m6qr-m48x-3xhh, est moyen : il ne bloque pas.
-  #
-  # LE CORRECTIF EXISTE, IL EST TROP JEUNE. 7.1.0 et 7.1.1 datent du
-  # 2026-11-28, 7.1.2 du 2026-11-29 (elle repare une regression de la
-  # 7.1.0). La garde des sept jours du poste les refuse, et trois versions
-  # en dix heures montrent a quoi elle sert. La 7.1.2 devient eligible le
-  # 2026-12-06 a 03:57 UTC.
-  #
-  # Ou il se trouve :
-  #   - connectors/mcp-server : dependance du SDK MCP, qui ne le charge que
-  #     dans son transport CLIENT (client/stdio.js, pour lancer un serveur).
-  #     Notre connecteur est un serveur : il n'importe que server/index.js,
-  #     server/stdio.js et types.js, et ne lance aucun processus. C'est ce
-  #     verrou, audite dev inclus, qui met en rouge le controle exige
-  #     "npm audit" de toutes les PR ;
-  #   - racine : sous ESLint seulement. `npm ls cross-spawn --omit=dev` ne
-  #     rend rien, et `npm prune --omit=dev` le retire de l'image.
-  #
-  # Pourquoi c'est acceptable : la faille demande Windows ET un argument
-  # fourni par l'attaquant a une commande batch. Le produit et la CI
-  # tournent sous Linux, le poste de developpement est un Mac, et aucun de
-  # nos appels ne passe d'entree d'utilisateur a cross-spawn.
-  #
-  # A partir du 2026-12-06 : `npm update cross-spawn --package-lock-only` a
-  # la racine et dans connectors/mcp-server (7.1.2, ou la plus recente
-  # eligible), puis retirer ces deux entrees. D'ici la, a chaque tour :
-  #   gh api advisories/GHSA-ghv9-86vm-4v8m --jq .withdrawn_at
-  - id: GHSA-ghv9-86vm-4v8m
-    statement: "cross-spawn : Windows seulement, correctif 7.1.2 trop jeune pour la garde des sept jours (eligible le 2026-12-06), jamais charge par le serveur MCP, dependance de developpement a la racine"
-    expired_at: 2026-12-10
-  - id: GHSA-w3gc-668g-rf8f
-    statement: "cross-spawn : second avis de la meme famille, corrige en 7.1.1, meme analyse et meme echeance que GHSA-ghv9-86vm-4v8m"
-    expired_at: 2026-12-10
+vulnerabilities: []
