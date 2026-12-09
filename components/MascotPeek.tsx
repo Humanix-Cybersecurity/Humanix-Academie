@@ -29,7 +29,7 @@ const MESSAGES: {
 }[] = [
   {
     match: (p) => p.startsWith("/audit-flash"),
-    text: "5 minutes pour savoir où vous en êtes - et un PDF brandé en sortie. Promis !",
+    text: "5 minutes pour savoir où vous en êtes, sans donner d'adresse email. Promis !",
   },
   {
     match: (p) => p.startsWith("/tarifs"),
