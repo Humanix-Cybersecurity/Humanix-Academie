@@ -73,7 +73,7 @@ function texte(source: string): string {
   return source
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&apos;/g, "'")
-    .replace(/&nbsp;|[  ]/g, " ")
+    .replace(/&nbsp;|[\u00a0\u202f]/g, " ")
     .replace(/\s+/g, " ");
 }
 function liens(source: string): string[] {
