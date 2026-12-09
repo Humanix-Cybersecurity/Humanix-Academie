@@ -94,11 +94,18 @@ export default function BusinessImpactView({
             />
           </div>
           <div className="bg-white rounded-xl p-3 mt-3">
-            <p className="text-xs text-gray-500 mb-1">Avec Humanix</p>
-            <p className="text-2xl font-extrabold text-success">
-              {impact.estimatedAnnualSaving.toLocaleString("fr-FR")} €
+            <p className="text-xs text-gray-500 mb-1">
+              Avec Humanix (simulation)
             </p>
-            <p className="text-xs text-gray-500">économie attendue / an</p>
+            <p className="text-2xl font-extrabold text-success">
+              {impact.netAnnualGain.toLocaleString("fr-FR")} €
+            </p>
+            <p className="text-xs text-gray-500">
+              gain net estimé par an :{" "}
+              {impact.grossAnnualSaving.toLocaleString("fr-FR")} € de pertes
+              évitées, moins {impact.humanixAnnualCost.toLocaleString("fr-FR")}{" "}
+              € de coût Humanix
+            </p>
           </div>
         </div>
       </div>

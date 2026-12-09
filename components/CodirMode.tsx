@@ -28,8 +28,14 @@ export type CodirModeProps = {
   scoreVerdictColor: "green" | "amber" | "orange" | "red";
   expectedAnnualLoss: number; // EUR
   incidentProbabilityPct: number; // 0..100
-  estimatedAnnualSaving: number; // EUR
-  roiMultiplier: number;
+  /** Les lignes de la simulation, cf. lib/business-impact-economie.ts. */
+  simulation: {
+    rapport: string;
+    pertesEvitees: string;
+    cout: string;
+    gainNet: string;
+    hypotheses: string;
+  };
   totalSeats: number;
   topActions: Action[];
   tenantName: string;
@@ -174,19 +180,23 @@ export default function CodirMode(props: CodirModeProps) {
                 </p>
               </div>
 
-              {/* ROI */}
+              {/* Simulation economie / cout */}
               <div className="rounded-3xl border-2 border-green-200 bg-green-50 p-8">
                 <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">
-                  ROI Humanix
+                  Simulation : économie ÷ coût
                 </p>
                 <p className="text-7xl sm:text-8xl font-extrabold text-green-600 leading-none mt-3">
-                  ×{props.roiMultiplier}
+                  {props.simulation.rapport}
                 </p>
                 <p className="text-sm text-gray-700 mt-3">
-                  Économie estimée :{" "}
-                  <strong>
-                    {props.estimatedAnnualSaving.toLocaleString("fr-FR")} €/an
-                  </strong>
+                  {props.simulation.pertesEvitees}
+                  <br />
+                  {props.simulation.cout}
+                  <br />
+                  <strong>{props.simulation.gainNet}</strong>
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {props.simulation.hypotheses}
                 </p>
               </div>
             </div>

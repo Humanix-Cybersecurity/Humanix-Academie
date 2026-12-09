@@ -11,6 +11,7 @@
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { computeBusinessImpact, VERDICT_LABEL } from "@/lib/business-impact";
+import { lignesSimulation } from "@/lib/business-impact-economie";
 import {
   buildAllExplanations,
   METHODOLOGY_LIMITATIONS,
@@ -50,12 +51,13 @@ export default async function AdminBusinessPage() {
   const verdict = VERDICT_LABEL[impact.scoreVerdict];
   const tenantName = tenant?.name ?? "Votre organisation";
   const explanations = buildAllExplanations(impact);
+  const simulation = lignesSimulation(impact);
 
   return (
     <>
       <AdminPageHeader
         title="Impact business"
-        description="Combien la cyber vous fait gagner - concret, en euros. Ce que votre assureur et votre COMEX veulent voir."
+        description="Une simulation, en euros, de ce que la sensibilisation évite et de ce qu'elle coûte. Les hypothèses sont affichées avec chaque chiffre."
         actions={
           <CodirMode
             collectiveScore={impact.collectiveScore}
@@ -65,8 +67,7 @@ export default async function AdminBusinessPage() {
             incidentProbabilityPct={Math.round(
               impact.incidentProbability12m * 100,
             )}
-            estimatedAnnualSaving={impact.estimatedAnnualSaving}
-            roiMultiplier={impact.roiMultiplier}
+            simulation={simulation}
             totalSeats={impact.totalSeats}
             topActions={impact.topActions}
             tenantName={tenantName}
@@ -82,9 +83,7 @@ export default async function AdminBusinessPage() {
           expectedAnnualLoss={impact.expectedAnnualLoss}
           incidentProbability12m={impact.incidentProbability12m}
           estimatedIncidentCost={impact.estimatedIncidentCost}
-          roiMultiplier={impact.roiMultiplier}
-          estimatedAnnualSaving={impact.estimatedAnnualSaving}
-          humanixAnnualCost={impact.humanixAnnualCost}
+          simulation={simulation}
         />
 
         {/* Methodologie & sources - placee tout de suite apres le hero pour

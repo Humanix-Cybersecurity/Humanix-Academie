@@ -4,20 +4,17 @@
 // Les chiffres sont des ordres de grandeur publics - la valeur ajoutee
 // pour le dirigeant est de RAPPORTER les efforts cyber a leur impact economique.
 import { db } from "@/lib/db";
+import {
+  simulerEconomie,
+  type EconomieSimulee,
+} from "@/lib/business-impact-economie";
 
-export type BusinessImpact = {
+export type BusinessImpact = EconomieSimulee & {
   // Score collectif
   collectiveScore: number;
   scoreVerdict: "excellent" | "bon" | "a_surveiller" | "a_risque";
 
-  // Estimations financieres
-  estimatedIncidentCost: number; // EUR par incident (selon taille equipe)
-  incidentProbability12m: number; // 0..1
-  expectedAnnualLoss: number; // EUR (probabilite x cout)
-  humanixAnnualCost: number; // EUR
-  estimatedAnnualSaving: number; // EUR (loss evitee - cout)
-  roiMultiplier: number; // ROI (saving / cost)
-
+  // Simulation economique : cf. lib/business-impact-economie.ts
   // Donnees brutes
   totalSeats: number;
   averageRiskScore: number;
@@ -34,43 +31,6 @@ export type BusinessImpact = {
     difficulty: "easy" | "medium" | "hard";
   }[];
 };
-
-/**
- * Cout moyen d'un incident cyber par taille d'entreprise (sources : Tracfin 2024,
- * ANSSI cert-fr, baromètre Hiscox 2023).
- */
-function estimateIncidentCost(seats: number): number {
-  if (seats <= 10) return 18000;
-  if (seats <= 50) return 35000;
-  if (seats <= 100) return 65000;
-  if (seats <= 250) return 120000;
-  return 280000;
-}
-
-/**
- * Probabilite annuelle d'incident selon le score de risque collectif.
- * Calibrage : score 50 (PME non-formee) ≈ 25% probabilite (ANSSI 2024).
- */
-function probabilityFromScore(score: number): number {
-  if (score >= 85) return 0.04;
-  if (score >= 70) return 0.1;
-  if (score >= 55) return 0.2;
-  if (score >= 40) return 0.32;
-  return 0.45;
-}
-
-/**
- * Cout annuel Humanix selon la taille - grille mai 2026 (cf. lib/pricing.ts).
- * 3 paliers cloud : Starter (free <=5 / forfait 19EUR 6-15) -> Pro
- * (3EUR/u/mois, 2,50EUR en annuel, 16-250) -> Enterprise (devis 250+).
- * On prend les tarifs ANNUELS (engagement annuel = remise ~17%).
- */
-function estimateHumanixCost(seats: number): number {
-  if (seats <= 5) return 0; // Starter sub-tier free (forever-free)
-  if (seats <= 15) return 15 * 12; // Starter annuel = 15EUR/mois forfait
-  if (seats <= 250) return 2.5 * seats * 12; // Pro annuel = 2,50EUR/user/mois
-  return 5000; // Enterprise sur devis (estimation plancher annuelle)
-}
 
 export async function computeBusinessImpact(
   tenantId: string,
@@ -101,27 +61,7 @@ export async function computeBusinessImpact(
   else if (collectiveScore >= 40) scoreVerdict = "a_surveiller";
   else scoreVerdict = "a_risque";
 
-  const estimatedIncidentCost = estimateIncidentCost(totalSeats);
-  const incidentProbability12m = probabilityFromScore(collectiveScore);
-  const expectedAnnualLoss = Math.round(
-    estimatedIncidentCost * incidentProbability12m,
-  );
-
-  // Pour le ROI, on compare le scenario "PME non-formee" (score 50, prob ~25%)
-  // au scenario actuel - l'ecart est le "saving" attribuable a Humanix
-  const baselineProb = 0.25;
-  const baselineExpectedLoss = estimatedIncidentCost * baselineProb;
-  const savingFromTraining = baselineExpectedLoss - expectedAnnualLoss;
-
-  const humanixAnnualCost = estimateHumanixCost(totalSeats);
-  const estimatedAnnualSaving = Math.max(
-    0,
-    savingFromTraining - humanixAnnualCost,
-  );
-  const roiMultiplier =
-    humanixAnnualCost === 0
-      ? 0
-      : Math.round((savingFromTraining / humanixAnnualCost) * 10) / 10;
+  const economie = simulerEconomie(totalSeats, collectiveScore);
 
   // Trend : evolution sur 7 derniers jours (approximation : on prend les progress recents)
   const trend = await buildScoreTrend(tenantId);
@@ -159,12 +99,7 @@ export async function computeBusinessImpact(
   return {
     collectiveScore,
     scoreVerdict,
-    estimatedIncidentCost,
-    incidentProbability12m,
-    expectedAnnualLoss,
-    humanixAnnualCost,
-    estimatedAnnualSaving,
-    roiMultiplier,
+    ...economie,
     totalSeats,
     averageRiskScore,
     trend,
