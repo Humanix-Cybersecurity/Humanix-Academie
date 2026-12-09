@@ -3,9 +3,12 @@
 // Active uniquement quand DEMO_MODE=true
 "use client";
 
+import {
+  CHEMIN_EXPLORATION_APPRENANT,
+  cheminSituationApprenant,
+} from "@/lib/demo-mode/parcours-guide";
 import { useEffect, useState } from "react";
 import { getCsrfToken } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { switchDemoPlan, getDemoCurrentPlan } from "@/app/demo/actions";
 import { PLAN_LABEL, PLAN_EMOJI, type PlanId } from "@/lib/plans";
 
@@ -39,6 +42,10 @@ const ROLES: {
   description: string;
   email: string;
   target: string;
+  /** Libelle du bouton ; par defaut « Entrer comme <role> ». */
+  cta?: string;
+  /** Une seconde entree, sous la carte : meme compte, autre arrivee. */
+  secondaire?: { label: string; target: string };
   color: "accent" | "primary" | "amber";
 }[] = [
   {
@@ -47,9 +54,14 @@ const ROLES: {
     title: "Apprenant",
     who: "Yanis · Commercial",
     description:
-      "Parcours collaborateur : modules, mises en situation, quiz, badges, mascotte évolutive, boutique.",
+      "Commence par une situation : un email arrive, tu décides, Hex débriefe. Le catalogue, les quiz, les badges et la boutique restent ouverts ensuite.",
     email: "yanis@demo-pme.fr",
-    target: "/apprendre",
+    target: cheminSituationApprenant(),
+    cta: "Jouer une situation",
+    secondaire: {
+      label: "Explorer librement le parcours",
+      target: CHEMIN_EXPLORATION_APPRENANT,
+    },
     color: "accent",
   },
   {
@@ -81,7 +93,6 @@ export default function DemoPage() {
   const [loading, setLoading] = useState<RoleId | null>(null);
   const [planSyncing, setPlanSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
 
   // Sync le plan stocke en DB au chargement (pour pre-cocher le bon)
   useEffect(() => {
@@ -132,14 +143,26 @@ export default function DemoPage() {
       });
       const res = await fetch("/api/auth/callback/demo", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          // Sans cet en-tete, Auth.js repond par une redirection 302 vers
+          // la cible, que `fetch` suit : selon le navigateur, ce suivi
+          // echoue (« Failed to fetch ») alors que la session est posee, et
+          // la personne reste sur /demo avec une erreur. Avec lui, la
+          // reponse est un JSON 200 : c'est ce qu'envoie `signIn()` de
+          // next-auth/react.
+          "X-Auth-Return-Redirect": "1",
+        },
         body: body.toString(),
         // `same-origin` pour inclure le cookie __Secure-authjs.csrf-token
         credentials: "same-origin",
       });
       if (res.ok || res.redirected) {
         // La session cookie est desormais posee. On peut naviguer.
-        router.push(target);
+        // Chargement complet, pas une navigation client : on vient de
+        // changer de compte, et l'en-tete garderait sinon le nom du role
+        // precedent jusqu'au prochain rechargement.
+        window.location.assign(target);
       } else {
         setError("Connexion demo echouee. Verifie que le compte existe.");
       }
@@ -226,21 +249,32 @@ export default function DemoPage() {
               si descriptions de longueurs differentes. */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-stretch">
             {ROLES.map((r) => (
-              <DemoCard
-                key={r.id}
-                emoji={r.emoji}
-                title={r.title}
-                who={r.who}
-                description={r.description}
-                cta={
-                  loading === r.id
-                    ? "Connexion…"
-                    : `Entrer comme ${r.title.toLowerCase()}`
-                }
-                onClick={() => loginAs(r.id, r.email, r.target)}
-                loading={loading !== null}
-                color={r.color}
-              />
+              <div key={r.id} className="flex flex-col gap-2">
+                <DemoCard
+                  emoji={r.emoji}
+                  title={r.title}
+                  who={r.who}
+                  description={r.description}
+                  cta={
+                    loading === r.id
+                      ? "Connexion…"
+                      : (r.cta ?? `Entrer comme ${r.title.toLowerCase()}`)
+                  }
+                  onClick={() => loginAs(r.id, r.email, r.target)}
+                  loading={loading !== null}
+                  color={r.color}
+                />
+                {r.secondaire && (
+                  <button
+                    type="button"
+                    onClick={() => loginAs(r.id, r.email, r.secondaire!.target)}
+                    disabled={loading !== null}
+                    className="text-sm text-primary-600 dark:text-accent-300 underline underline-offset-4 hover:no-underline disabled:opacity-50 py-2"
+                  >
+                    {r.secondaire.label}
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -299,7 +333,7 @@ function DemoCard({
     <button
       onClick={onClick}
       disabled={loading}
-      className={`card text-left flex flex-col h-full bg-gradient-to-br ${accentClass} transition-all hover:scale-[1.02] hover:ring-4 ${ringClass} disabled:opacity-50 disabled:cursor-wait`}
+      className={`card text-left flex flex-col h-full flex-1 bg-gradient-to-br ${accentClass} transition-all hover:scale-[1.02] hover:ring-4 ${ringClass} disabled:opacity-50 disabled:cursor-wait`}
     >
       <div className="text-5xl mb-3" aria-hidden="true">
         {emoji}
