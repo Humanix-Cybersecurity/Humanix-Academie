@@ -13,8 +13,8 @@ export default async function Image() {
     kicker: "Diagnostic offert · 5 minutes",
     title: "Faisons le point. Tranquillement.",
     subtitle:
-      "Une photo bienveillante de votre maturité cyber, avec un PDF brandé reçu par mail.",
-    bullets: ["📄 PDF immédiat", "🇫🇷 100 % français", "🤝 Aucune relance auto"],
+      "Une photo bienveillante de votre maturité cyber, affichée à l'écran, sans email.",
+    bullets: ["✉️ Sans email", "🇫🇷 100 % français", "🤝 Aucune relance auto"],
     glyph: "🌿",
     accentColor: "#2E8B57", // success green
   });

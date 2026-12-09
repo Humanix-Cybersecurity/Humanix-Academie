@@ -26,7 +26,7 @@ import { ServiceJsonLd, BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 export const metadata: Metadata = {
   title: "Audit Cyber Flash gratuit en 5 minutes | Humanix Académie",
   description:
-    "Faites le point sur votre cybersécurité en 5 minutes. 15 questions, un rapport PDF avec vos forces, vos 3 leviers prioritaires et une feuille de route concrète. Pour particuliers, équipes et organisations de toute taille. 100 % gratuit, sans relance commerciale.",
+    "Faites le point sur votre cybersécurité en 5 minutes. 15 questions, un diagnostic affiché à l'écran sans donner d'adresse : votre score et vos leviers prioritaires. Rapport PDF facultatif. Pour particuliers, équipes et organisations de toute taille. 100 % gratuit, sans relance commerciale.",
   alternates: { canonical: "/audit-flash" },
   openGraph: {
     title: "Audit Cyber Flash gratuit en 5 minutes - Humanix",
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Audit Cyber Flash gratuit en 5 minutes - Humanix",
     description:
-      "Pas un examen. Une photo bienveillante de votre maturité cyber, avec un PDF reçu par mail.",
+      "Pas un examen. Une photo bienveillante de votre maturité cyber, affichée à l'écran, sans email. Rapport PDF facultatif.",
   },
 };
 
@@ -47,13 +47,13 @@ export default function AuditFlashPage() {
     <main id="main-content" className="overflow-x-hidden animate-fadeIn">
       <ServiceJsonLd
         name="Audit Cyber Flash gratuit"
-        description="Auto-évaluation de la maturité cyber en 5 minutes, 15 questions, rapport PDF envoyé par email. 100 % gratuit, sans relance commerciale, RGPD-compliant."
+        description="Auto-évaluation de la maturité cyber en 5 minutes, 15 questions, résultat affiché à l'écran sans email, rapport PDF facultatif. 100 % gratuit, sans relance commerciale, RGPD-compliant."
         url="/audit-flash"
         serviceType="Cybersecurity self-assessment"
         offers={{
           price: "0",
           priceCurrency: "EUR",
-          description: "Gratuit, rapport PDF envoyé par email",
+          description: "Gratuit, sans email, rapport PDF facultatif",
         }}
       />
       <BreadcrumbJsonLd
@@ -72,7 +72,7 @@ export default function AuditFlashPage() {
         >
           <p className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-accent-500 bg-white/70 dark:bg-slate-800/60 backdrop-blur-sm border border-accent-500/30 px-4 py-2 rounded-full mb-8 shadow-sm">
             <span aria-hidden="true">🌿</span> Diagnostic offert · 5 minutes ·
-            rapport PDF par email
+            sans email
           </p>
           <h1
             id="hero-title"
@@ -99,7 +99,7 @@ export default function AuditFlashPage() {
             style={{ animationDelay: "340ms" }}
           >
             <ConfidenceBadge>⏱ 5 minutes</ConfidenceBadge>
-            <ConfidenceBadge>📄 PDF immédiat</ConfidenceBadge>
+            <ConfidenceBadge>✉️ Sans email</ConfidenceBadge>
             <ConfidenceBadge>🇫🇷 100 % français</ConfidenceBadge>
             <ConfidenceBadge>🛡 RGPD-compliant</ConfidenceBadge>
             <ConfidenceBadge>🤝 Aucune relance auto</ConfidenceBadge>
@@ -142,8 +142,8 @@ export default function AuditFlashPage() {
             <StepCard
               n="3"
               emoji="📬"
-              title="Vous repartez avec un PDF"
-              text="Vos forces, vos 3 leviers prioritaires, une feuille de route accessible pour les 30 prochains jours. À garder, à partager, à classer."
+              title="Vous voyez votre diagnostic"
+              text="Votre score et vos leviers prioritaires s'affichent tout de suite, sans donner d'adresse. Le rapport PDF, à garder ou à partager, est une étape facultative."
               delay={240}
             />
           </div>

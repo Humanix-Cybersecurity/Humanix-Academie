@@ -2,9 +2,15 @@
 
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Wizard client de l'audit flash :
-//  1. Identite (entreprise, secteur, taille, email)
+//  1. Contexte : effectif et secteur, rien d'autre
 //  2. 15 questions OUI/NON/Je ne sais pas avec barre de progression
-//  3. Soumission via server action -> redirection vers /audit-flash/result/[id]
+//  3. Le diagnostic, a l'ecran. Il est calcule ICI, dans le navigateur
+//     (lib/audit-flash/scoring.ts est pur) : sans email, sans appel au
+//     serveur, sans ligne en base. Ce parcours ne cree aucun prospect.
+//  4. Facultatif : enregistrer le diagnostic pour obtenir le rapport PDF.
+//     C'est la seule etape qui demande une adresse et qui ecrit en base
+//     (server action -> /audit-flash/result/[id]). Le consentement aux
+//     conseils par email est une case a part, decochee.
 //
 // Accessibilite :
 //  - role="radiogroup" pour chaque question
@@ -12,7 +18,7 @@
 //  - aria-live polite pour les erreurs
 //  - bouton retour disponible
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   AUDIT_QUESTIONS,
   AuditQuestion,
@@ -22,9 +28,14 @@ import {
 import {
   SIZE_LABELS,
   SECTOR_LABELS,
+  buildAuditResult,
+  type AuditResult,
   CompanySize,
   Sector,
 } from "@/lib/audit-flash/scoring";
+import AuditResultView, {
+  LienExpert,
+} from "@/components/audit-flash/AuditResultView";
 import { submitAuditFlash } from "./actions";
 import { useRouter } from "next/navigation";
 
@@ -55,15 +66,28 @@ export default function AuditWizard() {
   >({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Le diagnostic affiche : null tant que les 15 reponses ne sont pas la.
+  const [result, setResult] = useState<AuditResult | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
-  const totalSteps = 1 + AUDIT_QUESTIONS.length; // identite + 15 questions
+  // A l'affichage du diagnostic, le focus va sur lui : au clavier et au
+  // lecteur d'ecran, on arrive sur le resultat, pas sur un bouton disparu.
+  useEffect(() => {
+    if (!result) return;
+    resultRef.current?.focus({ preventScroll: true });
+    resultRef.current?.scrollIntoView({ block: "start" });
+  }, [result]);
+
+  const totalSteps = 1 + AUDIT_QUESTIONS.length; // contexte + 15 questions
   const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
+  // Pour jouer : l'effectif et le secteur, dont le diagnostic depend.
+  const isContextValid = identity.size !== "" && identity.sector !== "";
+  // Pour le PDF seulement : de quoi enregistrer le rapport.
   const isIdentityValid =
+    isContextValid &&
     identity.email.includes("@") &&
-    identity.companyName.trim().length >= 2 &&
-    identity.size !== "" &&
-    identity.sector !== "";
+    identity.companyName.trim().length >= 2;
 
   const currentQuestion: AuditQuestion | null =
     step >= 1 && step <= AUDIT_QUESTIONS.length
@@ -81,18 +105,37 @@ export default function AuditWizard() {
     }
   };
 
-  const handleSubmit = () => {
-    if (!isIdentityValid) {
-      setError("Merci de remplir vos informations entreprise.");
+  const premiereManquante = () =>
+    AUDIT_QUESTIONS.findIndex((q) => answers[q.id] === undefined);
+
+  // Le diagnostic, sans rien envoyer : tout se calcule ici.
+  const handleVoirResultat = () => {
+    if (!isContextValid) {
+      setError("Merci d'indiquer votre effectif et votre secteur.");
       setStep(0);
       return;
     }
     if (!allAnswered) {
-      const firstMissingIdx = AUDIT_QUESTIONS.findIndex(
-        (q) => answers[q.id] === undefined,
-      );
       setError("Une réponse est manquante.");
-      setStep(firstMissingIdx + 1);
+      setStep(premiereManquante() + 1);
+      return;
+    }
+    setError(null);
+    setResult(
+      buildAuditResult(
+        answers,
+        identity.size as CompanySize,
+        identity.sector as Sector,
+      ),
+    );
+  };
+
+  // Facultatif : enregistrer le diagnostic pour obtenir le rapport PDF.
+  const handleSubmit = () => {
+    if (!isIdentityValid) {
+      setError(
+        "Pour le rapport PDF, indiquez le nom de l'entreprise et une adresse email.",
+      );
       return;
     }
     setError(null);
@@ -117,30 +160,32 @@ export default function AuditWizard() {
   return (
     <div className="max-w-2xl mx-auto">
       {/* Barre de progression */}
-      <div className="mb-6">
-        <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
-          <span>
-            Étape {step + 1} sur {totalSteps}
-          </span>
-          <span>{progressPct} %</span>
-        </div>
-        <div
-          className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden"
-          role="progressbar"
-          aria-valuenow={progressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Progression de l'audit"
-        >
+      {!result && (
+        <div className="mb-6">
+          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
+            <span>
+              Étape {step + 1} sur {totalSteps}
+            </span>
+            <span>{progressPct} %</span>
+          </div>
           <div
-            className="h-full bg-accent-500 transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
+            className="h-2 bg-gray-100 dark:bg-slate-800 rounded-full overflow-hidden"
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Progression de l'audit"
+          >
+            <div
+              className="h-full bg-accent-500 transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Erreur */}
-      {error && (
+      {error && !result && (
         <div
           role="alert"
           aria-live="polite"
@@ -151,7 +196,7 @@ export default function AuditWizard() {
       )}
 
       {/* ==================== STEP 0 : IDENTITE ==================== */}
-      {step === 0 && (
+      {!result && step === 0 && (
         <section
           aria-labelledby="identity-title"
           className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 sm:p-8"
@@ -163,55 +208,11 @@ export default function AuditWizard() {
             Parlons d'abord de votre entreprise
           </h2>
           <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
-            Ces informations nous permettent d'adapter le rapport et nos
-            recommandations à votre contexte.
+            Deux informations suffisent : le diagnostic dépend de votre taille
+            et de votre secteur. Pas de nom, pas d'adresse email.
           </p>
 
           <div className="space-y-4">
-            <Field label="Nom de l'entreprise *" htmlFor="companyName">
-              <input
-                id="companyName"
-                type="text"
-                value={identity.companyName}
-                onChange={(e) =>
-                  setIdentity({ ...identity, companyName: e.target.value })
-                }
-                className="input"
-                placeholder="ACME SAS"
-                required
-                maxLength={200}
-              />
-            </Field>
-
-            <Field label="Email professionnel *" htmlFor="email">
-              <input
-                id="email"
-                type="email"
-                value={identity.email}
-                onChange={(e) =>
-                  setIdentity({ ...identity, email: e.target.value })
-                }
-                className="input"
-                placeholder="contact@entreprise.fr"
-                required
-                maxLength={200}
-              />
-            </Field>
-
-            <Field label="Votre nom (optionnel)" htmlFor="contactName">
-              <input
-                id="contactName"
-                type="text"
-                value={identity.contactName}
-                onChange={(e) =>
-                  setIdentity({ ...identity, contactName: e.target.value })
-                }
-                className="input"
-                placeholder="Jean Dupont"
-                maxLength={120}
-              />
-            </Field>
-
             <Field label="Effectif *" htmlFor="size">
               <select
                 id="size"
@@ -252,35 +253,16 @@ export default function AuditWizard() {
                 ))}
               </select>
             </Field>
-
-            <label className="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400 mt-3">
-              <input
-                type="checkbox"
-                checked={identity.consentMarketing}
-                onChange={(e) =>
-                  setIdentity({
-                    ...identity,
-                    consentMarketing: e.target.checked,
-                  })
-                }
-                className="mt-1"
-              />
-              <span>
-                J'accepte de recevoir occasionnellement des conseils cyber et
-                des actualités Humanix (1-2 emails / mois max, désabonnement
-                libre).
-              </span>
-            </label>
           </div>
 
           <div className="mt-6 flex justify-between items-center">
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              🇫🇷 Données hébergées en France · RGPD-compliant
+              Rien n'est enregistré pendant le diagnostic.
             </p>
             <button
               type="button"
               onClick={() => {
-                if (!isIdentityValid) {
+                if (!isContextValid) {
                   setError("Merci de remplir tous les champs marqués *.");
                   return;
                 }
@@ -288,7 +270,7 @@ export default function AuditWizard() {
                 setStep(1);
               }}
               className="btn-primary"
-              disabled={!isIdentityValid}
+              disabled={!isContextValid}
             >
               Démarrer l'audit →
             </button>
@@ -297,7 +279,7 @@ export default function AuditWizard() {
       )}
 
       {/* ==================== STEPS 1-15 : QUESTIONS ==================== */}
-      {currentQuestion && (
+      {!result && currentQuestion && (
         <section
           aria-labelledby={`q-${currentQuestion.id}-title`}
           className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-6 sm:p-8"
@@ -363,11 +345,11 @@ export default function AuditWizard() {
             {step === totalSteps - 1 && (
               <button
                 type="button"
-                onClick={handleSubmit}
+                onClick={handleVoirResultat}
                 className="btn-primary"
-                disabled={pending || !allAnswered}
+                disabled={!allAnswered}
               >
-                {pending ? "Génération…" : "Voir mon résultat 🎯"}
+                Voir mon résultat 🎯
               </button>
             )}
             {step < totalSteps - 1 && answers[currentQuestion.id] && (
@@ -383,9 +365,169 @@ export default function AuditWizard() {
         </section>
       )}
 
+      {/* ==================== DIAGNOSTIC A L'ECRAN ==================== */}
+      {result && (
+        <div
+          ref={resultRef}
+          tabIndex={-1}
+          aria-label="Votre diagnostic"
+          className="-mx-4 outline-none scroll-mt-24"
+        >
+          <AuditResultView
+            result={result}
+            niveauTitre="h2"
+            enregistre={false}
+            contexte={
+              <>
+                Diagnostic pour une organisation de{" "}
+                {SIZE_LABELS[identity.size as CompanySize]} ·{" "}
+                {SECTOR_LABELS[identity.sector as Sector]}
+              </>
+            }
+            actions={
+              <>
+                <a
+                  href="#garder-le-diagnostic"
+                  className="btn-primary inline-flex items-center justify-center gap-2"
+                >
+                  📄 Obtenir le rapport PDF (facultatif)
+                </a>
+                <LienExpert />
+              </>
+            }
+            apresRisques={
+              <section
+                id="garder-le-diagnostic"
+                aria-labelledby="garder-title"
+                className="mb-10 scroll-mt-24 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-gray-200 dark:border-slate-700"
+              >
+                <h2
+                  id="garder-title"
+                  className="text-xl font-bold text-primary-500 dark:text-accent-300 mb-2"
+                >
+                  Garder ce diagnostic en PDF (facultatif)
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                  Ce que vous voyez n'a pas quitté votre navigateur. Pour
+                  produire le rapport PDF, nous devons enregistrer vos réponses
+                  avec un nom d'entreprise et une adresse de contact. Aucun
+                  email n'est envoyé : le PDF se télécharge sur la page
+                  suivante.
+                </p>
+                <div className="space-y-4">
+                  <Field label="Nom de l'entreprise" htmlFor="companyName">
+                    <input
+                      id="companyName"
+                      type="text"
+                      value={identity.companyName}
+                      onChange={(e) =>
+                        setIdentity({
+                          ...identity,
+                          companyName: e.target.value,
+                        })
+                      }
+                      className="input"
+                      placeholder="ACME SAS"
+                      maxLength={200}
+                    />
+                  </Field>
+
+                  <Field label="Adresse email de contact" htmlFor="email">
+                    <input
+                      id="email"
+                      type="email"
+                      value={identity.email}
+                      onChange={(e) =>
+                        setIdentity({ ...identity, email: e.target.value })
+                      }
+                      className="input"
+                      placeholder="contact@entreprise.example"
+                      maxLength={200}
+                    />
+                  </Field>
+
+                  <Field label="Votre nom (optionnel)" htmlFor="contactName">
+                    <input
+                      id="contactName"
+                      type="text"
+                      value={identity.contactName}
+                      onChange={(e) =>
+                        setIdentity({
+                          ...identity,
+                          contactName: e.target.value,
+                        })
+                      }
+                      className="input"
+                      placeholder="Prénom Nom"
+                      maxLength={120}
+                    />
+                  </Field>
+
+                  <label className="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400 mt-1">
+                    <input
+                      type="checkbox"
+                      checked={identity.consentMarketing}
+                      onChange={(e) =>
+                        setIdentity({
+                          ...identity,
+                          consentMarketing: e.target.checked,
+                        })
+                      }
+                      className="mt-1"
+                    />
+                    <span>
+                      J'accepte de recevoir occasionnellement des conseils cyber
+                      et des actualités Humanix (1-2 emails / mois max,
+                      désabonnement libre).
+                    </span>
+                  </label>
+                </div>
+                {/* L'erreur s'affiche ici, pres du bouton : en haut du
+                    diagnostic, personne ne la verrait. */}
+                {error && (
+                  <div
+                    role="alert"
+                    className="mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"
+                  >
+                    ⚠ {error}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="btn-primary mt-5"
+                  disabled={pending}
+                >
+                  {pending
+                    ? "Enregistrement…"
+                    : "Enregistrer et obtenir le PDF"}
+                </button>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                  Données hébergées en France. Effacement sur demande à
+                  rgpd@humanix-cybersecurity.fr.
+                </p>
+              </section>
+            }
+          />
+          <p className="text-center mt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setResult(null);
+                setStep(1);
+              }}
+              className="text-sm text-gray-500 hover:text-primary-500 underline underline-offset-4"
+            >
+              Revoir mes réponses
+            </button>
+          </p>
+        </div>
+      )}
+
       {/* Mention rassurante en bas */}
       <p className="text-center text-xs text-gray-500 dark:text-gray-400 mt-6">
-        ⏱ Temps estimé : 5 minutes · 🆓 100 % gratuit · 📄 Rapport PDF immédiat
+        ⏱ Temps estimé : 5 minutes · 🆓 100 % gratuit · ✉️ Sans email · 📄 PDF
+        facultatif
       </p>
     </div>
   );
