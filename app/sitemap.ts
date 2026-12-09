@@ -21,6 +21,11 @@
 
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import {
+  cheminFiche,
+  cheminMission,
+  listMissions,
+} from "@/lib/missions/catalogue";
 import { INCIDENTS } from "@/lib/urgence-cyber/incidents";
 
 const PROD_URL =
@@ -68,6 +73,11 @@ const PAGES: SitemapEntry[] = [
   // Outils gratuits / lead gen
   { path: "/librairie", priority: 0.9, changeFrequency: "weekly" },
   { path: "/audit-flash", priority: 0.7, changeFrequency: "monthly" },
+  // Missions publiques : le scenario et sa fiche (lib/missions/catalogue.ts).
+  ...listMissions().flatMap((m): SitemapEntry[] => [
+    { path: cheminMission(m.slug), priority: 0.9, changeFrequency: "monthly" },
+    { path: cheminFiche(m.slug), priority: 0.6, changeFrequency: "monthly" },
+  ]),
   { path: "/diagnostic-nis2", priority: 0.8, changeFrequency: "monthly" },
   { path: "/cyber-meteo", priority: 0.6, changeFrequency: "hourly" },
   { path: "/observatoire-fuites", priority: 0.6, changeFrequency: "daily" },

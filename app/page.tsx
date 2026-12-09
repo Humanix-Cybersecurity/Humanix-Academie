@@ -10,6 +10,8 @@
 //
 // 5 sections finales :
 //   1. Hero (cyber-meteo + logo + h1 + CTAs + audit-flash bonus)
+//      CTA principal : le scenario public du moment (/jouer/<slug>),
+//      puis la demo d'equipe. On fait jouer avant de faire choisir.
 //   2. Comment ca se passe (voyage en 3 etapes)
 //   3. Preuve sociale (chiffres + bandeau confiance)
 //   4. Pricing teaser
@@ -22,6 +24,8 @@
 
 import type { Metadata } from "next";
 import { getCyberMeteo } from "@/lib/cyber-meteo";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
+import { MISSION_DU_MOMENT } from "@/lib/missions/catalogue";
 import HeroSection from "@/components/home/HeroSection";
 import HowItWorksSection from "@/components/home/HowItWorksSection";
 import ProofSection from "@/components/home/ProofSection";
@@ -49,10 +53,11 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const meteo = await getCyberMeteo();
+  const demo = lienDemo(await estInstanceDemo());
 
   return (
     <main id="main-content" className="overflow-x-hidden">
-      <HeroSection meteo={meteo} />
+      <HeroSection meteo={meteo} mission={MISSION_DU_MOMENT} demo={demo} />
       <ProofSection />
       <HowItWorksSection />
       <PricingTeaser />

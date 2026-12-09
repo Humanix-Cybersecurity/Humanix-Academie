@@ -1,13 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Hero section de la home : cyber-meteo + logo + h1 + sous-titre + CTAs.
+// CTA principal : jouer un scenario public. Second : la demo d'equipe.
 
 import Image from "next/image";
 import Link from "next/link";
 import HexBackdrop from "@/components/HexBackdrop";
 import { CyberMeteoCompact } from "@/components/CyberMeteoBadge";
 import type { CyberMeteo } from "@/lib/cyber-meteo";
+import type { LienDemo } from "@/lib/demo-mode/lien-demo";
+import { cheminMission, dureeAffichee } from "@/lib/missions/catalogue";
+import type { MissionCase } from "@/lib/missions/types";
 
-export default function HeroSection({ meteo }: { meteo: CyberMeteo }) {
+// On fait jouer avant de faire choisir une offre : le bouton principal mene
+// au scenario du moment, sans compte. L'inscription et les tarifs restent a
+// un clic, en liens sous les boutons.
+export default function HeroSection({
+  meteo,
+  mission,
+  demo,
+}: {
+  meteo: CyberMeteo;
+  /** Le scenario public propose en premier (lib/missions/catalogue.ts). */
+  mission: MissionCase;
+  /** Lien vers la demo d'equipe, ou `null` si l'instance n'en a pas. */
+  demo: LienDemo | null;
+}) {
   return (
     <HexBackdrop intensity="medium" className="bg-humanix-soft">
       <section
@@ -63,20 +80,44 @@ export default function HeroSection({ meteo }: { meteo: CyberMeteo }) {
             style={{ animationDelay: "420ms" }}
           >
             <Link
-              href="/inscription"
+              href={cheminMission(mission.slug)}
               className="btn-primary text-lg px-8 py-4 animate-glow"
+            >
+              Jouer un scénario gratuit · {dureeAffichee(mission.dureeSecondes)}
+            </Link>
+            {demo && (
+              <a
+                href={demo.href}
+                className="btn-secondary text-lg px-8 py-4"
+                {...(demo.externe
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+              >
+                Voir la démo équipe
+                {demo.externe && (
+                  <span className="sr-only"> (nouvel onglet)</span>
+                )}
+              </a>
+            )}
+          </div>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mt-4 text-center">
+            <Link
+              href="/inscription"
+              className="underline underline-offset-4 text-accent-700 dark:text-accent-300 hover:text-accent-600"
             >
               Créer mon compte gratuit
             </Link>
-            <Link href="/tarifs" className="btn-secondary text-lg px-8 py-4">
-              Voir les offres payantes
+            {" · "}
+            <Link
+              href="/tarifs"
+              className="underline underline-offset-4 text-accent-700 dark:text-accent-300 hover:text-accent-600"
+            >
+              Voir les offres
             </Link>
-          </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 italic text-center">
-            Déjà inscrit ?{" "}
+            {" · "}
             <Link
               href="/connexion"
-              className="underline text-accent-700 hover:text-accent-600"
+              className="underline underline-offset-4 text-accent-700 dark:text-accent-300 hover:text-accent-600"
             >
               Se connecter
             </Link>
