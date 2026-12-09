@@ -15,6 +15,7 @@
 // =============================================================================
 
 import type { BusinessImpact } from "@/lib/business-impact";
+import { lignesSimulation } from "@/lib/business-impact-economie";
 
 export type MetricExplanation = {
   /** Titre court (correspond au libellé du hero) */
@@ -123,39 +124,43 @@ export function explainExpectedAnnualLoss(
 // -----------------------------------------------------------------------------
 
 export function explainRoi(impact: BusinessImpact): MetricExplanation {
-  // On reconstruit les chiffres du calcul ROI pour exposer les variables.
-  // Cf. lib/business-impact.ts : ROI = (saving / humanixCost), arrondi à 1 décimale.
-  // saving = baselineExpectedLoss − expectedAnnualLoss (différence avec PME non-formée)
-  const baselineProb = 0.25;
-  const baselineExpectedLoss = Math.round(
-    impact.estimatedIncidentCost * baselineProb,
-  );
-  const grossSaving = baselineExpectedLoss - impact.expectedAnnualLoss;
+  // Aucun calcul ici : les chiffres viennent de la simulation
+  // (lib/business-impact-economie.ts), la meme que celle des ecrans.
+  const l = lignesSimulation(impact);
+  const eur = (n: number) => n.toLocaleString("fr-FR");
 
   return {
-    title: "ROI Humanix",
-    valueLabel: `× ${impact.roiMultiplier}`,
-    formula: "(Coût évité par la formation) / (Coût annuel Humanix)",
+    title: "Économie ÷ coût (simulation)",
+    valueLabel: l.rapport,
+    formula:
+      "(Pertes évitées estimées) / (Coût annuel Humanix). Le gain net, lui, est la différence : pertes évitées − coût.",
     variables: [
       {
-        name: "Scénario PME non-formée",
-        value: `${baselineExpectedLoss.toLocaleString("fr-FR")} €/an`,
-        explain: `Hypothèse de référence : score collectif de 50, soit 25% de probabilité d'incident annuel × ${impact.estimatedIncidentCost.toLocaleString("fr-FR")} € de coût moyen.`,
+        name: "Scénario de référence : équipe non formée",
+        value: `${eur(impact.baselineExpectedLoss)} €/an`,
+        explain: `Hypothèse : ${Math.round(impact.baselineProbability * 100)} % de probabilité d'incident annuel × ${eur(impact.estimatedIncidentCost)} € de coût moyen.`,
       },
       {
         name: "Votre scénario actuel",
-        value: `${impact.expectedAnnualLoss.toLocaleString("fr-FR")} €/an`,
-        explain: `Avec votre score collectif de ${impact.collectiveScore}, votre probabilité d'incident annuelle tombe à ${Math.round(impact.incidentProbability12m * 100)}%.`,
+        value: `${eur(impact.expectedAnnualLoss)} €/an`,
+        explain: `Avec votre score collectif de ${impact.collectiveScore}, la probabilité d'incident annuelle retenue est de ${Math.round(impact.incidentProbability12m * 100)} %.`,
       },
       {
-        name: "Économie brute (avant coût Humanix)",
-        value: `${grossSaving.toLocaleString("fr-FR")} €/an`,
-        explain: `Différence entre les deux scénarios. C'est le coût statistique évité par la sensibilisation.`,
+        name: "Pertes évitées estimées (avant coût Humanix)",
+        value: `${eur(impact.grossAnnualSaving)} €/an`,
+        explain: `Différence entre les deux scénarios, ramenée à zéro si votre score est sous la référence. C'est le numérateur du rapport.`,
       },
       {
         name: "Coût Humanix annuel",
-        value: `${impact.humanixAnnualCost.toLocaleString("fr-FR")} €/an`,
-        explain: `Aligné sur la grille tarifaire publique mai 2026 pour ${impact.totalSeats} sièges.`,
+        value: `${eur(impact.humanixAnnualCost)} €/an TTC`,
+        explain: impact.humanixCostIsEstimate
+          ? `Offre sur devis : estimation plancher pour ${impact.totalSeats} personnes, pas un prix.`
+          : `Tarif public en engagement annuel pour ${impact.totalSeats} personnes. C'est le dénominateur du rapport.`,
+      },
+      {
+        name: "Gain net estimé (après coût Humanix)",
+        value: `${eur(impact.netAnnualGain)} €/an`,
+        explain: `Pertes évitées moins coût. Un rapport de ×5 correspond à un gain net de quatre fois le coût, pas cinq.`,
       },
     ],
     sources: [
@@ -170,7 +175,10 @@ export function explainRoi(impact: BusinessImpact): MetricExplanation {
           "Les PME formées affichent une sinistralité 4× moindre que les non-formées sur les 24 derniers mois.",
       },
     ],
-    comexPitch: `« Pour ${impact.humanixAnnualCost.toLocaleString("fr-FR")} € de programme cyber annuel, nous évitons statistiquement ${grossSaving.toLocaleString("fr-FR")} € de pertes attendues. Le ROI de ×${impact.roiMultiplier} est conservateur - Generali et IBM observent ×4 à ×7 sur des programmes structurés. »`,
+    comexPitch:
+      impact.savingToCostRatio === null
+        ? `« La simulation ne dégage pas encore de rapport économie ÷ coût : ${impact.humanixAnnualCost === 0 ? "notre offre est gratuite à cette taille" : "notre score collectif est au niveau de la référence ou en dessous"}. »`
+        : `« Simulation : pour ${eur(impact.humanixAnnualCost)} € de programme cyber annuel, nous évitons statistiquement ${eur(impact.grossAnnualSaving)} € de pertes attendues, soit un rapport de ${l.rapport} et un gain net de ${eur(impact.netAnnualGain)} €. C'est une espérance statistique, pas une promesse. »`,
   };
 }
 
@@ -181,7 +189,7 @@ export function explainRoi(impact: BusinessImpact): MetricExplanation {
 export const METHODOLOGY_LIMITATIONS = [
   "Les coûts moyens d'incident sont des **ordres de grandeur** issus d'études publiques. Votre coût réel dépend de votre secteur (santé, finance, retail, BTP) et de votre dépendance au SI.",
   "La probabilité d'incident est **calibrée sur la moyenne PME française**. Un secteur très ciblé (cabinet d'avocats, comptable) peut avoir +20% à +50% de probabilité réelle.",
-  "Le **ROI n'est pas une promesse contractuelle** : c'est une espérance statistique. Une seule attaque évitée peut couvrir 5 à 10 ans de programme.",
+  "Le **rapport économie ÷ coût est une simulation**, pas une promesse contractuelle : c'est une espérance statistique. Une seule attaque évitée peut couvrir 5 à 10 ans de programme.",
   "Notre score n'inclut **pas la dimension technique** (firewall, EDR, sauvegardes). Un programme cyber complet doit aussi traiter ces couches.",
   "Les chiffres sont **mis à jour à chaque consultation** depuis votre base utilisateurs réelle. Aucun chiffre n'est mis en cache plus de quelques minutes.",
 ];

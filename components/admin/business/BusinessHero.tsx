@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Hero du dashboard business : Score collectif + Cout attendu 12m + ROI.
+// Hero du dashboard business : Score collectif + Cout attendu 12m +
+// simulation economie / cout.
 
 import { VERDICT_LABEL } from "@/lib/business-impact";
 
@@ -27,9 +28,14 @@ type Props = {
   expectedAnnualLoss: number;
   incidentProbability12m: number;
   estimatedIncidentCost: number;
-  roiMultiplier: number;
-  estimatedAnnualSaving: number;
-  humanixAnnualCost: number;
+  /** Les lignes de la simulation, cf. lib/business-impact-economie.ts. */
+  simulation: {
+    rapport: string;
+    pertesEvitees: string;
+    cout: string;
+    gainNet: string;
+    hypotheses: string;
+  };
 };
 
 export default function BusinessHero({
@@ -39,9 +45,7 @@ export default function BusinessHero({
   expectedAnnualLoss,
   incidentProbability12m,
   estimatedIncidentCost,
-  roiMultiplier,
-  estimatedAnnualSaving,
-  humanixAnnualCost,
+  simulation,
 }: Props) {
   const verdict = VERDICT_LABEL[scoreVerdict];
 
@@ -86,17 +90,21 @@ export default function BusinessHero({
           </p>
         </HeroBlock>
 
-        <HeroBlock label="ROI Humanix">
+        <HeroBlock label="Simulation : économie ÷ coût">
           <p className="text-4xl sm:text-5xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
-            ×{roiMultiplier}
+            {simulation.rapport}
           </p>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-2 leading-relaxed">
-            Économie estimée&nbsp;:{" "}
-            <strong className="text-gray-900 dark:text-gray-200">
-              {estimatedAnnualSaving.toLocaleString("fr-FR")} €/an
-            </strong>
+            {simulation.pertesEvitees}
             <br />
-            Coût Humanix&nbsp;: {humanixAnnualCost.toLocaleString("fr-FR")} €/an
+            {simulation.cout}
+            <br />
+            <strong className="text-gray-900 dark:text-gray-200">
+              {simulation.gainNet}
+            </strong>
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">
+            {simulation.hypotheses}
           </p>
         </HeroBlock>
       </div>
