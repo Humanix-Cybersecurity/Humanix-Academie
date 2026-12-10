@@ -4,6 +4,8 @@
 "use client";
 
 import {
+  CHEMIN_CONSOLE,
+  CHEMIN_DIRECTION,
   CHEMIN_EXPLORATION_APPRENANT,
   cheminSituationApprenant,
 } from "@/lib/demo-mode/parcours-guide";
@@ -70,9 +72,14 @@ const ROLES: {
     title: "Dirigeant",
     who: "Sophie · CEO PME Démo",
     description:
-      "Console : tableau de bord, modules, utilisateurs, score de risque, rapport de conformité PDF.",
+      "Commence par un exercice d'équipe : le résultat sans aucun nom, puis un exemple de rapport. La console, avec le tableau de bord, le score de risque et le rapport de conformité PDF, reste ouverte ensuite.",
     email: "sophie@demo-pme.fr",
-    target: "/admin",
+    target: CHEMIN_DIRECTION,
+    cta: "Voir un exercice d'équipe",
+    secondaire: {
+      label: "Entrer directement dans la console",
+      target: CHEMIN_CONSOLE,
+    },
     color: "primary",
   },
   {
