@@ -25,6 +25,7 @@ import AuditResultView, {
 } from "@/components/audit-flash/AuditResultView";
 import { AUDIT_QUESTIONS } from "@/lib/audit-flash/questions";
 import { buildAuditResult } from "@/lib/audit-flash/scoring";
+import { lienDemo } from "@/lib/demo-mode/lien-demo";
 
 const lire = (chemin: string) =>
   readFileSync(join(process.cwd(), chemin), "utf8");
@@ -33,7 +34,7 @@ const reponses = (valeur: "yes" | "no") =>
   Object.fromEntries(AUDIT_QUESTIONS.map((q) => [q.id, valeur]));
 
 describe("le parcours commence sans adresse", () => {
-  const html = renderToStaticMarkup(<AuditWizard />);
+  const html = renderToStaticMarkup(<AuditWizard demo={null} />);
 
   it("ne demande que l'effectif et le secteur", () => {
     const champs = [...html.matchAll(/<(?:input|select)[^>]*\bid="([^"]+)"/g)]
@@ -109,6 +110,7 @@ describe("le diagnostic a l'ecran", () => {
       result={result}
       niveauTitre="h2"
       enregistre={false}
+      demo={lienDemo(false, undefined)}
       contexte="Diagnostic"
       actions={<LienExpert />}
       apresRisques={<p>bloc facultatif</p>}
@@ -145,11 +147,61 @@ describe("le diagnostic a l'ecran", () => {
         result={buildAuditResult(reponses("yes"), "1-9", "services")}
         contexte="Audit"
         actions={null}
+        demo={null}
       />,
     );
     expect(enregistre).toMatch(/<h1/);
     expect(enregistre).toContain("Effacement sur demande");
     expect(enregistre).toContain("Aucun risque majeur");
+  });
+});
+
+describe("le bouton de demo du diagnostic", () => {
+  const result = buildAuditResult(reponses("no"), "50-249", "sante");
+  const rendu = (demo: ReturnType<typeof lienDemo>) =>
+    renderToStaticMarkup(
+      <AuditResultView
+        result={result}
+        contexte="Audit"
+        actions={null}
+        demo={demo}
+      />,
+    );
+  const bouton = (html: string) =>
+    html.match(/<a [^>]*>Tester la plateforme en démo.*?<\/a>/)?.[0] ?? null;
+
+  it("hors de l'instance de demo, sort vers la demo publique", () => {
+    const a = bouton(rendu(lienDemo(false, undefined)))!;
+    expect(a).toContain('href="https://demo.humanix-academie.fr"');
+    expect(a).toContain('target="_blank"');
+    expect(a).toContain('rel="noopener noreferrer"');
+    expect(a).toContain("(nouvel onglet)");
+    // /demo repond 404 hors de l'instance de demo : plus aucun lien vers lui.
+    expect(rendu(lienDemo(false, undefined))).not.toContain('href="/demo"');
+  });
+
+  it("sur l'instance de demo, reste sur place", () => {
+    const a = bouton(rendu(lienDemo(true)))!;
+    expect(a).toContain('href="/demo"');
+    expect(a).not.toContain("target=");
+  });
+
+  it("sans demo declaree, le bouton disparait et l'offre reste", () => {
+    const html = rendu(lienDemo(false, ""));
+    expect(bouton(html)).toBeNull();
+    expect(html).toContain("Voir l&#x27;offre détaillée");
+  });
+
+  it("les deux pages calculent le lien cote serveur", () => {
+    for (const p of [
+      "app/audit-flash/page.tsx",
+      "app/audit-flash/result/[id]/page.tsx",
+    ]) {
+      expect(lire(p)).toContain("lienDemo(await estInstanceDemo())");
+    }
+    expect(lire("components/audit-flash/AuditResultView.tsx")).not.toContain(
+      'href="/demo"',
+    );
   });
 });
 

@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { AuditResult } from "@/lib/audit-flash/scoring";
+import type { LienDemo } from "@/lib/demo-mode/lien-demo";
 
 const VERDICT_TONES: Record<
   string,
@@ -57,6 +58,11 @@ type Props = {
   niveauTitre?: "h1" | "h2";
   /** False pour le parcours sans email : rien n'est en base. */
   enregistre?: boolean;
+  /**
+   * Ou mene « Tester la plateforme en démo » : /demo n'existe que sur
+   * l'instance de demo (lib/demo-mode/lien-demo.ts). `null` : pas de bouton.
+   */
+  demo: LienDemo | null;
 };
 
 export default function AuditResultView({
@@ -66,6 +72,7 @@ export default function AuditResultView({
   apresRisques,
   niveauTitre = "h1",
   enregistre = true,
+  demo,
 }: Props) {
   const tone = VERDICT_TONES[result.verdict.color];
   const Titre = niveauTitre;
@@ -214,12 +221,20 @@ export default function AuditResultView({
             >
               Voir l'offre détaillée →
             </Link>
-            <Link
-              href="/demo"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border-2 border-white/40 hover:border-white/80 text-white"
-            >
-              Tester la plateforme en démo
-            </Link>
+            {demo && (
+              <a
+                href={demo.href}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border-2 border-white/40 hover:border-white/80 text-white"
+                {...(demo.externe
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+              >
+                Tester la plateforme en démo
+                {demo.externe && (
+                  <span className="sr-only"> (nouvel onglet)</span>
+                )}
+              </a>
+            )}
           </div>
         </section>
 
