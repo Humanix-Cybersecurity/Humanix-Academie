@@ -127,38 +127,16 @@ export default function CertificatPage() {
           >
             Quand ton effectif est formé,
             <br />
-            ta prime cyber baisse.
+            tu as une preuve à montrer à ton assureur.
           </h2>
 
-          <p className="text-lg text-gray-700 dark:text-gray-200 mb-6 leading-relaxed">
-            Les compagnies d'assurance refusent désormais de couvrir les PME
-            sans preuve de sensibilisation cyber, ou augmentent massivement les
-            franchises (parfois × 3 en 2 ans). Le facteur humain est leur
-            premier critère de souscription.
+          <p className="text-lg text-gray-700 dark:text-gray-200 mb-8 leading-relaxed">
+            Un questionnaire de souscription d'assurance cyber peut demander ce
+            que l'organisation fait pour sensibiliser ses équipes. Le certificat
+            répond à cette question par une pièce datée et vérifiable. Il
+            n'existe pas de barème public : ce que cette preuve change à ta
+            prime ou à ta franchise se négocie avec ton courtier.
           </p>
-
-          <div className="grid sm:grid-cols-2 gap-4 mb-8">
-            <div className="rounded-2xl border-2 border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 p-5">
-              <p className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-300">
-                85 %
-              </p>
-              <p className="text-sm text-emerald-900 dark:text-emerald-200 mt-1">
-                des assureurs cyber français exigent une preuve de
-                sensibilisation pour souscrire en 2026 (source : Hiscox France,
-                rapport sectoriel 2026).
-              </p>
-            </div>
-            <div className="rounded-2xl border-2 border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 p-5">
-              <p className="text-3xl font-extrabold text-emerald-700 dark:text-emerald-300">
-                −15 à −40 %
-              </p>
-              <p className="text-sm text-emerald-900 dark:text-emerald-200 mt-1">
-                de réduction sur la prime cyber pour les PME dont 80 % de
-                l'effectif est certifié sensibilisation (négociations en cours
-                avec courtiers partenaires).
-              </p>
-            </div>
-          </div>
 
           <div className="rounded-2xl border-2 border-emerald-300 dark:border-emerald-900/60 bg-gradient-to-br from-emerald-50 via-white to-emerald-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-emerald-950/20 p-6 sm:p-8">
             <h3 className="text-xl font-bold text-emerald-900 dark:text-emerald-200 mb-3">
@@ -496,9 +474,9 @@ export default function CertificatPage() {
             ================================================================== */}
         <div className="text-center pt-4">
           <blockquote className="font-display italic text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            « Un certificat qui ne vaut rien, c'est un PDF. Un certificat qui
-            baisse ta prime ou tient en audit, c'est un actif. On a choisi le
-            deuxième. »
+            « Un certificat qui ne vaut rien, c'est un PDF. Un certificat qui se
+            montre à ton assureur ou tient en audit, c'est un actif. On a choisi
+            le deuxième. »
           </blockquote>
           <p
             aria-hidden="true"

@@ -33,7 +33,7 @@ export const metadata = {
 
 const PITCH_30S = `Humanix Académie est la première plateforme française open source de cybersensibilisation pour tous : particuliers, équipes, associations, organisations de toute taille. Distribuée sous licence AGPLv3, hébergée en France, conçue comme la brique humaine complémentaire de l'écosystème souverain (CISO Assistant, OpenCTI, Wazuh). Lancement le 26 mai 2026.`;
 
-const PITCH_2MIN = `90 % des cyberattaques passent par un humain - peu importe la taille de la structure visée, du particulier piégé au grand groupe. 90 % des outils pour former cet humain viennent des États-Unis et coûtent 8 000 € à 30 000 € par an, hors de portée de l'écrasante majorité.
+const PITCH_2MIN = `Dans la majorité des violations de données, un humain intervient : 62 % selon le rapport DBIR 2026 de Verizon, du particulier piégé au grand groupe. La plupart des outils pour former cet humain viennent des États-Unis et coûtent 8 000 € à 30 000 € par an, hors de portée de l'écrasante majorité.
 
 Humanix Académie comble ce vide. C'est une plateforme de cybersensibilisation 100 % française, pensée pour s'adapter à tout contexte : un particulier qui veut protéger sa famille, une association qui débute, une équipe de 15 personnes, une PME, une collectivité, un grand groupe. Modules de 5 minutes, gamification, mascotte évolutive, contenu en français, intégrations natives avec les outils français du quotidien (Lucca pour le HR, GLPI pour l'ITSM, Sekoia.io pour le SIEM, HarfangLab pour l'EDR, Mailinblack pour l'anti-phishing).
 
@@ -81,7 +81,7 @@ const FAITS_CLES = [
 const QUOTES = [
   {
     author: "Florian DURANO, fondateur Humanix-Cybersecurity",
-    text: "La cybersécurité ne doit pas être un luxe réservé aux grands comptes ni aux geeks. Quand 90 % des attaques passent par l'humain - particulier comme salarié - et que 90 % des outils pour former cet humain coûtent une fortune et viennent d'outre-Atlantique, il y a un problème politique. Notre réponse : un outil libre, souverain, accessible à tous.",
+    text: "La cybersécurité ne doit pas être un luxe réservé aux grands comptes ni aux geeks. Quand la majorité des attaques passent par l'humain - particulier comme salarié - et que la plupart des outils pour former cet humain coûtent une fortune et viennent d'outre-Atlantique, il y a un problème politique. Notre réponse : un outil libre, souverain, accessible à tous.",
   },
   {
     author: "Florian DURANO, fondateur Humanix-Cybersecurity",

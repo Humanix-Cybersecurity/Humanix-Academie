@@ -60,12 +60,13 @@ export default async function AdminVishingPage() {
           </h2>
           <ul className="text-sm text-amber-900 dark:text-amber-100 space-y-1 list-disc list-inside">
             <li>
-              <strong>+442 %</strong> d'augmentation des attaques vishing au H2
-              2024 (source : Hoxhunt threat report).
+              <strong>+442 %</strong> de vishing entre le premier et le second
+              semestre 2024 (source : CrowdStrike, Global Threat Report 2025).
             </li>
             <li>
-              Le vishing représente <strong>plus de 60 %</strong> des incidents
-              en réponse à incident côté entreprise.
+              Au premier trimestre 2025, le vishing représentait{" "}
+              <strong>plus de 60 %</strong> des cas d'hameçonnage traités par
+              l'équipe de réponse à incident de Cisco Talos.
             </li>
             <li>
               La plupart des plateformes de sensibilisation forment encore au

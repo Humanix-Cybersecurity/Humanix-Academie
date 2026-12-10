@@ -69,7 +69,7 @@ const FEATURE_PITCH: Record<
     benefits: [
       "Génère des scripts de vishing pédagogiques avec Mistral (Paris) + lecture Piper TTS local.",
       "Stack 100 % FR/UE : aucune donnée envoyée à OpenAI ou autre provider hors UE (Cloud Act).",
-      "Comble le gap face au +442 % d'attaques vishing observées au H2 2024 (Hoxhunt threat report).",
+      "Répond à la hausse du vishing : +442 % entre le premier et le second semestre 2024 (CrowdStrike, Global Threat Report 2025).",
     ],
   },
   smishing: {

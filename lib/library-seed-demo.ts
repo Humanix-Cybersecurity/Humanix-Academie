@@ -19,7 +19,7 @@ export const LIBRARY_ARTICLES_DEMO: LibraryArticleSeed[] = [
     slug: "demo-3-reflexes-phishing",
     title: "Les 3 réflexes face à un email suspect",
     description:
-      "Vérifier, résister, signaler : trois gestes simples qui neutralisent 90 % des tentatives de phishing.",
+      "Vérifier, résister, signaler : trois gestes simples qui neutralisent la plupart des tentatives de phishing.",
     emoji: "🎣",
     category: "phishing",
     audience: "tous",

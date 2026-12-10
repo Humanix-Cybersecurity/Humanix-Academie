@@ -118,7 +118,7 @@ export default function OpsecPhishingPage() {
           n={2}
           emoji="📜"
           title="Authentification email (SPF, DKIM, DMARC)"
-          summary="Sans ces 3 enregistrements DNS configurés correctement, ton mail finit en spam dans 80 % des cas. C'est non négociable."
+          summary="Sans ces 3 enregistrements DNS configurés correctement, ton mail risque de finir en spam ou d'être rejeté. C'est non négociable."
           points={[
             "SPF (TXT @ ou domaine racine) : autorise ton SMTP à envoyer pour ce domaine. Format `v=spf1 include:_spf.scaleway.com -all`.",
             "DKIM : signature cryptographique du contenu. Génère une paire clé publique/privée, mets la clé publique en DNS, configure ton SMTP pour signer.",
