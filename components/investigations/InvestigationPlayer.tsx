@@ -5,7 +5,13 @@
 //
 // State machine :
 //   - "brief"    : affiche le brief + bouton "Démarrer l'enquête"
-//   - "playing"  : timer + media + checkboxes + bouton submit
+//   - "playing"  : timer + piece + bouton submit. Deux facons de jouer :
+//       * mode "piece" (mail ou SMS dont tous les signaux sont ancres) :
+//         on marque les morceaux de la piece, avec un nombre de marqueurs
+//         compte ; aucune liste ne souffle les reponses ;
+//       * mode "liste" (les autres scenarios) : cases a cocher.
+//     Si le scenario porte une `decision`, l'apprenant dit aussi ce
+//     qu'il fait de la piece.
 //   - "submitting" : appel a la server action submitInvestigation
 //   - "results"  : score + breakdown + bouton "Voir le débrief"
 //   - "debrief"  : explications red flags + distractors + CTA suivant
@@ -19,8 +25,35 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { Investigation } from "@/lib/investigations/types";
 import { computeScore } from "@/lib/investigations/types";
+import {
+  buildPieces,
+  isPieceMode,
+  markerBudget,
+  resolveMarks,
+  type Piece,
+} from "@/lib/investigations/pieces";
 import MediaMockup from "./MediaMockup";
+import EmailPiece from "./EmailPiece";
+import SmsPiece from "./SmsPiece";
 import MarkdownView from "@/components/MarkdownView";
+
+const ZONE_LABELS: Record<string, string> = {
+  from: "Expéditeur",
+  fromEmail: "Adresse",
+  to: "Destinataire",
+  subject: "Objet",
+  sentAt: "Date",
+  receivedAt: "Date",
+  body: "Message",
+  attachment: "Pièce jointe",
+  link: "Lien",
+  detail: "Détail",
+};
+
+function excerpt(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > 90 ? `${flat.slice(0, 90)}…` : flat;
+}
 
 type Phase = "brief" | "playing" | "submitting" | "results" | "debrief";
 
@@ -52,6 +85,24 @@ export default function InvestigationPlayer({
   // IDs coches par l'utilisateur (red flags ET distractors melanges
   // dans une seule liste, comme dans la UI).
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  // Mode "piece" : identifiants des morceaux marques.
+  const [marked, setMarked] = useState<Set<string>>(new Set());
+  const [decisionId, setDecisionId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Ce qui a ete envoye au serveur : sert au debrief dans les deux modes.
+  const [answer, setAnswer] = useState<{
+    foundIds: string[];
+    distractorIds: string[];
+    neutralCount: number;
+  } | null>(null);
+
+  const pieceMap = useMemo(
+    () => (isPieceMode(investigation) ? buildPieces(investigation) : null),
+    [investigation],
+  );
+  const budget = markerBudget(investigation);
+  const decision = investigation.decision;
+  const chosen = decision?.options.find((o) => o.id === decisionId) ?? null;
   const [serverResult, setServerResult] = useState<{
     score: number;
     maxScore: number;
@@ -103,9 +154,21 @@ export default function InvestigationPlayer({
     return () => window.clearInterval(id);
   }, [phase, startedAt]);
 
+  // Chaque phase est un nouvel ecran : on le reprend par le haut. Sans
+  // cela, valider en bas d'un long mail laisse l'apprenant sur le pied
+  // de page.
+  useEffect(() => {
+    if (phase === "brief" || phase === "submitting") return;
+    window.scrollTo({ top: 0 });
+  }, [phase]);
+
   function start() {
     setStartedAt(Date.now());
     setChecked(new Set());
+    setMarked(new Set());
+    setDecisionId(null);
+    setNotice(null);
+    setAnswer(null);
     setError(null);
     setPhase("playing");
   }
@@ -119,14 +182,45 @@ export default function InvestigationPlayer({
     });
   }
 
+  function toggleMark(piece: Piece) {
+    setNotice(null);
+    if (!marked.has(piece.id) && marked.size >= budget) {
+      setNotice(
+        "Plus de marqueur disponible : retires-en un pour en poser un autre.",
+      );
+      return;
+    }
+    setMarked((prev) => {
+      const next = new Set(prev);
+      if (next.has(piece.id)) next.delete(piece.id);
+      else next.add(piece.id);
+      return next;
+    });
+  }
+
   async function submit() {
     if (phase !== "playing") return;
+    if (decision && !chosen) {
+      setNotice("Choisis d'abord ce que tu fais de ce message.");
+      return;
+    }
+    setNotice(null);
     setPhase("submitting");
-    const allIds = [...checked];
-    const redFlagIds = investigation.redFlags.map((rf) => rf.id);
-    const distractorIds = investigation.distractors.map((d) => d.id);
-    const foundIds = allIds.filter((id) => redFlagIds.includes(id));
-    const distrIds = allIds.filter((id) => distractorIds.includes(id));
+    let foundIds: string[];
+    let distrIds: string[];
+    let neutralCount = 0;
+    if (pieceMap) {
+      const resolved = resolveMarks(pieceMap, marked);
+      foundIds = resolved.foundIds;
+      distrIds = resolved.distractorIds;
+      neutralCount = resolved.neutralPieceIds.length;
+    } else {
+      const allIds = [...checked];
+      const redFlagIds = investigation.redFlags.map((rf) => rf.id);
+      const distractorIds = investigation.distractors.map((d) => d.id);
+      foundIds = allIds.filter((id) => redFlagIds.includes(id));
+      distrIds = allIds.filter((id) => distractorIds.includes(id));
+    }
     try {
       const result = await submitAction({
         scenarioSlug: investigation.slug,
@@ -144,6 +238,7 @@ export default function InvestigationPlayer({
         foundIds,
         distractorIds: distrIds,
       });
+      setAnswer({ foundIds, distractorIds: distrIds, neutralCount });
       setServerResult({
         score: result.score ?? local.score,
         maxScore: result.maxScore ?? local.maxScore,
@@ -154,6 +249,44 @@ export default function InvestigationPlayer({
       setError(e instanceof Error ? e.message : "Erreur inconnue");
       setPhase("playing");
     }
+  }
+
+  const nothingSelected = pieceMap ? marked.size === 0 : checked.size === 0;
+
+  // Morceaux marques, dans l'ordre de la piece, avec le nom de leur zone.
+  const markedPieces = pieceMap
+    ? pieceMap.zones.flatMap((z) =>
+        z.pieces
+          .filter((p) => marked.has(p.id))
+          .map((piece) => ({
+            piece,
+            where:
+              piece.realHref !== undefined
+                ? "Lien"
+                : (z.name ?? ZONE_LABELS[z.zone]),
+          })),
+      )
+    : [];
+
+  function renderPiece(reveal: boolean) {
+    if (!pieceMap) return null;
+    const interaction = {
+      marked,
+      reveal,
+      foundIds: new Set(answer?.foundIds ?? []),
+      disabled: phase !== "playing",
+      onToggle: toggleMark,
+    };
+    if (investigation.media.type === "email-mockup") {
+      return (
+        <EmailPiece
+          media={investigation.media}
+          map={pieceMap}
+          {...interaction}
+        />
+      );
+    }
+    return <SmsPiece map={pieceMap} {...interaction} />;
   }
 
   // ============== Phase: brief ==============
@@ -217,43 +350,149 @@ export default function InvestigationPlayer({
           </div>
         </header>
 
-        {/* Media */}
-        <MediaMockup media={investigation.media} />
+        {pieceMap ? (
+          <>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Clique dans le message sur tout ce qui te paraît anormal. Tu as{" "}
+              {budget} marqueurs : assez pour tout trouver, pas pour tout
+              marquer.
+            </p>
+            {renderPiece(false)}
+            <section
+              aria-labelledby="carnet-title"
+              className="bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 rounded-2xl p-5"
+            >
+              <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
+                <h2
+                  id="carnet-title"
+                  className="font-display text-lg font-bold text-primary-500 dark:text-accent-300"
+                >
+                  Ton carnet d&apos;enquête
+                </h2>
+                <p
+                  className="text-sm font-mono text-gray-600 dark:text-gray-300"
+                  aria-live="polite"
+                >
+                  {marked.size} / {budget} marqueurs posés
+                </p>
+              </div>
+              {markedPieces.length === 0 ? (
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  Rien de marqué pour l&apos;instant.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {markedPieces.map(({ piece, where }) => (
+                    <li
+                      key={piece.id}
+                      className="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-100"
+                    >
+                      <span className="shrink-0 text-xs mt-0.5 px-1.5 py-0.5 rounded bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
+                        {where}
+                      </span>
+                      <span className="flex-1 min-w-0 break-words">
+                        {excerpt(piece.text)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleMark(piece)}
+                        disabled={phase === "submitting"}
+                        className="shrink-0 text-xs underline text-gray-500 dark:text-gray-400 hover:text-accent-600"
+                      >
+                        Retirer
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Media */}
+            <MediaMockup media={investigation.media} />
 
-        {/* Checkboxes */}
-        <section
-          aria-labelledby="flags-title"
-          className="bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 rounded-2xl p-5"
-        >
-          <h2
-            id="flags-title"
-            className="font-display text-lg font-bold text-primary-500 dark:text-accent-300 mb-3"
-          >
-            Quels signaux suspects identifies-tu ?
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Coche tout ce qui te paraît anormal. Attention aux faux positifs -
-            sur-alarmer pénalise le score.
-          </p>
-          <ul className="space-y-2">
-            {shuffledItems.map((item) => (
-              <li key={item.id}>
-                <label className="flex items-start gap-3 p-3 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-accent-300 dark:hover:border-accent-700 hover:bg-accent-50/50 dark:hover:bg-accent-950/20 cursor-pointer transition-colors">
+            {/* Checkboxes */}
+            <section
+              aria-labelledby="flags-title"
+              className="bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 rounded-2xl p-5"
+            >
+              <h2
+                id="flags-title"
+                className="font-display text-lg font-bold text-primary-500 dark:text-accent-300 mb-3"
+              >
+                Quels signaux suspects identifies-tu ?
+              </h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Coche tout ce qui te paraît anormal. Attention aux faux positifs
+                - sur-alarmer pénalise le score.
+              </p>
+              <ul className="space-y-2">
+                {shuffledItems.map((item) => (
+                  <li key={item.id}>
+                    <label className="flex items-start gap-3 p-3 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-accent-300 dark:hover:border-accent-700 hover:bg-accent-50/50 dark:hover:bg-accent-950/20 cursor-pointer transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={checked.has(item.id)}
+                        onChange={() => toggle(item.id)}
+                        disabled={phase === "submitting"}
+                        className="mt-0.5 w-5 h-5 rounded border-gray-300 dark:border-slate-600 text-accent-500 focus:ring-accent-500"
+                      />
+                      <span className="text-sm text-gray-800 dark:text-gray-100 leading-relaxed">
+                        {item.label}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        )}
+
+        {decision && (
+          <fieldset className="bg-white dark:bg-slate-900 border-2 border-gray-200 dark:border-slate-700 rounded-2xl p-5">
+            <legend className="font-display text-lg font-bold text-primary-500 dark:text-accent-300 px-1">
+              {decision.question ?? "Et maintenant, que fais-tu ?"}
+            </legend>
+            <div className="grid gap-2 sm:grid-cols-2 mt-2">
+              {decision.options.map((o) => (
+                <label
+                  key={o.id}
+                  className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer transition-colors ${
+                    decisionId === o.id
+                      ? "border-accent-500 bg-accent-50 dark:bg-accent-950/40"
+                      : "border-gray-200 dark:border-slate-700 hover:border-accent-300 dark:hover:border-accent-700"
+                  }`}
+                >
                   <input
-                    type="checkbox"
-                    checked={checked.has(item.id)}
-                    onChange={() => toggle(item.id)}
+                    type="radio"
+                    name="decision"
+                    value={o.id}
+                    checked={decisionId === o.id}
+                    onChange={() => {
+                      setDecisionId(o.id);
+                      setNotice(null);
+                    }}
                     disabled={phase === "submitting"}
-                    className="mt-0.5 w-5 h-5 rounded border-gray-300 dark:border-slate-600 text-accent-500 focus:ring-accent-500"
+                    className="mt-0.5 w-5 h-5 border-gray-300 dark:border-slate-600 text-accent-500 focus:ring-accent-500"
                   />
                   <span className="text-sm text-gray-800 dark:text-gray-100 leading-relaxed">
-                    {item.label}
+                    {o.label}
                   </span>
                 </label>
-              </li>
-            ))}
-          </ul>
-        </section>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {notice && (
+          <p
+            role="status"
+            className="text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl px-3 py-2"
+          >
+            {notice}
+          </p>
+        )}
 
         {error && (
           <div
@@ -266,13 +505,14 @@ export default function InvestigationPlayer({
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {checked.size} case{checked.size > 1 ? "s" : ""} cochée
-            {checked.size > 1 ? "s" : ""}
+            {pieceMap
+              ? `${marked.size} marqueur${marked.size > 1 ? "s" : ""} posé${marked.size > 1 ? "s" : ""}`
+              : `${checked.size} case${checked.size > 1 ? "s" : ""} cochée${checked.size > 1 ? "s" : ""}`}
           </p>
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={phase === "submitting" || checked.size === 0}
+            disabled={phase === "submitting" || (!decision && nothingSelected)}
             className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {phase === "submitting"
@@ -283,6 +523,10 @@ export default function InvestigationPlayer({
       </div>
     );
   }
+
+  const bestOption = decision?.options.find((o) => o.best) ?? null;
+  const foundSet = new Set(answer?.foundIds ?? []);
+  const hitSet = new Set(answer?.distractorIds ?? []);
 
   // ============== Phase: results ==============
   if (phase === "results" && serverResult) {
@@ -336,6 +580,33 @@ export default function InvestigationPlayer({
             ? "Bien joué détective. Tu as identifié assez de signaux pour qualifier ce contenu comme suspect."
             : "Pas assez de signaux identifiés cette fois. Lis le débrief, rejoue, ça rentrera vite."}
         </p>
+        {chosen && (
+          <div
+            className={`text-left rounded-2xl border-2 p-4 ${
+              chosen.best
+                ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/30"
+                : "border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30"
+            }`}
+          >
+            <p className="text-xs uppercase tracking-wide font-bold text-gray-600 dark:text-gray-300 mb-1">
+              Ta décision : {chosen.label}
+            </p>
+            <p className="font-bold text-gray-900 dark:text-gray-100 mb-1">
+              {chosen.best
+                ? "C'était le bon réflexe."
+                : "Il y avait mieux à faire."}
+            </p>
+            <p className="text-sm text-gray-800 dark:text-gray-200">
+              {chosen.outcome}
+            </p>
+            {!chosen.best && bestOption && (
+              <p className="text-sm text-gray-800 dark:text-gray-200 mt-2">
+                <strong>Le bon réflexe :</strong> {bestOption.label}.{" "}
+                {bestOption.outcome}
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <button
             type="button"
@@ -352,6 +623,15 @@ export default function InvestigationPlayer({
     );
   }
 
+  // En mode "piece", un faux positif sans ancrage n'a pas pu etre marque :
+  // on le presente comme une idee recue, sans notion de point perdu.
+  const playableDistractors = pieceMap
+    ? investigation.distractors.filter((d) => (d.anchors ?? []).length > 0)
+    : investigation.distractors;
+  const receivedIdeas = pieceMap
+    ? investigation.distractors.filter((d) => (d.anchors ?? []).length === 0)
+    : [];
+
   // ============== Phase: debrief ==============
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -364,12 +644,50 @@ export default function InvestigationPlayer({
         </p>
       </header>
 
+      {pieceMap && (
+        <section className="space-y-3" aria-labelledby="relecture-title">
+          <h2
+            id="relecture-title"
+            className="font-display text-lg font-bold text-primary-500 dark:text-accent-300"
+          >
+            Le message, relu avec les indices
+          </h2>
+          {renderPiece(true)}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+            <li>
+              <span className="inline-block w-3 h-3 align-middle rounded border border-emerald-500 bg-emerald-100 dark:bg-emerald-900/50" />{" "}
+              indice trouvé
+            </li>
+            <li>
+              <span className="inline-block w-3 h-3 align-middle rounded border border-dashed border-amber-500 bg-amber-50 dark:bg-amber-900/30" />{" "}
+              indice manqué
+            </li>
+            <li>
+              <span className="inline-block w-3 h-3 align-middle rounded border border-red-500 bg-red-100 dark:bg-red-900/50" />{" "}
+              faux positif
+            </li>
+            <li>
+              <span className="inline-block w-3 h-3 align-middle rounded border border-gray-400 bg-gray-100 dark:bg-slate-800" />{" "}
+              marqué sans raison
+            </li>
+          </ul>
+          {(answer?.neutralCount ?? 0) > 0 && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Tu as posé {answer?.neutralCount} marqueur
+              {(answer?.neutralCount ?? 0) > 1 ? "s" : ""} sur un passage anodin
+              : aucun point perdu, mais autant de marqueurs en moins pour les
+              vrais indices.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold text-emerald-600 dark:text-emerald-400">
           ✅ Les signaux à repérer
         </h2>
         {investigation.redFlags.map((rf) => {
-          const found = checked.has(rf.id);
+          const found = foundSet.has(rf.id);
           return (
             <div
               key={rf.id}
@@ -395,13 +713,13 @@ export default function InvestigationPlayer({
         })}
       </section>
 
-      {investigation.distractors.length > 0 && (
+      {playableDistractors.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold text-amber-600 dark:text-amber-400">
             ⚠️ Les faux positifs à éviter
           </h2>
-          {investigation.distractors.map((d) => {
-            const hit = checked.has(d.id);
+          {playableDistractors.map((d) => {
+            const hit = hitSet.has(d.id);
             return (
               <div
                 key={d.id}
@@ -425,6 +743,27 @@ export default function InvestigationPlayer({
               </div>
             );
           })}
+        </section>
+      )}
+
+      {receivedIdeas.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-bold text-gray-700 dark:text-gray-200">
+            🧠 Les idées reçues à laisser de côté
+          </h2>
+          {receivedIdeas.map((d) => (
+            <div
+              key={d.id}
+              className="rounded-2xl border-2 border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 p-4"
+            >
+              <p className="font-bold text-gray-900 dark:text-gray-100 mb-2">
+                {d.label}
+              </p>
+              <div className="text-sm">
+                <MarkdownView content={d.explanation} />
+              </div>
+            </div>
+          ))}
         </section>
       )}
 

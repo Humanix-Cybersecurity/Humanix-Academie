@@ -234,3 +234,64 @@ describe("InvestigationFrontmatterSchema", () => {
     if (r.success) expect(r.data.isFree).toBe(false);
   });
 });
+
+describe("décision finale", () => {
+  const base = {
+    title: "Un scénario de test",
+    kind: "investigation",
+    investigationType: "SMS",
+    difficulty: 1,
+    durationSeconds: 60,
+    xpReward: 10,
+    media: { type: "sms-mockup", data: { from: "X", body: "Bonjour" } },
+    brief: "Un brief assez long pour le schéma.",
+    redFlags: [
+      {
+        id: "a",
+        label: "Un signal",
+        points: 10,
+        explanation: "Une explication assez longue.",
+        anchors: [{ zone: "from" }],
+      },
+    ],
+    distractors: [],
+    debrief: "Un débrief assez long pour le schéma.",
+  };
+  const option = (id: string, best?: boolean) => ({
+    id,
+    label: "Faire quelque chose",
+    outcome: "Voici ce qui se passe ensuite.",
+    ...(best === undefined ? {} : { best }),
+  });
+
+  it("accepte une décision avec une seule bonne option", () => {
+    const r = InvestigationFrontmatterSchema.safeParse({
+      ...base,
+      decision: { options: [option("a", true), option("b")] },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it.each([
+    ["aucune bonne option", [option("a"), option("b")]],
+    ["deux bonnes options", [option("a", true), option("b", true)]],
+    ["deux fois le même id", [option("a", true), option("a")]],
+    ["une seule option", [option("a", true)]],
+  ])("refuse %s", (_nom, options) => {
+    const r = InvestigationFrontmatterSchema.safeParse({
+      ...base,
+      decision: { options },
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it("refuse un ancrage qui porte une clé inconnue", () => {
+    const r = InvestigationFrontmatterSchema.safeParse({
+      ...base,
+      redFlags: [
+        { ...base.redFlags[0], anchors: [{ zone: "from", texte: "X" }] },
+      ],
+    });
+    expect(r.success).toBe(false);
+  });
+});

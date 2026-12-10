@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import {
+  InvestigationFrontmatterSchema,
+  computeScore,
+  type InvestigationFrontmatter,
+} from "./types";
+import {
+  buildPieces,
+  isPieceMode,
+  markerBudget,
+  resolveMarks,
+  supportsPieces,
+} from "./pieces";
+
+const EXPLICATION = "Une explication assez longue pour le schema.";
+
+function mail(
+  over: Partial<
+    Pick<InvestigationFrontmatter, "redFlags" | "distractors">
+  > = {},
+  data: Record<string, unknown> = {},
+) {
+  return {
+    media: {
+      type: "email-mockup" as const,
+      data: {
+        from: "Service Paie",
+        fromEmail: "paie@exemple-rh.example",
+        to: "toi@entreprise.example",
+        subject: "Action requise sous 2h",
+        sentAt: "Mardi 16h47",
+        body: "Bonjour,\n\nMerci de valider vos coordonnées\nbancaires avant demain.\n\n→ Valider maintenant\n\nCordialement,\nLe service",
+        links: [
+          {
+            label: "→ Valider maintenant",
+            displayedHref: "https://intranet.entreprise.example/paie",
+            realHref: "https://exemple-rh.example/auth",
+          },
+        ],
+        ...data,
+      },
+    },
+    redFlags: over.redFlags ?? [
+      {
+        id: "domaine",
+        label: "Domaine externe",
+        points: 25,
+        explanation: EXPLICATION,
+        anchors: [{ zone: "fromEmail" as const }],
+      },
+      {
+        id: "urgence",
+        label: "Urgence artificielle",
+        points: 20,
+        explanation: EXPLICATION,
+        anchors: [
+          { zone: "subject" as const, text: "sous 2h" },
+          { zone: "body" as const, text: "avant demain" },
+        ],
+      },
+      {
+        id: "rib",
+        label: "Demande de coordonnées bancaires",
+        points: 30,
+        explanation: EXPLICATION,
+        // Le fragment enjambe un retour a la ligne du corps.
+        anchors: [{ zone: "body" as const, text: "vos coordonnées bancaires" }],
+      },
+      {
+        id: "lien",
+        label: "Lien trompeur",
+        points: 25,
+        explanation: EXPLICATION,
+        anchors: [{ zone: "link" as const, index: 0 }],
+      },
+    ],
+    distractors: over.distractors ?? [
+      {
+        id: "heure",
+        label: "Heure de bureau",
+        penalty: 5,
+        explanation: EXPLICATION,
+        anchors: [{ zone: "sentAt" as const }],
+      },
+      {
+        id: "francais",
+        label: "Le français est trop bon",
+        penalty: 5,
+        explanation: EXPLICATION,
+      },
+    ],
+  };
+}
+
+const pieceOf = (map: ReturnType<typeof buildPieces>, text: string) => {
+  const found = map.zones
+    .flatMap((z) => z.pieces)
+    .filter((p) => p.text.replace(/\s+/g, " ") === text);
+  expect(found, `morceau « ${text} »`).toHaveLength(1);
+  return found[0];
+};
+
+describe("buildPieces", () => {
+  it("résout tous les ancrages d'un mail", () => {
+    const map = buildPieces(mail());
+    expect(map.errors).toEqual([]);
+    expect(pieceOf(map, "paie@exemple-rh.example").flagIds).toEqual([
+      "domaine",
+    ]);
+    expect(pieceOf(map, "sous 2h").flagIds).toEqual(["urgence"]);
+    expect(pieceOf(map, "avant demain").flagIds).toEqual(["urgence"]);
+    expect(pieceOf(map, "Mardi 16h47").distractorIds).toEqual(["heure"]);
+  });
+
+  it("retrouve un fragment coupé par un retour à la ligne", () => {
+    const map = buildPieces(mail());
+    expect(pieceOf(map, "vos coordonnées bancaires").flagIds).toEqual(["rib"]);
+  });
+
+  it("joue le lien là où son libellé est écrit dans le corps", () => {
+    const map = buildPieces(mail());
+    const lien = pieceOf(map, "→ Valider maintenant");
+    expect(lien.id.startsWith("body:")).toBe(true);
+    expect(lien.flagIds).toEqual(["lien"]);
+    expect(lien.realHref).toBe("https://exemple-rh.example/auth");
+    expect(map.zones.some((z) => z.zone === "link")).toBe(false);
+  });
+
+  it("liste sous le corps un lien absent du corps", () => {
+    const map = buildPieces(mail({}, { body: "Bonjour,\n\nValidez vite." }));
+    const zone = map.zones.find((z) => z.zone === "link");
+    expect(zone?.pieces[0].flagIds).toEqual(["lien"]);
+    expect(zone?.pieces[0].realHref).toBe("https://exemple-rh.example/auth");
+    // Les deux ancrages du corps ne se resolvent plus : c'est signale.
+    expect(map.errors).toHaveLength(2);
+  });
+
+  it("recompose exactement le texte de chaque zone", () => {
+    const inv = mail();
+    const map = buildPieces(inv);
+    const text = (key: string) =>
+      map.zones
+        .find((z) => z.key === key)
+        ?.pieces.map((p) => p.text)
+        .join("");
+    expect(text("body")).toBe(inv.media.data.body);
+    expect(text("subject")).toBe(inv.media.data.subject);
+  });
+
+  it("laisse cliquables les passages anodins, pas les blancs", () => {
+    const map = buildPieces(mail());
+    const bonjour = pieceOf(map, "Bonjour,");
+    expect(bonjour.clickable).toBe(true);
+    expect(bonjour.flagIds).toEqual([]);
+    const blancs = map.zones
+      .flatMap((z) => z.pieces)
+      .filter((p) => p.text.trim() === "");
+    expect(blancs.length).toBeGreaterThan(0);
+    expect(blancs.every((p) => !p.clickable)).toBe(true);
+  });
+
+  it("ne donne aucun indice dans les identifiants des morceaux", () => {
+    const map = buildPieces(mail());
+    for (const p of map.zones.flatMap((z) => z.pieces)) {
+      expect(p.id).toMatch(/^(subject|from|fromEmail|to|sentAt|body):\d+$/);
+    }
+  });
+
+  it("réunit deux signaux ancrés sur le même fragment", () => {
+    const inv = mail({
+      redFlags: [
+        {
+          id: "a",
+          label: "Premier signal",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "body", text: "avant demain" }],
+        },
+        {
+          id: "b",
+          label: "Second signal",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "body", text: "avant demain" }],
+        },
+      ],
+    });
+    const map = buildPieces(inv);
+    expect(map.errors).toEqual([]);
+    expect(pieceOf(map, "avant demain").flagIds).toEqual(["a", "b"]);
+  });
+
+  it.each([
+    ["un fragment absent", { zone: "body", text: "introuvable" }, "0 fois"],
+    ["un fragment présent deux fois", { zone: "body", text: "de" }, "fois"],
+    ["le corps sans fragment", { zone: "body" }, "exige un fragment"],
+    ["une zone absente", { zone: "attachment" }, "n'existe pas"],
+    [
+      "un détail absent",
+      { zone: "detail", name: "Répondre à" },
+      "n'existe pas",
+    ],
+  ] as const)("signale %s", (_nom, anchor, message) => {
+    const inv = mail({
+      redFlags: [
+        {
+          id: "x",
+          label: "Signal mal ancré",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [anchor],
+        },
+      ],
+      distractors: [],
+    });
+    const map = buildPieces(inv);
+    expect(map.errors.join(" | ")).toContain(message);
+    expect(isPieceMode(inv)).toBe(false);
+  });
+
+  it("signale deux fragments qui se chevauchent", () => {
+    const inv = mail({
+      redFlags: [
+        {
+          id: "a",
+          label: "Premier signal",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "body", text: "valider vos coordonnées" }],
+        },
+        {
+          id: "b",
+          label: "Second signal",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "body", text: "vos coordonnées bancaires" }],
+        },
+      ],
+    });
+    expect(buildPieces(inv).errors.join(" ")).toContain("chevauche");
+  });
+
+  it("ancre un signal dans les détails et dans un SMS", () => {
+    const sms = {
+      media: {
+        type: "sms-mockup" as const,
+        data: {
+          from: "BANQUE-INFO",
+          receivedAt: "Aujourd'hui 19h53",
+          body: "Carte bloquee, validez ici :\nhttp://banque.example/urg",
+          details: [{ name: "Historique", value: "Premier message" }],
+        },
+      },
+      redFlags: [
+        {
+          id: "lien",
+          label: "Lien dans un SMS",
+          points: 30,
+          explanation: EXPLICATION,
+          anchors: [
+            { zone: "body" as const, text: "http://banque.example/urg" },
+          ],
+        },
+        {
+          id: "premier",
+          label: "Premier message de cet expéditeur",
+          points: 10,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "detail" as const, name: "Historique" }],
+        },
+      ],
+      distractors: [],
+    };
+    const map = buildPieces(sms);
+    expect(map.errors).toEqual([]);
+    expect(isPieceMode(sms)).toBe(true);
+    expect(pieceOf(map, "Premier message").flagIds).toEqual(["premier"]);
+  });
+});
+
+describe("isPieceMode", () => {
+  it("exige que tous les signaux soient ancrés", () => {
+    const inv = mail();
+    expect(isPieceMode(inv)).toBe(true);
+    const sans = mail({
+      redFlags: inv.redFlags.map((rf, i) =>
+        i === 0 ? { ...rf, anchors: undefined } : rf,
+      ),
+    });
+    expect(isPieceMode(sans)).toBe(false);
+  });
+
+  it("refuse une pièce qui n'est ni un mail ni un SMS", () => {
+    const inv = {
+      ...mail(),
+      media: {
+        type: "linkedin-mockup" as const,
+        data: {
+          author: "A",
+          authorHeadline: "B",
+          timeAgo: "1 j",
+          body: "Texte",
+        },
+      },
+    };
+    expect(supportsPieces(inv.media)).toBe(false);
+    expect(isPieceMode(inv)).toBe(false);
+  });
+});
+
+describe("resolveMarks", () => {
+  it("donne au serveur les mêmes identifiants que la liste de cases", () => {
+    const inv = mail();
+    const map = buildPieces(inv);
+    const marks = [
+      pieceOf(map, "paie@exemple-rh.example").id,
+      pieceOf(map, "avant demain").id,
+      pieceOf(map, "Mardi 16h47").id,
+      pieceOf(map, "Bonjour,").id,
+    ];
+    const r = resolveMarks(map, marks);
+    expect(r.foundIds.sort()).toEqual(["domaine", "urgence"]);
+    expect(r.distractorIds).toEqual(["heure"]);
+    expect(r.neutralPieceIds).toHaveLength(1);
+    // 25 + 20 - 5 sur 100 : le calcul du score n'a pas change.
+    expect(computeScore(inv, r).score).toBe(40);
+  });
+
+  it("ne compte qu'une fois un signal marqué à deux endroits", () => {
+    const map = buildPieces(mail());
+    const r = resolveMarks(map, [
+      pieceOf(map, "sous 2h").id,
+      pieceOf(map, "avant demain").id,
+    ]);
+    expect(r.foundIds).toEqual(["urgence"]);
+  });
+
+  it("accorde deux marqueurs de plus que de signaux", () => {
+    expect(markerBudget(mail())).toBe(6);
+  });
+});
+
+// Contenu reel : tout scenario mail ou SMS doit se jouer sur la piece.
+// Le contenu pro n'est present que chez l'editeur : le test le lit s'il
+// est la, et se contente des scenarios de demo sinon.
+describe("scénarios mail et SMS", () => {
+  const dirs = ["content/enquetes-demo", "content-pro/content/enquetes"]
+    .map((d) => path.resolve(process.cwd(), d))
+    .filter((d) => fs.existsSync(d));
+  const files = dirs.flatMap((d) =>
+    fs
+      .readdirSync(d)
+      .filter((f) => f.endsWith(".mdx"))
+      .map((f) => path.join(d, f)),
+  );
+  const scenarios = files
+    .map((f) => ({
+      name: path.basename(f, ".mdx"),
+      parsed: InvestigationFrontmatterSchema.safeParse(
+        matter(fs.readFileSync(f, "utf-8")).data,
+      ),
+    }))
+    .filter((s) => s.parsed.success && supportsPieces(s.parsed.data.media));
+
+  it("en trouve au moins un", () => {
+    expect(scenarios.length).toBeGreaterThan(0);
+  });
+
+  it.each(scenarios.map((s) => [s.name, s] as const))(
+    "%s se joue sur la pièce",
+    (_name, s) => {
+      if (!s.parsed.success) throw new Error("frontmatter invalide");
+      const inv = s.parsed.data;
+      expect(buildPieces(inv).errors).toEqual([]);
+      expect(isPieceMode(inv)).toBe(true);
+      expect(inv.decision, "décision finale").toBeDefined();
+      // Tous les signaux restent atteignables avec les marqueurs accordes.
+      const map = buildPieces(inv);
+      const porteurs = map.zones
+        .flatMap((z) => z.pieces)
+        .filter((p) => p.flagIds.length > 0);
+      const atteints = new Set<string>();
+      let poses = 0;
+      for (const p of porteurs) {
+        if (p.flagIds.every((id) => atteints.has(id))) continue;
+        p.flagIds.forEach((id) => atteints.add(id));
+        poses++;
+      }
+      expect(atteints.size).toBe(inv.redFlags.length);
+      expect(poses).toBeLessThanOrEqual(markerBudget(inv));
+    },
+  );
+});
