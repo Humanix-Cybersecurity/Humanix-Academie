@@ -138,6 +138,7 @@ describe("planHasFeature", () => {
       phishing: ["pro", "enterprise"],
       challenges: ["pro", "enterprise"],
       incidents: ["pro", "enterprise"],
+      crisis_drill: ["pro", "enterprise"],
       phishing_ia: ["pro", "enterprise"],
       vishing: ["pro", "enterprise"],
       smishing: ["pro", "enterprise"],

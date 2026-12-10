@@ -48,6 +48,9 @@ export const FEATURE_MIN_PLAN = {
   challenges: "pro",
   // Module Cyber-Reflexe - reponse a incident guidee
   incidents: "pro",
+  // Exercice de crise en direct : lancer une nouvelle session. Rejoindre une
+  // session, la piloter et telecharger son attestation restent ouverts.
+  crisis_drill: "pro",
   // Phishing personnalise par employe via IA Mistral
   phishing_ia: "pro",
   // Vishing IA souverain (Mistral + Piper TTS)

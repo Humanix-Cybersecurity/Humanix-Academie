@@ -9,6 +9,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getScenario } from "@/lib/drill/scenarios";
+import { getTenantPlan, planHasFeature } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const tenantId = session.user.tenantId;
+
+  // Lancer un exercice est une fonction de l'offre Pro. Les sessions deja
+  // creees restent jouables : seule la creation est reservee.
+  const plan = await getTenantPlan(tenantId);
+  if (!planHasFeature(plan, "crisis_drill", role)) {
+    return NextResponse.json(
+      {
+        error: "plan_too_low",
+        message: "Cette fonction demande l'offre Pro ou supérieure.",
+        feature: "crisis_drill",
+      },
+      { status: 402 },
+    );
+  }
 
   const body = await req.json().catch(() => null);
   const parsed = CreateSchema.safeParse(body);
