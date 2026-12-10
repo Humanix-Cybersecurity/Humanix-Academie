@@ -85,7 +85,7 @@ const PROMESSES = [
       ring: "border-emerald-200 dark:border-emerald-900/40",
       accent: "text-emerald-700 dark:text-emerald-300",
     },
-    body: "Console dirigeant : coût moyen incident estimé en €, probabilité 12 mois, espérance de perte annuelle, économie attendue avec Humanix, ROI multiplier. Sources : Tracfin, ANSSI, baromètre Hiscox. Pas de score sur 100, des chiffres en €.",
+    body: "Console dirigeant : coût moyen incident estimé en €, probabilité 12 mois, espérance de perte annuelle, économie attendue avec Humanix, rapport économie ÷ coût. Une simulation dont chaque hypothèse est écrite, avec des repères publics sourcés. Pas de score sur 100, des chiffres en €.",
     cta: { label: "Voir Impact business", href: "/admin/business" },
   },
   {

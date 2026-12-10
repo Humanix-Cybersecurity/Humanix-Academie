@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Calcul de l'impact business (financier) pour un tenant.
-// Sources : Tracfin, ANSSI cert-fr, etudes Hiscox / Generali sur sinistralite cyber PME.
-// Les chiffres sont des ordres de grandeur publics - la valeur ajoutee
+// Les baremes sont des HYPOTHESES de simulation (lib/business-impact-economie.ts),
+// pas des chiffres d'etude ; les reperes publics verifies sont dans
+// lib/business-impact-methodology.ts. La valeur ajoutee
 // pour le dirigeant est de RAPPORTER les efforts cyber a leur impact economique.
 import { db } from "@/lib/db";
 import {
