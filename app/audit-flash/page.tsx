@@ -20,6 +20,7 @@
 
 import type { Metadata } from "next";
 import HexBackdrop from "@/components/HexBackdrop";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 import AuditWizard from "./AuditWizard";
 import { ServiceJsonLd, BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 
@@ -42,7 +43,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AuditFlashPage() {
+export default async function AuditFlashPage() {
+  // /demo n'existe que sur l'instance de demo : ailleurs, le bouton du
+  // diagnostic sort vers le sous-domaine de demo, ou disparait.
+  const demo = lienDemo(await estInstanceDemo());
   return (
     <main id="main-content" className="overflow-x-hidden animate-fadeIn">
       <ServiceJsonLd
@@ -157,7 +161,7 @@ export default function AuditFlashPage() {
           className="scroll-mt-20"
           id="quiz"
         >
-          <AuditWizard />
+          <AuditWizard demo={demo} />
         </section>
 
         {/* ============================================================

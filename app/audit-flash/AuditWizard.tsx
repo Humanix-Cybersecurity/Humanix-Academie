@@ -36,6 +36,7 @@ import {
 import AuditResultView, {
   LienExpert,
 } from "@/components/audit-flash/AuditResultView";
+import type { LienDemo } from "@/lib/demo-mode/lien-demo";
 import { submitAuditFlash } from "./actions";
 import { useRouter } from "next/navigation";
 
@@ -57,7 +58,7 @@ const INITIAL_IDENTITY: Identity = {
   consentMarketing: false,
 };
 
-export default function AuditWizard() {
+export default function AuditWizard({ demo }: { demo: LienDemo | null }) {
   const router = useRouter();
   const [step, setStep] = useState<number>(0); // 0 = identite, 1..15 = questions
   const [identity, setIdentity] = useState<Identity>(INITIAL_IDENTITY);
@@ -377,6 +378,7 @@ export default function AuditWizard() {
             result={result}
             niveauTitre="h2"
             enregistre={false}
+            demo={demo}
             contexte={
               <>
                 Diagnostic pour une organisation de{" "}

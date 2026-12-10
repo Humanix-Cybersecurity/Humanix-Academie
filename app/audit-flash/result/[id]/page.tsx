@@ -18,6 +18,7 @@ import {
   SECTOR_LABELS,
 } from "@/lib/audit-flash/scoring";
 import { buildSignedPdfUrl } from "@/lib/audit-flash/signed-urls";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 import AuditResultView, {
   LienExpert,
 } from "@/components/audit-flash/AuditResultView";
@@ -51,6 +52,7 @@ export default async function AuditResultPage({
   return (
     <AuditResultView
       result={result}
+      demo={lienDemo(await estInstanceDemo())}
       contexte={
         <>
           Audit pour <strong>{submission.companyName}</strong> ·{" "}
