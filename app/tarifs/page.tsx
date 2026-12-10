@@ -798,8 +798,8 @@ export default async function TarifsPage({
                 </h2>
                 <ul className="space-y-2 text-gray-700">
                   <Roi
-                    label="Une attaque par phishing réussie chez une organisation française"
-                    value="coûte en moyenne 35 000 € (Tracfin 2024)"
+                    label="Les cyberattaques subies en un an par une entreprise française attaquée"
+                    value="coûtent 15 000 € en médiane (rapport Hiscox 2023)"
                   />
                   <Roi
                     label="Notre offre Pro pour 25 collaborateurs"

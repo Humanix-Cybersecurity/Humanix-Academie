@@ -176,7 +176,7 @@ export default function CodirMode(props: CodirModeProps) {
                   <strong>{props.incidentProbabilityPct} %</strong>
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  Sources : ANSSI 2024, baromètre Hiscox 2023
+                  Hypothèses de simulation, détaillées dans la méthodologie
                 </p>
               </div>
 

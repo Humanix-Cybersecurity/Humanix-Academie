@@ -6,8 +6,16 @@
 // Pour chaque chiffre exposé, on documente :
 //   - la formule mathématique
 //   - les variables et leurs valeurs ce mois-ci
-//   - les sources publiques utilisées (Tracfin, ANSSI, Hiscox, Generali...)
+//   - ce qui est une HYPOTHESE de la simulation et ce qui est un chiffre publie
+//   - des reperes publics, cites avec leur perimetre exact
 //   - un argumentaire court et concret pour le COMEX
+//
+// REGLE : les baremes de la simulation (cout par taille, probabilite par
+// score, probabilite de reference) sont des hypotheses d'Humanix. Aucune
+// etude ne les donne, et ce fichier ne doit jamais le laisser croire. Une
+// source n'entre dans SOURCES_VERIFIEES qu'apres lecture du document
+// d'origine ; le chiffre, l'annee et le perimetre sont recopies tels quels.
+// Derniere relecture des documents : 2026-12-10.
 //
 // Pourquoi : un chiffre financier sans traçabilité est ignoré (au mieux) ou
 // rejeté (au pire) par un COMEX. Cette transparence est ce qui transforme
@@ -26,11 +34,53 @@ export type MetricExplanation = {
   formula: string;
   /** Détail des variables avec leur valeur courante */
   variables: Array<{ name: string; value: string; explain?: string }>;
-  /** Sources publiques avec citations exactes */
+  /** Reperes publics : ils situent l'ordre de grandeur, ils ne calibrent rien */
   sources: Array<{ name: string; detail: string; url?: string }>;
   /** Phrase à reprendre tel quel en COMEX */
   comexPitch: string;
 };
+
+// -----------------------------------------------------------------------------
+// REPERES PUBLICS VERIFIES
+// -----------------------------------------------------------------------------
+
+export const SOURCES_VERIFIEES = {
+  anssiHygiene: {
+    name: "ANSSI - Guide d'hygiène informatique, 42 mesures (version 2, 2017)",
+    detail:
+      "La première partie du guide est consacrée à la sensibilisation et à la formation : former les équipes opérationnelles, sensibiliser les utilisateurs, maîtriser les services externalisés. Le guide ne propose aucun score. Lien : version anglaise officielle.",
+    url: "https://messervices.cyber.gouv.fr/documents-guides/guideline-for-a-healthy-information-system-in-42-measures_v2.pdf",
+  },
+  iso27001: {
+    name: "ISO/IEC 27001:2022, mesure A.6.3",
+    detail:
+      "La mesure porte sur la sensibilisation, l'apprentissage et la formation à la sécurité de l'information. La norme ne fixe aucun seuil chiffré.",
+  },
+  cybermalveillance: {
+    name: "Cybermalveillance.gouv.fr - baromètre TPE-PME 2025 (sondage OpinionWay)",
+    detail:
+      "16 % des entreprises de moins de 250 salariés déclarent avoir été victimes d'un ou plusieurs incidents de sécurité informatique (15 % en 2024), et 41 % parmi celles de 50 salariés et plus. L'hameçonnage est cité par 43 % des entreprises touchées. 588 entreprises interrogées en juin et juillet 2025.",
+    url: "https://www.cybermalveillance.gouv.fr/medias/2025/10/Cybermalveillance-TPE-PME-2025-Rapport-Final.pdf",
+  },
+  hiscox: {
+    name: "Rapport Hiscox sur la gestion des cyber-risques 2023 (Forrester)",
+    detail:
+      "En France, le coût médian des cyberattaques sur une année est de 15 000 € pour une entreprise attaquée, toutes tailles confondues. 53 % des entreprises françaises interrogées ont signalé au moins une attaque en 2022.",
+    url: "https://hiscox.fr/sites/france/files/documents/CP_Hiscox_202310-Rapport_Cyber_readiness.pdf",
+  },
+  courDesComptes: {
+    name: "Cour des comptes - La réponse de l'État aux cybermenaces sur les systèmes d'information civils (2025)",
+    detail:
+      "La Cour cite une enquête de l'ANSSI auprès des membres du CLUSIF (juin 2024) : une cyberattaque coûte en moyenne 466 000 € pour une TPE ou une PME. L'écart avec la médiane d'Hiscox montre à quel point le résultat dépend de l'échantillon.",
+    url: "https://www.ccomptes.fr/sites/default/files/2025-06/20250616-S2025-0602-Reponse-de-l-Etat-aux-cybermenaces-sur-systemes-d-information-civils.pdf",
+  },
+  ibm: {
+    name: "IBM - Cost of a Data Breach Report 2024 (Ponemon Institute)",
+    detail:
+      "Coût moyen d'une violation de données : 4,15 millions USD dans les organisations à haut niveau de formation des employés, 5,10 millions USD dans celles à bas niveau. 604 organisations dans 16 pays, violations de 2 100 à 113 000 enregistrements : ce n'est pas un périmètre PME, et c'est un écart observé, pas un effet démontré.",
+    url: "https://www.ibm.com/downloads/documents/us-en/107a02e94948f4ec",
+  },
+} as const;
 
 // -----------------------------------------------------------------------------
 // SCORE COLLECTIF
@@ -57,19 +107,8 @@ export function explainCollectiveScore(
           "Seuls les comptes activés et de rôle LEARNER ou MANAGER comptent. Admins exclus (pour ne pas biaiser).",
       },
     ],
-    sources: [
-      {
-        name: "ANSSI - Référentiel Hygiène Informatique 2024",
-        detail:
-          "Définit la sensibilisation comme indicateur n°1 de maturité humaine. La moyenne pondérée est conforme à l'esprit du référentiel (1 maillon faible = 1 vulnérabilité).",
-      },
-      {
-        name: "ISO 27001 §A.6.3",
-        detail:
-          "« La sensibilisation à la sécurité doit être mesurée et documentée par collaborateur. »",
-      },
-    ],
-    comexPitch: `« Notre score humain cyber est de ${impact.collectiveScore}/100. C'est la moyenne du niveau de protection apporté par chaque collaborateur. Au-dessus de 80, on est dans les standards ISO 27001 ; en-dessous de 50, on est dans la zone à risque imposant une action. »`,
+    sources: [SOURCES_VERIFIEES.anssiHygiene, SOURCES_VERIFIEES.iso27001],
+    comexPitch: `« Notre score humain cyber est de ${impact.collectiveScore}/100. C'est la moyenne du niveau de protection apporté par chaque collaborateur. C'est un indicateur interne : aucune norme ne fixe de seuil, et c'est son évolution d'un trimestre à l'autre qui compte. »`,
   };
 }
 
@@ -88,34 +127,20 @@ export function explainExpectedAnnualLoss(
       {
         name: "Coût moyen incident PME",
         value: `${impact.estimatedIncidentCost.toLocaleString("fr-FR")} €`,
-        explain: `Pour une équipe de ${impact.totalSeats} pers. (échelle calibrée sur ANSSI cert-fr 2024 : 18 k€ pour <10 pers., 35 k€ pour 10-50 pers., 65 k€ pour 50-100 pers., 120 k€ pour 100-250 pers., 280 k€ pour 250+).`,
+        explain: `Pour une équipe de ${impact.totalSeats} pers. (hypothèse de la simulation, pas un chiffre d'étude : 18 k€ jusqu'à 10 pers., 35 k€ jusqu'à 50, 65 k€ jusqu'à 100, 120 k€ jusqu'à 250, 280 k€ au-delà. Les études publiées vont de 15 000 € à 466 000 € selon leur échantillon).`,
       },
       {
         name: "Probabilité incident sur 12 mois",
         value: `${Math.round(impact.incidentProbability12m * 100)}%`,
-        explain: `Calibré sur le score collectif ${impact.collectiveScore}. Échelle : 4% si score ≥ 85 / 10% ≥ 70 / 20% ≥ 55 / 32% ≥ 40 / 45% si <40.`,
+        explain: `Hypothèse de la simulation, lue sur le score collectif ${impact.collectiveScore}. Échelle : 4% si score ≥ 85 / 10% ≥ 70 / 20% ≥ 55 / 32% ≥ 40 / 45% si <40.`,
       },
     ],
     sources: [
-      {
-        name: "Tracfin - Bilan cybercriminalité PME 2024",
-        detail:
-          "Coût moyen d'une cyberattaque réussie en PME française : 35 000 € (rançon + chômage technique + remédiation + perte de données).",
-        url: "https://www.economie.gouv.fr/tracfin",
-      },
-      {
-        name: "Baromètre Hiscox 2023",
-        detail:
-          "75% des PME victimes mettent plus de 2 jours à reprendre une activité normale. Coût moyen indirect : 14 000 € en plus.",
-      },
-      {
-        name: "ANSSI cert-fr - Panorama de la menace 2024",
-        detail:
-          "1 PME sur 2 sans formation cyber a subi un incident significatif sur 12 mois. C'est la base de notre calibrage probabiliste.",
-        url: "https://www.cert.ssi.gouv.fr",
-      },
+      SOURCES_VERIFIEES.cybermalveillance,
+      SOURCES_VERIFIEES.hiscox,
+      SOURCES_VERIFIEES.courDesComptes,
     ],
-    comexPitch: `« Sans action, nous avons mathématiquement ${impact.expectedAnnualLoss.toLocaleString("fr-FR")} € de coût attendu cyber sur 12 mois (probabilité × impact moyen pour une boîte de notre taille, sources publiques ANSSI/Tracfin). Ce n'est pas un risque théorique, c'est une espérance comptable. »`,
+    comexPitch: `« Sans action, la simulation donne ${impact.expectedAnnualLoss.toLocaleString("fr-FR")} € de coût attendu cyber sur 12 mois (probabilité × coût d'un incident pour une organisation de notre taille). Ces deux valeurs sont des hypothèses de simulation, pas des statistiques : c'est un ordre de grandeur pour décider, pas une prévision. »`,
   };
 }
 
@@ -138,7 +163,7 @@ export function explainRoi(impact: BusinessImpact): MetricExplanation {
       {
         name: "Scénario de référence : équipe non formée",
         value: `${eur(impact.baselineExpectedLoss)} €/an`,
-        explain: `Hypothèse : ${Math.round(impact.baselineProbability * 100)} % de probabilité d'incident annuel × ${eur(impact.estimatedIncidentCost)} € de coût moyen.`,
+        explain: `Hypothèse de la simulation : ${Math.round(impact.baselineProbability * 100)} % de probabilité d'incident annuel × ${eur(impact.estimatedIncidentCost)} € de coût. Aucune étude publiée ne compare la fréquence des incidents entre équipes formées et non formées.`,
       },
       {
         name: "Votre scénario actuel",
@@ -163,22 +188,11 @@ export function explainRoi(impact: BusinessImpact): MetricExplanation {
         explain: `Pertes évitées moins coût. Un rapport de ×5 correspond à un gain net de quatre fois le coût, pas cinq.`,
       },
     ],
-    sources: [
-      {
-        name: "Étude IBM Cost of a Data Breach Report 2024",
-        detail:
-          "La sensibilisation cyber réduit en moyenne le coût d'une violation de 232 000 USD (~210 k€), pour un coût programme moyen de 30 k€/an. ROI moyen observé : ×7.",
-      },
-      {
-        name: "Generali - Étude Sinistralité Cyber PME 2023",
-        detail:
-          "Les PME formées affichent une sinistralité 4× moindre que les non-formées sur les 24 derniers mois.",
-      },
-    ],
+    sources: [SOURCES_VERIFIEES.ibm, SOURCES_VERIFIEES.cybermalveillance],
     comexPitch:
       impact.savingToCostRatio === null
         ? `« La simulation ne dégage pas encore de rapport économie ÷ coût : ${impact.humanixAnnualCost === 0 ? "notre offre est gratuite à cette taille" : "notre score collectif est au niveau de la référence ou en dessous"}. »`
-        : `« Simulation : pour ${eur(impact.humanixAnnualCost)} € de programme cyber annuel, nous évitons statistiquement ${eur(impact.grossAnnualSaving)} € de pertes attendues, soit un rapport de ${l.rapport} et un gain net de ${eur(impact.netAnnualGain)} €. C'est une espérance statistique, pas une promesse. »`,
+        : `« Simulation : pour ${eur(impact.humanixAnnualCost)} € de programme cyber annuel, la simulation estime que nous évitons ${eur(impact.grossAnnualSaving)} € de pertes attendues, soit un rapport de ${l.rapport} et un gain net de ${eur(impact.netAnnualGain)} €. C'est une simulation sur hypothèses, pas une promesse. »`,
   };
 }
 
@@ -187,11 +201,11 @@ export function explainRoi(impact: BusinessImpact): MetricExplanation {
 // -----------------------------------------------------------------------------
 
 export const METHODOLOGY_LIMITATIONS = [
-  "Les coûts moyens d'incident sont des **ordres de grandeur** issus d'études publiques. Votre coût réel dépend de votre secteur (santé, finance, retail, BTP) et de votre dépendance au SI.",
-  "La probabilité d'incident est **calibrée sur la moyenne PME française**. Un secteur très ciblé (cabinet d'avocats, comptable) peut avoir +20% à +50% de probabilité réelle.",
-  "Le **rapport économie ÷ coût est une simulation**, pas une promesse contractuelle : c'est une espérance statistique. Une seule attaque évitée peut couvrir 5 à 10 ans de programme.",
-  "Notre score n'inclut **pas la dimension technique** (firewall, EDR, sauvegardes). Un programme cyber complet doit aussi traiter ces couches.",
-  "Les chiffres sont **mis à jour à chaque consultation** depuis votre base utilisateurs réelle. Aucun chiffre n'est mis en cache plus de quelques minutes.",
+  "Le coût d'un incident par taille d'équipe est une **hypothèse de la simulation**, pas un chiffre d'étude. Les repères publiés vont de 15 000 € à 466 000 € selon l'échantillon : votre coût réel dépend de votre secteur et de votre dépendance au système d'information.",
+  "La probabilité d'incident associée à chaque score, et celle du scénario de référence, sont aussi des **hypothèses**. Aucune étude publiée ne mesure la fréquence des incidents selon le niveau de formation des équipes d'une PME française.",
+  "Le **rapport économie ÷ coût est une simulation**, pas une promesse contractuelle. Il sert à comparer des scénarios, pas à prévoir un montant.",
+  "Notre score n'inclut **pas la dimension technique** (pare-feu, EDR, sauvegardes). Un programme cyber complet doit aussi traiter ces couches.",
+  "Les chiffres sont **recalculés à chaque consultation** à partir des comptes de votre espace.",
 ];
 
 // -----------------------------------------------------------------------------

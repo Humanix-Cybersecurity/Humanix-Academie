@@ -55,8 +55,9 @@ export type EconomieSimulee = {
 };
 
 /**
- * Cout moyen d'un incident selon la taille de l'equipe. Ordres de grandeur
- * (cf. lib/business-impact-methodology.ts pour les sources citees).
+ * Cout d'un incident selon la taille de l'equipe. HYPOTHESE de la
+ * simulation : aucune etude ne donne ce bareme (cf. les reperes publics
+ * verifies dans lib/business-impact-methodology.ts).
  */
 export function coutIncident(sieges: number): number {
   if (sieges <= 10) return 18000;
