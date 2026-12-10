@@ -24,3 +24,10 @@ export function cheminSituationApprenant(): string {
 
 /** L'exploration libre : le parcours complet, comme avant. */
 export const CHEMIN_EXPLORATION_APPRENANT = "/apprendre";
+
+// L'entree guidee de la demo direction : un exercice d'equipe, son resultat,
+// un exemple de rapport (app/demo/direction). Les chemins sont ici, sans
+// autre import, parce que app/demo/page.tsx est un composant client.
+export const CHEMIN_DIRECTION = "/demo/direction";
+export const CHEMIN_CONSOLE = "/admin";
+export const CHEMIN_CHOIX_ROLE = "/demo";
