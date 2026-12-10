@@ -10,6 +10,12 @@
 // Si le tenant n'a PAS configure de SMTP, sendMailViaTenantSmtp() retourne
 // { ok: false, reason: "smtp_not_configured" } et le caller doit afficher
 // un CTA vers /admin/parametres/smtp ou /demande-abonnement (forfait).
+//
+// INSTANCE DE DEMO : rien ne sort. Le compte administrateur de la demo est
+// partage et ouvert a tous ; ni envoi, ni connexion a un serveur SMTP ne
+// doivent pouvoir partir de la. Les deux fonctions ci-dessous repondent
+// "demo_mode" avant de lire la configuration. C'est la derniere barriere :
+// les routes de reglage et l'envoi de phishing ont chacun la leur.
 
 import nodemailer, { type Transporter } from "nodemailer";
 import { recordCourriel } from "@/lib/metrics/registry";
@@ -17,6 +23,7 @@ import { recordCourriel } from "@/lib/metrics/registry";
 // Voie d'envoi pour humanix_courriels_total : le SMTP du tenant (phishing).
 const VOIE = "smtp_tenant";
 import { db } from "@/lib/db";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 import { decryptSmtpPassword } from "./encryption";
 
 export type SmtpSendResult =
@@ -24,6 +31,7 @@ export type SmtpSendResult =
   | { ok: false; reason: SmtpSendError; details?: string };
 
 export type SmtpSendError =
+  | "demo_mode"
   | "smtp_not_configured"
   | "smtp_decrypt_failed"
   | "smtp_connect_failed"
@@ -97,6 +105,10 @@ export async function sendMailViaTenantSmtp(
     headers?: Record<string, string>;
   },
 ): Promise<SmtpSendResult> {
+  if (estInstanceDeDemo()) {
+    recordCourriel({ voie: VOIE, resultat: "demo_mode" });
+    return { ok: false, reason: "demo_mode" };
+  }
   const cfg = await loadTenantSmtp(tenantId);
   if (!cfg) {
     recordCourriel({ voie: VOIE, resultat: "smtp_not_configured" });
@@ -155,6 +167,8 @@ export async function sendMailViaTenantSmtp(
 export async function testTenantSmtp(
   tenantId: string,
 ): Promise<SmtpTestResult> {
+  // Ni connexion sortante, ni ecriture du resultat : la demo ne teste rien.
+  if (estInstanceDeDemo()) return { ok: false, reason: "demo_mode" };
   const cfg = await loadTenantSmtp(tenantId);
   if (!cfg) {
     return { ok: false, reason: "smtp_not_configured" };

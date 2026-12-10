@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 import { testTenantSmtp } from "@/lib/smtp/sender";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,12 @@ export async function POST() {
   const tenantId = await getCurrentTenantId();
   if (!tenantId) {
     return NextResponse.json({ error: "no_tenant" }, { status: 400 });
+  }
+
+  // Instance de demo : aucune connexion sortante vers un serveur choisi par
+  // la personne connectee (le compte administrateur y est partage).
+  if (estInstanceDeDemo()) {
+    return NextResponse.json({ error: "demo_mode" }, { status: 403 });
   }
 
   const result = await testTenantSmtp(tenantId);

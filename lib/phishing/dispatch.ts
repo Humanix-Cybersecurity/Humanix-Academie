@@ -35,6 +35,13 @@
 //   témoigne qu'un traitement travaillait sur la campagne, même quand aucun
 //   envoi n'aboutit : c'est ce que regarde le cron phishing-launch pour ne
 //   pas reprendre un lancement qui tourne encore.
+//
+// INSTANCE DE DEMO
+//
+//   Aucun message ne sort : l'envoi est simule. La ligne est reservee puis
+//   notee comme partie, sans rendu ni appel au serveur SMTP, pour que les
+//   crons ne la reprennent pas d'heure en heure et ne ferment pas la
+//   campagne de demonstration sur une erreur d'envoi.
 
 import { db } from "@/lib/db";
 import { injectTrackingPixel } from "@/lib/phishing";
@@ -42,6 +49,7 @@ import {
   renderEmailHtml,
   type ResolvedEmailTemplate,
 } from "@/lib/phishing/email-template";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 import { sendMailViaTenantSmtp, type SmtpSendError } from "@/lib/smtp/sender";
 
 /**
@@ -90,6 +98,14 @@ export async function dispatchLure(
     data: { mailAttemptedAt: startedAt },
   });
   if (claim.count === 0) return { status: "taken" };
+
+  if (estInstanceDeDemo()) {
+    await db.phishingResult.update({
+      where: { id: input.resultId },
+      data: { mailDispatchedAt: new Date() },
+    });
+    return { status: "sent" };
+  }
 
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr"

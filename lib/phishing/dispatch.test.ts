@@ -66,6 +66,42 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("dispatchLure sur l'instance de démo", () => {
+  beforeEach(() => {
+    vi.stubEnv("DEMO_MODE", "true");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("n'envoie rien, et note la ligne comme partie", async () => {
+    const r = resultat();
+
+    const issue = await envoyer(r);
+
+    expect(issue).toEqual({ status: "sent" });
+    expect(boite.envois).toEqual([]);
+    expect(r.mailDispatchedAt).toEqual(DEBUT);
+  });
+
+  it("une ligne déjà notée n'est pas reprise au passage suivant", async () => {
+    const r = resultat();
+    await envoyer(r);
+
+    expect(await envoyer(r)).toEqual({ status: "taken" });
+    expect(boite.envois).toEqual([]);
+  });
+
+  it("une valeur autre que « true » n'active pas la simulation", async () => {
+    vi.stubEnv("DEMO_MODE", "false");
+    const r = resultat();
+
+    await envoyer(r);
+
+    expect(boite.envois).toHaveLength(1);
+  });
+});
+
 describe("dispatchLure", () => {
   it("envoie le message personnalisé, avec son lien et son pixel de suivi", async () => {
     const r = resultat();
