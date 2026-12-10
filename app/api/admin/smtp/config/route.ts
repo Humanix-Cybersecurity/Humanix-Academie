@@ -12,6 +12,7 @@
 //     affiche un placeholder "•••••••••" et l'admin doit re-saisir
 //     pour modifier.
 //   - Audit log a chaque create/update/delete
+//   - Sur l'instance de demo, PUT et DELETE repondent 403 "demo_mode"
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,6 +21,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { encryptSmtpPassword } from "@/lib/smtp/encryption";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +97,12 @@ export async function PUT(req: Request) {
   const ctx = await checkAdmin();
   if (!ctx.ok) {
     return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  }
+
+  // Instance de demo : le compte administrateur y est partage. Personne ne
+  // doit pouvoir y brancher un serveur d'envoi, ni retirer celui d'un autre.
+  if (estInstanceDeDemo()) {
+    return NextResponse.json({ error: "demo_mode" }, { status: 403 });
   }
 
   const body = await req.json().catch(() => null);
@@ -179,6 +187,12 @@ export async function DELETE() {
   const ctx = await checkAdmin();
   if (!ctx.ok) {
     return NextResponse.json({ error: ctx.error }, { status: ctx.status });
+  }
+
+  // Instance de demo : le compte administrateur y est partage. Personne ne
+  // doit pouvoir y brancher un serveur d'envoi, ni retirer celui d'un autre.
+  if (estInstanceDeDemo()) {
+    return NextResponse.json({ error: "demo_mode" }, { status: 403 });
   }
 
   const deleted = await db.tenantSmtpConfig.deleteMany({

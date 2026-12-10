@@ -25,6 +25,9 @@ type ConfigShape = {
   updatedAt: Date;
 } | null;
 
+const MESSAGE_DEMO =
+  "La démo n'envoie aucun message : le serveur SMTP ne se règle pas ici.";
+
 type Feedback = { kind: "success" | "error"; message: string } | null;
 
 export default function SmtpConfigForm({ initial }: { initial: ConfigShape }) {
@@ -67,11 +70,13 @@ export default function SmtpConfigForm({ initial }: { initial: ConfigShape }) {
         setFeedback({
           kind: "error",
           message:
-            data.error === "password_required_on_create"
-              ? "Le mot de passe est requis lors de la première configuration."
-              : data.error === "invalid_payload"
-                ? "Données invalides : vérifie le format de l'email et du port."
-                : `Erreur : ${data.error ?? res.status}`,
+            data.error === "demo_mode"
+              ? MESSAGE_DEMO
+              : data.error === "password_required_on_create"
+                ? "Le mot de passe est requis lors de la première configuration."
+                : data.error === "invalid_payload"
+                  ? "Données invalides : vérifie le format de l'email et du port."
+                  : `Erreur : ${data.error ?? res.status}`,
         });
         return;
       }
@@ -103,6 +108,8 @@ export default function SmtpConfigForm({ initial }: { initial: ConfigShape }) {
           kind: "success",
           message: `✓ Connexion SMTP réussie en ${data.latencyMs} ms.`,
         });
+      } else if (data.error === "demo_mode") {
+        setFeedback({ kind: "error", message: MESSAGE_DEMO });
       } else {
         const msgByReason: Record<string, string> = {
           smtp_not_configured: "Aucune configuration SMTP enregistrée.",
@@ -160,9 +167,13 @@ export default function SmtpConfigForm({ initial }: { initial: ConfigShape }) {
         setNotes("");
         router.refresh();
       } else {
+        const data = await res.json().catch(() => ({}));
         setFeedback({
           kind: "error",
-          message: "Erreur lors de la suppression.",
+          message:
+            data.error === "demo_mode"
+              ? MESSAGE_DEMO
+              : "Erreur lors de la suppression.",
         });
       }
     } finally {
