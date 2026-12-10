@@ -4,6 +4,9 @@
 // Auth garantie par app/admin/layout.tsx (defense-in-depth).
 
 import Link from "next/link";
+import { auth } from "@/lib/auth";
+import PlanGate from "@/components/PlanGate";
+import { FEATURE_MIN_PLAN, getTenantPlan, planHasFeature } from "@/lib/plans";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { DRILL_SCENARIOS } from "@/lib/drill/scenarios";
@@ -18,7 +21,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function AdminCrisisDrillPage() {
+  const session = await auth();
   const tenantId = await getCurrentTenantId();
+  // Lancer un exercice est une fonction de l'offre Pro (meme regle que
+  // POST /api/drill). Les sessions deja jouees restent listees dessous, avec
+  // leur attestation : on ne retire pas une preuve a qui l'a deja.
+  const plan = await getTenantPlan(tenantId);
+  const peutLancer = planHasFeature(plan, "crisis_drill", session?.user?.role);
 
   const recent = await db.crisisExercise.findMany({
     where: { tenantId },
@@ -51,14 +60,22 @@ export default async function AdminCrisisDrillPage() {
 
       {/* Scenarios + format */}
       <div className="mb-10">
-        <CreateDrillPanel
-          scenarios={DRILL_SCENARIOS.map((sc) => ({
-            id: sc.id,
-            title: sc.title,
-            rounds: sc.rounds.length,
-            durationMin: sc.durationMin,
-          }))}
-        />
+        {peutLancer ? (
+          <CreateDrillPanel
+            scenarios={DRILL_SCENARIOS.map((sc) => ({
+              id: sc.id,
+              title: sc.title,
+              rounds: sc.rounds.length,
+              durationMin: sc.durationMin,
+            }))}
+          />
+        ) : (
+          <PlanGate
+            feature="crisis_drill"
+            currentPlan={plan}
+            requiredPlan={FEATURE_MIN_PLAN.crisis_drill}
+          />
+        )}
       </div>
 
       {/* Sessions recentes */}

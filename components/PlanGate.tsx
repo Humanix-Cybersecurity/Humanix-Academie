@@ -45,6 +45,15 @@ const FEATURE_PITCH: Record<
       "Journal chronologique horodaté + RetEx structuré pour audit et assurance cyber.",
     ],
   },
+  crisis_drill: {
+    emoji: "🚨",
+    title: "Exercice de crise en direct",
+    benefits: [
+      "Toute l'équipe traverse la même crise en même temps et vote manche après manche.",
+      "Deux formats : éclair en collectif, ou table-top avec des rôles.",
+      "Une attestation PDF à la fin, utile pour l'objectif 15 de ReCyF (exercices).",
+    ],
+  },
   phishing_ia: {
     emoji: "🤖",
     title: "Phishing personnalisé par IA souveraine (Mistral)",
