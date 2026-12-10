@@ -806,18 +806,17 @@ export default async function TarifsPage({
                     value="coûte 750 €/an (63 €/mois en annuel) ou 900 €/an en mensuel"
                   />
                   <Roi
-                    label="Réduction observée du taux de clic phishing après 6 mois"
-                    value="−60 % (cible standard du marché)"
+                    label="Taux de clic sur les simulations, mesuré par un éditeur chez ses propres clients"
+                    value="33,1 % avant formation, 4,1 % après un an (KnowBe4 2025, sans groupe témoin ; un essai contrôlé indépendant de 2025 mesure un effet bien plus faible)"
                   />
                   <Roi
-                    label="Réduction de la prime d'assurance cyber"
-                    value="5 à 15 % avec preuve de formation continue"
+                    label="Prime d'assurance cyber"
+                    value="aucun barème public : ce qu'une preuve de formation change se négocie avec ton courtier"
                   />
                 </ul>
                 <p className="text-sm text-gray-600 mt-4 italic">
                   À 900 €/an, l'investissement est rentabilisé dès la première
-                  attaque évitée - qui statistiquement arrive en 18 mois pour
-                  une équipe non-formée.
+                  attaque évitée.
                 </p>
               </div>
             </div>
@@ -967,8 +966,8 @@ export default async function TarifsPage({
           <blockquote className="font-display italic text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
             « Le prix est un choix politique. On a choisi de ne laisser personne
             au bord du chemin - pas par charité, par stratégie. La cybersécurité
-            ne peut pas être un luxe quand 90 % des attaques visent les humains.
-            »
+            ne peut pas être un luxe quand la majorité des violations de données
+            impliquent un humain. »
           </blockquote>
           <p
             aria-hidden="true"

@@ -317,29 +317,29 @@ export default function DafLandingPage() {
           </h2>
           <ul className="space-y-3 text-base text-gray-700 dark:text-gray-200 leading-relaxed">
             <Number
-              value="90 %"
-              label="des cyberattaques contre une organisation française passent par un humain"
-              source="ANSSI 2024"
+              value="62 %"
+              label="des violations de données étudiées dans le monde impliquent un humain, sans intention de nuire"
+              source="Verizon, DBIR 2026"
             />
             <Number
-              value="200 k€"
-              label="coût moyen d'une fraude au président (toutes tailles confondues)"
-              source="Tracfin 2024"
+              value="351 M€"
+              label="de fraude au virement en France en 2024, particuliers et entreprises confondus"
+              source="Banque de France, Observatoire de la sécurité des moyens de paiement"
             />
             <Number
-              value="250 k€"
-              label="coût médian d'un ransomware (paiement + paralysie + remédiation)"
-              source="Cybermalveillance 2024"
+              value="466 k€"
+              label="coût moyen d'une cyberattaque pour une TPE ou une PME, selon une enquête de l'ANSSI auprès des membres du CLUSIF (juin 2024)"
+              source="Cour des comptes, 2025"
             />
             <Number
               value="+442 %"
-              label="surge des vishing avec deepfake voix au H2 2024 vs H1 2024"
-              source="Hoxhunt threat report"
+              label="d'hameçonnage vocal (vishing) entre le premier et le second semestre 2024"
+              source="CrowdStrike, Global Threat Report 2025"
             />
             <Number
               value="25 M$"
-              label="perte Arup Hong Kong (janvier 2024) par deepfake vidéo en visio"
-              source="Cas d'école mondial"
+              label="perdus par Arup à Hong Kong en janvier 2024, après une visioconférence truquée par deepfake"
+              source="confirmé par Arup en mai 2024 (CNN)"
             />
             <Number
               value="3 €"

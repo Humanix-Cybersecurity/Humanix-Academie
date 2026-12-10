@@ -269,7 +269,7 @@ export default async function FamillePage() {
                 </h2>
                 <div className="space-y-4 text-gray-700 dark:text-gray-200 leading-relaxed">
                   <p>
-                    <strong>90 % des arnaques en ligne</strong> touchent des
+                    <strong>Les arnaques en ligne</strong> touchent d'abord des
                     gens qui ne sont <strong>pas formés au boulot</strong> :
                     retraités, ados, étudiants, freelances. La cyber ne devrait
                     pas être un privilège de salarié de grande entreprise.

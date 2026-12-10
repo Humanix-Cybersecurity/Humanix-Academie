@@ -59,7 +59,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Ne JAMAIS partager de selfie ou document d'identité avec une rencontre numérique.",
     ],
     factOrQuote:
-      "« Les escrocs sentimentaux gagnent en moyenne 5 800 € par victime française. - ANSSI 2024 »",
+      "« Une rencontre en ligne qui demande de l'argent avant tout rendez-vous : c'est une arnaque, pas une histoire. »",
   },
   3: {
     month: 3,
@@ -76,7 +76,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Bannir les mots de passe sur post-it, dans Excel, ou dans le bloc-notes",
     ],
     factOrQuote:
-      "« 81% des piratages d'entreprises commencent par un mot de passe faible ou réutilisé. - Verizon DBIR »",
+      "« 81 % des violations par piratage exploitaient des mots de passe volés ou faibles. - Verizon, DBIR 2017 »",
   },
   4: {
     month: 4,
@@ -110,7 +110,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Pas de visio confidentielle sur wifi public",
     ],
     factOrQuote:
-      "« 67% des fuites de données en télétravail viennent du wifi public. - IBM Security 2024 »",
+      "« Sur un wifi public, tout ce qui n'est pas chiffré peut être lu. Le VPN existe pour ça. »",
   },
   6: {
     month: 6,
@@ -144,7 +144,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Désigner un référent cyber joignable en cas d'incident pendant vos congés",
     ],
     factOrQuote:
-      "« Les attaques ransomware augmentent de 40% en juillet-août. Les attaquants ciblent les périodes creuses. - Cybermalveillance 2024 »",
+      "« Les attaquants aiment les périodes creuses : moins de monde pour voir l'alerte, plus de temps pour agir. »",
   },
   8: {
     month: 8,
@@ -161,7 +161,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       'Ne jamais accepter une demande de "faire confiance à cet ordinateur" depuis votre téléphone pro',
     ],
     factOrQuote:
-      "« 1 borne USB publique sur 100 a été modifiée pour voler des données. - étude Kaspersky 2023 »",
+      "« Une prise USB publique peut transporter des données, pas seulement du courant. Une batterie externe, elle, ne fait que charger. »",
   },
   9: {
     month: 9,
@@ -178,7 +178,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Forcer les mises à jour OS / antivirus sur tous les postes",
     ],
     factOrQuote:
-      "« 38% des incidents cyber PME viennent d'un compte d'ex-collaborateur encore actif. »",
+      "« Un compte encore actif après un départ est une porte que personne ne surveille. »",
   },
   10: {
     month: 10,
@@ -195,7 +195,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Faire un quiz collectif de 10 min en réunion d'équipe",
     ],
     factOrQuote:
-      "« Le Cyber-Mois Européen, lancé en 2012, est aujourd'hui suivi dans 30 pays. C'est le moment où la cyber se vit collectivement. »",
+      "« Le Mois européen de la cybersécurité existe depuis 2012. C'est le moment où la cyber se vit collectivement. »",
   },
   11: {
     month: 11,
@@ -212,7 +212,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
       "Préparer à froid l'alerte à l'ANSSI, prévue sous 24h en cas d'incident important",
     ],
     factOrQuote:
-      "« NIS2 prévoit des sanctions jusqu'à 10 M€ ou 2 % du CA mondial. Mieux vaut s'y préparer avant la loi française. »",
+      "« Pour une entité essentielle, NIS 2 prévoit des amendes dont le plafond atteint au moins 10 M€ ou 2 % du chiffre d'affaires mondial. Mieux vaut s'y préparer. »",
   },
   12: {
     month: 12,

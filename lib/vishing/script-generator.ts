@@ -2,8 +2,8 @@
 // Generateur de script vishing (voice phishing) souverain.
 //
 // POURQUOI :
-//  - Vishing surge +442 % au H2 2024 et represente >60 % des incidents IR
-//    (cf. Hoxhunt threat report). Personne ne forme correctement les equipes
+//  - Vishing : +442 % entre le premier et le second semestre 2024
+//    (CrowdStrike, Global Threat Report 2025). Personne ne forme correctement les equipes
 //    contre ce vecteur en France aujourd'hui.
 //  - Adaptive Security et Hoxhunt le font, mais via OpenAI / cloud US.
 //  - L'angle Humanix : Mistral (Paris) genere le script + Piper TTS (local

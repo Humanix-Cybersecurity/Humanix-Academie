@@ -228,7 +228,7 @@ export default function ManifestePage() {
 
       {/* ============================================================
           CHAPITRE 3 - LE CONSTAT
-          Stat 90% géante + écosystème français. Fond gradient soft.
+          Stat 62 % géante (Verizon, DBIR 2026) + écosystème français. Fond gradient soft.
           ============================================================ */}
       <HexBackdrop intensity="medium" className="bg-humanix-soft">
         <section aria-labelledby="ch3-title" className="py-24 sm:py-32">
@@ -244,13 +244,13 @@ export default function ManifestePage() {
               <div className="text-center sm:text-left animate-slide-up">
                 <p
                   className="font-display font-extrabold text-9xl sm:text-[12rem] leading-none bg-gradient-to-br from-warn to-primary-500 bg-clip-text text-transparent tabular-nums"
-                  aria-label="Quatre-vingt-dix pour cent"
+                  aria-label="Soixante-deux pour cent"
                 >
-                  90<span className="text-7xl sm:text-9xl">%</span>
+                  62<span className="text-7xl sm:text-9xl">%</span>
                 </p>
                 <p className="text-lg text-gray-700 dark:text-gray-200 mt-4">
-                  des cyberattaques - toutes structures confondues, du
-                  particulier au grand groupe - passent par un humain.
+                  des violations de données étudiées dans le monde impliquent un
+                  humain, sans intention de nuire (Verizon, DBIR 2026).
                 </p>
               </div>
               <div
@@ -258,7 +258,7 @@ export default function ManifestePage() {
                 style={{ animationDelay: "120ms" }}
               >
                 <p className="text-lg sm:text-xl text-gray-700 dark:text-gray-200 leading-relaxed mb-6">
-                  Et 90 % des outils pour former cet humain viennent des
+                  Et la plupart des outils pour former cet humain viennent des
                   États-Unis, sont fermés, et coûtent{" "}
                   <strong>8 000 €/an</strong> et plus.
                 </p>

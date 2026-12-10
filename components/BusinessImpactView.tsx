@@ -66,8 +66,8 @@ export default function BusinessImpactView({
           </LineChart>
         </ResponsiveContainer>
         <p className="text-xs text-gray-500 text-center mt-2">
-          La cible recommandée pour bénéficier des baisses de prime cyber est ≥
-          70.
+          Le repère de 70 est une cible interne, pas un seuil d'assureur ni de
+          norme.
         </p>
       </div>
 
