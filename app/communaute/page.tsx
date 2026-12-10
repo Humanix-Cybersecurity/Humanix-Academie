@@ -16,6 +16,12 @@
 
 import Link from "next/link";
 import HexBackdrop from "@/components/HexBackdrop";
+import {
+  MISSION_DU_MOMENT,
+  cheminMission,
+  dureeAffichee,
+} from "@/lib/missions/catalogue";
+import { LICENCE_SCENARIO, lienProposition } from "@/lib/missions/proposition";
 
 const COMMU_TITLE =
   "Communauté - Rejoins l'écosystème cyber souverain | Humanix Académie";
@@ -236,6 +242,60 @@ export default function CommunautePage() {
               </article>
             ))}
           </div>
+        </section>
+
+        {/* ============================================================
+            2bis. PROPOSER UN SCENARIO
+            D'abord un scenario publie, avec son credit : c'est ce a quoi
+            une proposition aboutit. Ensuite le bouton. Un email, pas un
+            formulaire : cf. lib/missions/proposition.ts.
+            ============================================================ */}
+        <section
+          aria-labelledby="proposer-title"
+          className="rounded-3xl border-2 border-amber-200 dark:border-amber-900/40 bg-gradient-to-br from-amber-50 via-white to-yellow-50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/40 p-6 sm:p-10 shadow-sm"
+        >
+          <p className="text-xs uppercase tracking-[0.25em] font-bold text-amber-700 dark:text-amber-300 mb-2">
+            Contribuer sans écrire de code
+          </p>
+          <h2
+            id="proposer-title"
+            className="font-display text-2xl sm:text-3xl font-extrabold text-primary-500 dark:text-accent-300 mb-4 leading-tight"
+          >
+            Tu as vécu un cas ? Propose un scénario.
+          </h2>
+          <p className="text-base text-gray-700 dark:text-gray-200 leading-relaxed mb-5 max-w-3xl">
+            Un scénario, c&apos;est une situation courte, un message, trois
+            décisions et trois gestes à retenir. Voici celui qui est en ligne :
+            il se joue sans compte.
+          </p>
+          <article className="rounded-2xl border-2 border-amber-200 dark:border-amber-900/40 bg-white dark:bg-slate-900 p-5 mb-6 max-w-3xl">
+            <h3 className="font-display text-lg font-extrabold text-gray-900 dark:text-white leading-snug mb-2">
+              {MISSION_DU_MOMENT.titre}
+            </h3>
+            <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
+              {MISSION_DU_MOMENT.accroche}
+            </p>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              Écrit par {MISSION_DU_MOMENT.auteur}
+            </p>
+            <Link
+              href={cheminMission(MISSION_DU_MOMENT.slug)}
+              className="btn-secondary"
+            >
+              Jouer ce scénario ·{" "}
+              {dureeAffichee(MISSION_DU_MOMENT.dureeSecondes)}
+            </Link>
+          </article>
+          <a href={lienProposition()} className="btn-primary">
+            Proposer un scénario par email
+          </a>
+          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-4 max-w-3xl">
+            Le bouton ouvre ta messagerie avec une trame à remplir : rien
+            n&apos;est envoyé depuis cette page. Chaque proposition est relue
+            par l&apos;équipe, rien n&apos;est publié automatiquement. Un
+            scénario retenu est publié sous licence {LICENCE_SCENARIO} et
+            crédité comme tu l&apos;indiques, avec ton nom ou sans.
+          </p>
         </section>
 
         {/* ============================================================
