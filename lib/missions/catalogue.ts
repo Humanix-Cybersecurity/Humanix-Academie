@@ -25,6 +25,7 @@ const RIB_FOURNISSEUR: MissionCase = {
   titre: "Ton fournisseur a changé de RIB : tu paies ou tu vérifies ?",
   accroche:
     "Une facture attendue, un nouveau RIB, une échéance vendredi. Trois décisions possibles, 90 secondes pour choisir.",
+  auteur: "l'équipe Humanix Académie",
   dureeSecondes: 90,
   contexte:
     "Tu t'occupes des paiements fournisseurs. La facture de l'Atelier Durand était attendue cette semaine : 4 860 €, à régler avant vendredi. Ce matin, ce message arrive.",

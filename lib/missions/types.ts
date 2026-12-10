@@ -48,6 +48,12 @@ export type MissionCase = {
   titre: string;
   /** Une phrase pour les apercus de partage et les listes. */
   accroche: string;
+  /**
+   * Qui a ecrit le cas, tel qu'on le credite apres « Écrit par » :
+   * « l'équipe Humanix Académie », ou le nom et la fonction choisis par la
+   * personne qui l'a propose.
+   */
+  auteur: string;
   /** Duree annoncee, en secondes. */
   dureeSecondes: number;
   /** Le decor, en deux phrases au plus. */
