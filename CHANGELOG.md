@@ -6,6 +6,101 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.21.0] - 2026-12-10 🎯 Jouer avant de choisir une offre
+
+Dix commits depuis la 1.20.0, plus trois montées de dépendances de
+développement (PR 1103 à 1112). Le produit se découvre maintenant par une situation : un
+scénario gratuit de 90 secondes sans compte, une démo qui commence par jouer,
+un Audit Flash qui affiche son diagnostic sans demander d'adresse. Quatre
+corrections accompagnent ces entrées : la démo n'envoie plus rien par le SMTP
+d'un espace, l'exercice de crise est réservé à l'offre Pro comme la console
+l'annonçait, et l'impact business ne cite plus que des documents relus.
+**Aucun changement de schéma.**
+
+### Added
+
+- **Un scénario gratuit de 90 secondes, sans compte.** Depuis l'accueil et
+  sous `/jouer`, une situation, un message, trois décisions, puis le débrief de
+  Hex et une fiche de trois gestes à garder, imprimer ou partager. Ni compte,
+  ni adresse, ni cookie, ni écriture en base : chaque étape est une page, qui
+  fonctionne au clavier et sans JavaScript. Premier cas : le changement de RIB
+  d'un fournisseur. Une fiche d'animation de quinze minutes permet de le faire
+  jouer à une équipe. Un cas est une donnée : en ajouter un ne demande aucune
+  interface. (#1103)
+- **La démo apprenant commence par une situation.** Sur `/demo`, la carte
+  « Apprenant » ouvre un épisode qui s'ouvre sur un email et trois décisions,
+  au lieu du tableau de bord d'un compte partagé. « Explorer librement le
+  parcours » reste dessous. (#1106)
+- **La démo direction commence par un exercice d'équipe.** La carte
+  « Dirigeant » ouvre trois pages sous `/demo/direction` : l'exercice, le
+  résultat d'une équipe fictive, un exemple de rapport à imprimer. Le résultat
+  donne des comptes avec leur dénominateur, sans nom ni classement. Rien n'est
+  lu ni écrit en base, rien n'est envoyé. L'entrée directe dans la console
+  reste sous la carte. (#1107)
+- **Proposer un scénario par email.** `/communaute` montre le scénario gratuit
+  avec son crédit, puis un bouton qui ouvre la messagerie de la personne avec
+  une trame à remplir. C'est un email, pas un formulaire : rien n'est envoyé
+  par la plateforme, rien n'est publié sans relecture. Un scénario retenu est
+  publié sous licence CC BY-SA 4.0 et crédité comme son auteur l'indique.
+  (#1111)
+- **Le plan de l'expérience « réflexe cyber de la semaine ».**
+  `docs/REFLEXE-CYBER-DE-LA-SEMAINE.md` décrit trente jours d'essai, trois
+  mesures avec leur dénominateur et leurs limites, et ce qu'un rappel par
+  email demanderait. Rien n'en est construit. (#1103)
+
+### Changed
+
+- **L'Audit Flash affiche son diagnostic sans email.** Le parcours ne demande
+  plus que l'effectif et le secteur. Le score, le verdict et les trois risques
+  prioritaires se calculent dans le navigateur et s'affichent aussitôt, sans
+  rien enregistrer. Le rapport PDF reste possible, par une étape facultative
+  qui demande alors l'organisation et l'adresse, avec un consentement aux
+  conseils séparé et décoché. Les pages ne promettent plus un envoi par email
+  qui n'existait pas. (#1105)
+- **L'exercice de crise en direct est réservé à l'offre Pro.** La console
+  l'étiquetait « Pro+ » sans qu'aucun contrôle ne le vérifie. Lancer une
+  nouvelle session demande maintenant l'offre Pro : `POST /api/drill` répond
+  402 `plan_too_low` en dessous, et la page propose de changer d'offre.
+  Rejoindre une session, la piloter et télécharger son attestation restent
+  ouverts, et les sessions déjà jouées restent listées. **Un espace Starter
+  qui lançait des exercices ne peut plus en créer.** (#1110)
+
+### Fixed
+
+- **Impact business : un seul calcul, et un rapport qui se recalcule.** Le
+  multiplicateur affiché ne correspondait pas aux montants de la même page.
+  Les trois écrans lisent maintenant une seule simulation : pertes évitées,
+  coût au tarif public, gain net, rapport des deux premiers. Le coût est lu
+  dans la grille des prix, plus recopié. (#1104)
+- **Impact business : des sources relues, des hypothèses dites.** La
+  méthodologie citait neuf chiffres attribués à l'ANSSI, Tracfin, Hiscox, IBM,
+  Generali et ISO 27001 ; aucun ne figure tel quel dans les documents
+  d'origine. Les barèmes de la simulation sont maintenant présentés comme des
+  hypothèses, et les repères publics sont six documents relus, avec leur
+  chiffre, leur année, leur périmètre et leur lien. Sur `/tarifs`, le coût
+  d'une attaque cité est la médiane du rapport Hiscox 2023, 15 000 €. Les
+  formules et les montants affichés ne changent pas. (#1112)
+- **Le bouton de démo du diagnostic de l'Audit Flash ne mène plus à une page
+  introuvable.** Hors de l'instance de démo, il ouvre la démo publique dans un
+  nouvel onglet, ou disparaît si aucune n'est déclarée. (#1108)
+- **La connexion d'un compte de démo n'affiche plus « Failed to fetch ».**
+  La page demande une réponse JSON au lieu de suivre une redirection, puis
+  recharge l'application sous le nouveau compte. (#1106)
+
+### Security
+
+- **L'instance de démo n'envoie rien par le SMTP d'un espace.** La couche
+  d'envoi de la plateforme s'arrêtait déjà en mode démo ; le SMTP propre à un
+  espace, qui sert aux simulations de phishing, reçoit la même garde. En mode
+  démo, l'envoi et l'essai de connexion sont refusés, l'envoi d'une simulation
+  est simulé, et le réglage SMTP ne s'enregistre ni ne se supprime. Hors de la
+  démo, rien ne change. (#1109)
+
+### Dépendances
+
+- Dépendances de développement : `@types/react` (#1097), `postcss` (#1098),
+  groupe `development-others`, quatre paquets (#1100).
+
 ## [1.20.0] - 2026-12-06 📜 Le contrat de sous-traitance laisse une trace, et l'image reçoit tous les correctifs d'Alpine
 
 Trois commits depuis la 1.19.1. Le premier donne à chaque organisation le
