@@ -25,6 +25,53 @@ export const INVESTIGATION_TYPES = [
 ] as const;
 export type InvestigationType = (typeof INVESTIGATION_TYPES)[number];
 
+// Ancrage d'un signal ou d'un faux positif dans la piece. Quand tous les
+// signaux d'une enquete mail ou SMS sont ancres, le lecteur passe en mode
+// "piece cliquable" : on marque les morceaux de la piece au lieu de cocher
+// une liste qui donne les reponses (cf. lib/investigations/pieces.ts).
+//   - zone seule : toute la zone (ex. l'adresse de l'expediteur) ;
+//   - text : un fragment exact de la zone, qui doit s'y trouver une seule
+//     fois (les blancs et retours a la ligne sont compares souplement) ;
+//   - index : rang du lien pour la zone "link" ;
+//   - name : nom de la ligne pour la zone "detail".
+export const ANCHOR_ZONES = [
+  "from",
+  "fromEmail",
+  "to",
+  "subject",
+  "sentAt",
+  "receivedAt",
+  "body",
+  "attachment",
+  "link",
+  "detail",
+] as const;
+export type AnchorZone = (typeof ANCHOR_ZONES)[number];
+
+const AnchorSchema = z
+  .object({
+    zone: z.enum(ANCHOR_ZONES),
+    text: z.string().min(1).max(300).optional(),
+    index: z.number().int().min(0).max(9).optional(),
+    name: z.string().min(1).max(60).optional(),
+  })
+  .strict();
+export type Anchor = z.infer<typeof AnchorSchema>;
+
+const AnchorsSchema = z.array(AnchorSchema).min(1).max(4).optional();
+
+// Ligne du panneau "details" d'un mail ou d'un SMS : ce qu'on ne voit
+// qu'en allant le chercher (adresse de reponse, numero reel, historique).
+const DetailsSchema = z
+  .array(
+    z.object({
+      name: z.string().min(1).max(60),
+      value: z.string().min(1).max(200),
+    }),
+  )
+  .max(8)
+  .optional();
+
 // Un signal (red flag) que l'apprenant doit reperer.
 // `points` est positif et reflete la subtilite du signal (5-25 typiquement).
 const RedFlagSchema = z.object({
@@ -47,6 +94,7 @@ const RedFlagSchema = z.object({
       h: z.number().min(0).max(100),
     })
     .optional(),
+  anchors: AnchorsSchema,
 });
 export type RedFlag = z.infer<typeof RedFlagSchema>;
 
@@ -59,6 +107,9 @@ const DistractorSchema = z.object({
   penalty: z.number().int().min(1).max(20),
   // Pourquoi ce n'est PAS un signal. Pedagogique : on contre l'idee recue.
   explanation: z.string().min(20).max(600),
+  // Sans ancrage, un faux positif n'est pas jouable en mode "piece
+  // cliquable" : il est rappele au debrief comme idee recue.
+  anchors: AnchorsSchema,
 });
 export type Distractor = z.infer<typeof DistractorSchema>;
 
@@ -87,6 +138,7 @@ const MediaSchema = z.discriminatedUnion("type", [
           }),
         )
         .optional(),
+      details: DetailsSchema,
     }),
   }),
   z.object({
@@ -117,6 +169,7 @@ const MediaSchema = z.discriminatedUnion("type", [
       from: z.string(),
       body: z.string(),
       receivedAt: z.string().optional(),
+      details: DetailsSchema,
     }),
   }),
   // Profil X / Twitter - page profil publique avec bio + recent posts.
@@ -226,6 +279,36 @@ const MediaSchema = z.discriminatedUnion("type", [
 ]);
 export type Media = z.infer<typeof MediaSchema>;
 
+// Decision finale : apres avoir marque les indices, l'apprenant dit ce
+// qu'il fait de la piece. Une seule option est la bonne (`best`). La
+// decision ne change pas le score : elle raconte la suite au debrief.
+const DecisionSchema = z
+  .object({
+    question: z.string().min(5).max(200).optional(),
+    options: z
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z0-9_-]+$/),
+          label: z.string().min(3).max(80),
+          // Ce qui se passe ensuite si l'apprenant fait ce choix.
+          outcome: z.string().min(20).max(600),
+          best: z.boolean().default(false),
+        }),
+      )
+      .min(2)
+      .max(4),
+  })
+  .refine((d) => d.options.filter((o) => o.best).length === 1, {
+    message: "une seule option doit porter best: true",
+  })
+  .refine(
+    (d) => new Set(d.options.map((o) => o.id)).size === d.options.length,
+    {
+      message: "les id des options doivent etre uniques",
+    },
+  );
+export type Decision = z.infer<typeof DecisionSchema>;
+
 // Frontmatter complet d'une enquete.
 export const InvestigationFrontmatterSchema = z.object({
   title: z.string().min(5).max(200),
@@ -247,6 +330,7 @@ export const InvestigationFrontmatterSchema = z.object({
   distractors: z.array(DistractorSchema).min(0).max(10),
   // Debrief affiche apres validation. Synthese pedagogique.
   debrief: z.string().min(20).max(5000),
+  decision: DecisionSchema.optional(),
   // Tags pour le tri / filtres (ex: "rgpd", "ingenierie-sociale").
   tags: z.array(z.string()).default([]),
 });

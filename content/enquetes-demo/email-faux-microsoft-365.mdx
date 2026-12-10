@@ -15,7 +15,7 @@ brief: |
   Avant de cliquer sur quoi que ce soit, tu prends 60 secondes pour
   l'analyser.
 
-  Quels signaux suspects vois-tu ? Coche tout ce qui te paraît
+  Quels signaux suspects vois-tu ? Marque tout ce qui te paraît
   louche. Attention aux faux positifs : un bon enquêteur sait aussi
   ne pas s'alarmer pour rien.
 media:
@@ -48,10 +48,17 @@ media:
       - label: "https://login.microsoftonline.com/secure"
         displayedHref: "https://login.microsoftonline.com/secure"
         realHref: "https://login-micr0soft-secure.tk/verify-account"
+    details:
+      - name: "Répondre à"
+        value: "assistance@login-micr0soft-secure.tk"
+      - name: "Historique"
+        value: "Premier message reçu de cette adresse"
 redFlags:
   - id: typosquat-domain
     label: "Domaine expéditeur 'micr0soft-secure.com' (zéro à la place du 'o')"
     points: 25
+    anchors:
+      - { zone: fromEmail }
     explanation: |
       C'est du typosquatting. Le vrai domaine Microsoft est
       microsoft.com (avec un O, pas un 0). L'attaquant remplace une
@@ -60,6 +67,9 @@ redFlags:
   - id: urgency
     label: "Pression artificielle (« sous 2 heures »)"
     points: 20
+    anchors:
+      - { zone: subject, text: "sous 2h" }
+      - { zone: body, text: "sous 2 heures" }
     explanation: |
       Microsoft ne désactive JAMAIS un compte en 2h. L'urgence est
       l'arme #1 des attaquants : elle court-circuite le cerveau
@@ -68,6 +78,8 @@ redFlags:
   - id: link-mismatch
     label: "Le lien affiché ne correspond PAS à sa vraie destination"
     points: 25
+    anchors:
+      - { zone: link, index: 0 }
     explanation: |
       Le texte affiche 'login.microsoftonline.com/secure' mais le
       vrai lien (visible en survolant) pointe vers
@@ -77,6 +89,8 @@ redFlags:
   - id: generic-salutation
     label: "Salutation impersonnelle (« Cher utilisateur »)"
     points: 10
+    anchors:
+      - { zone: body, text: "Cher utilisateur" }
     explanation: |
       Microsoft connaît ton nom (et même ton tenant Azure). Une
       vraie alerte de sécurité commencerait par ton prénom. Une
@@ -84,11 +98,23 @@ redFlags:
   - id: threat-data-loss
     label: "Menace de destruction de données (« toutes vos données seront effacées »)"
     points: 15
+    anchors:
+      - { zone: body, text: "toutes vos données seront effacées" }
     explanation: |
       Aucun fournisseur cloud sérieux ne menace de supprimer tes
       données dans un mail. Microsoft a une procédure légale (30
       jours de grâce minimum, notifications multiples par canaux
       différents). C'est de l'intimidation, pas de la sécurité.
+  - id: reply-to-mismatch
+    label: "L'adresse de réponse n'est pas celle de l'expéditeur"
+    points: 10
+    anchors:
+      - { zone: detail, name: "Répondre à" }
+    explanation: |
+      Le mail part d'une adresse et demande de répondre à une autre,
+      sur un domaine en .tk. Un service légitime répond depuis le
+      domaine qui t'écrit. Ce détail ne se voit qu'en ouvrant les
+      détails du message : c'est un réflexe à prendre.
 distractors:
   - id: html-format
     label: "L'email est en HTML"
@@ -112,22 +138,65 @@ distractors:
       Faux positif : les vrais emails Microsoft de sécurité sont
       courts aussi (le but est l'action rapide, pas la prose).
       La longueur ne discrimine rien.
+  - id: office-hours
+    label: "Le mail arrive un mardi à 16h47"
+    penalty: 3
+    anchors:
+      - { zone: sentAt }
+    explanation: |
+      Faux positif : une heure de bureau n'a rien d'anormal. Les
+      attaquants visent justement les heures où tu traites tes mails
+      à la chaîne. L'heure d'envoi seule ne prouve rien.
+  - id: team-signature
+    label: "Le mail est signé d'une équipe, pas d'une personne"
+    penalty: 3
+    anchors:
+      - { zone: body, text: "L'équipe Microsoft Account Support" }
+    explanation: |
+      Faux positif : les notifications automatiques des grands
+      services sont signées d'une équipe. Ce n'est pas la signature
+      qui trahit ce mail, c'est l'adresse qui l'envoie.
+decision:
+  options:
+    - id: click
+      label: "Cliquer sur le lien pour sécuriser mon compte"
+      outcome: |
+        La page imite la connexion Microsoft. Ton mot de passe part
+        chez l'attaquant, qui lit tes mails dans l'heure et écrit à
+        tes contacts en ton nom.
+    - id: report
+      label: "Signaler le mail au support, sans cliquer"
+      best: true
+      outcome: |
+        Le support bloque l'expéditeur pour toute l'entreprise et
+        prévient tes collègues, qui ont reçu le même message.
+    - id: delete
+      label: "Supprimer le mail et passer à autre chose"
+      outcome: |
+        Tu es à l'abri, mais tes collègues ont reçu le même mail et
+        personne n'est prévenu. Un signalement les aurait protégés.
+    - id: reply
+      label: "Répondre pour demander si c'est sérieux"
+      outcome: |
+        Ta réponse arrive chez l'attaquant : il sait que ton adresse
+        est lue et il t'écrira de nouveau, mieux renseigné.
 debrief: |
-  **Bravo, détective.** Tu viens d'analyser un phishing avec 5
-  signaux suspects et 3 faux positifs typiques.
+  **Bravo, détective.** Tu viens d'analyser un phishing avec 6
+  signaux suspects et quelques faux positifs typiques.
 
-  ## Les 5 signaux à retenir
+  ## Les 6 signaux à retenir
 
   1. **Typosquatting du domaine** (le zéro à la place du O)
   2. **Urgence artificielle** (« 2 heures »)
   3. **Lien affiché ≠ lien réel** (toujours survoler)
   4. **Salutation impersonnelle** (Microsoft connaît ton prénom)
   5. **Menace de destruction de données** (intimidation)
+  6. **Adresse de réponse différente** (visible dans les détails)
 
-  ## La règle des 2 sur 5
+  ## La règle des deux signaux
 
   Tu n'as pas besoin de tous les détecter pour te sauver. Sur le
-  terrain, **2 signaux sur 5 suffisent** à classer un mail en
+  terrain, **deux signaux suffisent** à classer un mail en
   phishing et à le signaler.
 
   Le signal le plus fiable reste **le domaine expéditeur**. Quand
@@ -138,7 +207,7 @@ debrief: |
   ## Et les faux positifs ?
 
   Les bons enquêteurs ne sur-alarment pas. Le HTML, un bon français
-  ou un email court ne sont **pas** des signaux. Si tu coches tout
+  ou un email court ne sont **pas** des signaux. Si tu marques tout
   par principe, tu vas spammer ton RSSI avec des faux positifs et
   finir par ne plus être pris au sérieux.
 
