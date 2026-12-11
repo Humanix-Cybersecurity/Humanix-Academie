@@ -40,6 +40,7 @@ import LinkedInPiece from "./LinkedInPiece";
 import FacebookPiece from "./FacebookPiece";
 import XProfilePiece from "./XProfilePiece";
 import InstagramProfilePiece from "./InstagramProfilePiece";
+import ScenePiece from "./ScenePiece";
 import MarkdownView from "@/components/MarkdownView";
 
 const ZONE_LABELS: Record<string, string> = {
@@ -67,6 +68,7 @@ const ZONE_LABELS: Record<string, string> = {
   following: "Abonnements",
   post: "Publication",
   postLocation: "Lieu",
+  scene: "Dans la scène",
 };
 
 function excerpt(text: string): string {
@@ -282,7 +284,9 @@ export default function InvestigationPlayer({
             where:
               piece.realHref !== undefined
                 ? "Lien"
-                : (z.name ?? ZONE_LABELS[z.zone]),
+                : z.zone === "scene"
+                  ? ZONE_LABELS.scene
+                  : (z.name ?? ZONE_LABELS[z.zone]),
           })),
       )
     : [];
@@ -316,6 +320,8 @@ export default function InvestigationPlayer({
             {...interaction}
           />
         );
+      case "photo-office-mockup":
+        return <ScenePiece media={media} map={pieceMap} {...interaction} />;
       default:
         return null;
     }

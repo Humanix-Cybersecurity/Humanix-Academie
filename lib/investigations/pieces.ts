@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Decoupe d'une piece (mail, SMS, publication ou profil d'un reseau social)
-// en morceaux cliquables.
+// Decoupe d'une piece (mail, SMS, publication ou profil d'un reseau social,
+// scene dessinee) en morceaux cliquables.
 //
 // Le lecteur d'enquete affichait la piece comme un decor, puis une liste de
 // cases qui enoncait les reponses. Ici la piece elle-meme devient le terrain :
@@ -13,11 +13,11 @@
 // contenu : un ancrage introuvable ou ambigu est une erreur d'ecriture du
 // scenario, et le lecteur retombe alors sur la liste de cases.
 
-import type {
-  Anchor,
-  AnchorZone,
-  InvestigationFrontmatter,
-  Media,
+import {
+  SCENE_KIND_NAMES,
+  type Anchor,
+  type AnchorZone,
+  type InvestigationFrontmatter,
 } from "./types";
 
 export type Piece = {
@@ -46,8 +46,6 @@ export type PieceMap = {
   errors: string[];
 };
 
-type SupportedMedia = Exclude<Media, { type: "photo-office-mockup" }>;
-
 // Zones qui existent en plusieurs exemplaires, distinguees par `index`.
 const INDEXED_ZONES: readonly AnchorZone[] = ["link", "post", "postLocation"];
 
@@ -62,10 +60,6 @@ type Span = {
   distractorIds: string[];
   realHref?: string;
 };
-
-export function supportsPieces(media: Media): media is SupportedMedia {
-  return media.type !== "photo-office-mockup";
-}
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -96,6 +90,16 @@ function splitFree(text: string, mode: SplitMode): string[] {
   if (mode === "none") return [text];
   const cut = mode === "line" ? /(\n\s*)/ : /(\n[ \t]*\n\s*)/;
   return text.split(cut).filter((t) => t.length > 0);
+}
+
+/** Ce que le carnet et les lecteurs d'ecran disent d'un objet de scene. */
+export function sceneItemText(item: {
+  kind: keyof typeof SCENE_KIND_NAMES;
+  name?: string;
+  text?: string;
+}): string {
+  const name = item.name ?? SCENE_KIND_NAMES[item.kind];
+  return item.text ? `${name} : « ${item.text} »` : name;
 }
 
 /** Nombre entier a la francaise, sans dependre de la locale du moteur. */
@@ -171,7 +175,7 @@ function sameTarget(
 ) {
   if (a.zone !== zone) return false;
   if (INDEXED_ZONES.includes(zone)) return (a.index ?? 0) === index;
-  if (zone === "detail") return a.name === name;
+  if (zone === "detail" || zone === "scene") return a.name === name;
   return true;
 }
 
@@ -183,9 +187,6 @@ export function buildPieces(
   inv: Pick<InvestigationFrontmatter, "media" | "redFlags" | "distractors">,
 ): PieceMap {
   const errors: string[] = [];
-  if (!supportsPieces(inv.media)) {
-    return { zones: [], errors: ["type de piece non pris en charge"] };
-  }
   const media = inv.media;
 
   const carriers: Carrier[] = [
@@ -222,8 +223,8 @@ export function buildPieces(
     if (text === undefined || text.length === 0) return;
     const key = INDEXED_ZONES.includes(zone)
       ? `${zone}${opts.index}`
-      : zone === "detail"
-        ? `detail:${opts.name}`
+      : zone === "detail" || zone === "scene"
+        ? `${zone}:${opts.name}`
         : zone;
     const mine = carriers.filter((c) =>
       sameTarget(c.anchor, zone, opts.index, opts.name),
@@ -252,6 +253,10 @@ export function buildPieces(
     };
     for (const c of mine) {
       used.add(c);
+      if (zone === "scene" && c.anchor.text !== undefined) {
+        errors.push(`${c.id} : un ancrage de scene porte sur l'objet entier`);
+        continue;
+      }
       if (c.anchor.text === undefined) {
         if (zone === "body") {
           errors.push(`${c.id} : un ancrage dans le corps exige un fragment`);
@@ -384,6 +389,21 @@ export function buildPieces(
     addZone("location", m.location);
     addZone("body", m.body);
     if (m.photo) addZone("photo", "Photo jointe à la publication");
+  } else if (media.type === "photo-office-mockup") {
+    // Un objet de la scene = un morceau. Son texte est son nom neutre,
+    // suivi de ce qui est ecrit dessus : c'est ce que montre le carnet.
+    const seen = new Set<string>();
+    for (const item of media.data.scene) {
+      if (seen.has(item.id)) {
+        errors.push(`${item.id} : deux objets de la scene portent cet id`);
+        continue;
+      }
+      seen.add(item.id);
+      addZone("scene", sceneItemText(item), { name: item.id });
+    }
+    (media.data.details ?? []).forEach((d) => {
+      addZone("detail", d.value, { name: d.name });
+    });
   } else {
     const m = media.data;
     addZone("displayName", m.displayName);
@@ -425,13 +445,12 @@ export function buildPieces(
 }
 
 /**
- * Vrai quand l'enquete se joue sur la piece : tout sauf une scene photo,
- * tous les signaux ancres, aucun ancrage en erreur. Sinon le lecteur garde la liste de cases.
+ * Vrai quand l'enquete se joue sur la piece : tous les signaux ancres,
+ * aucun ancrage en erreur. Sinon le lecteur garde la liste de cases.
  */
 export function isPieceMode(
   inv: Pick<InvestigationFrontmatter, "media" | "redFlags" | "distractors">,
 ): boolean {
-  if (!supportsPieces(inv.media)) return false;
   if (!inv.redFlags.every((rf) => (rf.anchors ?? []).length > 0)) return false;
   return buildPieces(inv).errors.length === 0;
 }

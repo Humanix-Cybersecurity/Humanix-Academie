@@ -8,13 +8,7 @@ import {
   computeScore,
   type InvestigationFrontmatter,
 } from "./types";
-import {
-  buildPieces,
-  isPieceMode,
-  markerBudget,
-  resolveMarks,
-  supportsPieces,
-} from "./pieces";
+import { buildPieces, isPieceMode, markerBudget, resolveMarks } from "./pieces";
 
 const EXPLICATION = "Une explication assez longue pour le schema.";
 
@@ -447,6 +441,111 @@ describe("publications et profils sociaux", () => {
   });
 });
 
+describe("scènes dessinées", () => {
+  const scene = (anchors: Record<string, unknown>[], extra = {}) => ({
+    media: {
+      type: "photo-office-mockup" as const,
+      data: {
+        sceneType: "piggyback" as const,
+        scene: [
+          { id: "door", kind: "open_door" as const, x: 50, y: 50 },
+          {
+            id: "notice",
+            kind: "tailgate_notice" as const,
+            x: 10,
+            y: 20,
+            text: "Chacun badge",
+          },
+          {
+            id: "visitor",
+            kind: "unbadged_intruder" as const,
+            x: 70,
+            y: 60,
+            name: "Personne qui attend",
+          },
+        ],
+        details: [{ name: "Heure", value: "Lundi, 8 h 47." }],
+        ...extra,
+      },
+    },
+    redFlags: [
+      {
+        id: "badge",
+        label: "Aucun badge visible",
+        points: 30,
+        explanation: EXPLICATION,
+        anchors: anchors as never,
+      },
+      {
+        id: "heure",
+        label: "Heure de pointe",
+        points: 10,
+        explanation: EXPLICATION,
+        anchors: [{ zone: "detail" as const, name: "Heure" }],
+      },
+    ],
+    distractors: [
+      {
+        id: "affiche",
+        label: "Une affiche au mur",
+        penalty: 3,
+        explanation: EXPLICATION,
+        anchors: [{ zone: "scene" as const, name: "notice" }],
+      },
+    ],
+  });
+
+  it("fait de chaque objet un morceau cliquable, nommé sans rien révéler", () => {
+    const inv = scene([{ zone: "scene", name: "visitor" }]);
+    const map = buildPieces(inv);
+    expect(map.errors).toEqual([]);
+    expect(isPieceMode(inv)).toBe(true);
+    const objets = map.zones.filter((z) => z.zone === "scene");
+    expect(objets.map((z) => z.key)).toEqual([
+      "scene:door",
+      "scene:notice",
+      "scene:visitor",
+    ]);
+    // Nom du type par defaut, nom du scenario sinon, texte lisible a la suite.
+    expect(objets.map((z) => z.pieces[0].text)).toEqual([
+      "Porte",
+      "Affiche : « Chacun badge »",
+      "Personne qui attend",
+    ]);
+    expect(objets.every((z) => z.pieces[0].clickable)).toBe(true);
+    expect(objets[2].pieces[0].flagIds).toEqual(["badge"]);
+    expect(objets[1].pieces[0].distractorIds).toEqual(["affiche"]);
+    expect(objets[0].pieces[0].flagIds).toEqual([]);
+    expect(pieceOf(map, "Lundi, 8 h 47.").flagIds).toEqual(["heure"]);
+    expect(
+      resolveMarks(map, ["scene:visitor:0", "scene:door:0"]),
+    ).toMatchObject({ foundIds: ["badge"], neutralPieceIds: ["scene:door:0"] });
+  });
+
+  it("signale un objet absent de la scène", () => {
+    const map = buildPieces(scene([{ zone: "scene", name: "camera" }]));
+    expect(map.errors.join(" ")).toContain("n'existe pas");
+  });
+
+  it("refuse un fragment de texte sur un objet", () => {
+    const map = buildPieces(
+      scene([{ zone: "scene", name: "notice", text: "badge" }]),
+    );
+    expect(map.errors.join(" ")).toContain("objet entier");
+  });
+
+  it("refuse deux objets de même id", () => {
+    const inv = scene([{ zone: "scene", name: "visitor" }]);
+    inv.media.data.scene.push({
+      id: "door",
+      kind: "open_door" as const,
+      x: 20,
+      y: 50,
+    });
+    expect(buildPieces(inv).errors.join(" ")).toContain("deux objets");
+  });
+});
+
 describe("isPieceMode", () => {
   it("exige que tous les signaux soient ancrés", () => {
     const inv = mail();
@@ -459,7 +558,7 @@ describe("isPieceMode", () => {
     expect(isPieceMode(sans)).toBe(false);
   });
 
-  it("refuse une scène photo", () => {
+  it("garde la liste de cases pour une scène dont les signaux ne sont pas ancrés", () => {
     const inv = {
       ...mail(),
       media: {
@@ -467,7 +566,6 @@ describe("isPieceMode", () => {
         data: { sceneType: "office" as const, scene: [] },
       },
     };
-    expect(supportsPieces(inv.media)).toBe(false);
     expect(isPieceMode(inv)).toBe(false);
   });
 });
@@ -504,8 +602,7 @@ describe("resolveMarks", () => {
   });
 });
 
-// Contenu reel : tout scenario qui n'est pas une scene photo doit se jouer
-// sur la piece.
+// Contenu reel : tout scenario doit se jouer sur la piece.
 // Le contenu pro n'est present que chez l'editeur : le test le lit s'il
 // est la, et se contente des scenarios de demo sinon.
 describe("scénarios jouables sur la pièce", () => {
@@ -518,17 +615,22 @@ describe("scénarios jouables sur la pièce", () => {
       .filter((f) => f.endsWith(".mdx"))
       .map((f) => path.join(d, f)),
   );
-  const scenarios = files
-    .map((f) => ({
-      name: path.basename(f, ".mdx"),
-      parsed: InvestigationFrontmatterSchema.safeParse(
-        matter(fs.readFileSync(f, "utf-8")).data,
-      ),
-    }))
-    .filter((s) => s.parsed.success && supportsPieces(s.parsed.data.media));
+  const scenarios = files.map((f) => ({
+    name: path.basename(f, ".mdx"),
+    parsed: InvestigationFrontmatterSchema.safeParse(
+      matter(fs.readFileSync(f, "utf-8")).data,
+    ),
+  }));
 
   it("en trouve au moins un", () => {
     expect(scenarios.length).toBeGreaterThan(0);
+  });
+
+  // Un scenario invalide ne doit pas sortir du controle en silence.
+  it("lit un frontmatter valide dans chaque fichier", () => {
+    expect(
+      scenarios.filter((s) => !s.parsed.success).map((s) => s.name),
+    ).toEqual([]);
   });
 
   it.each(scenarios.map((s) => [s.name, s] as const))(
