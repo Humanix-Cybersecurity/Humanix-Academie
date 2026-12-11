@@ -6,7 +6,8 @@
 // State machine :
 //   - "brief"    : affiche le brief + bouton "Démarrer l'enquête"
 //   - "playing"  : timer + piece + bouton submit. Deux facons de jouer :
-//       * mode "piece" (mail ou SMS dont tous les signaux sont ancres) :
+//       * mode "piece" (mail, SMS, publication ou profil social dont tous
+//         les signaux sont ancres) :
 //         on marque les morceaux de la piece, avec un nombre de marqueurs
 //         compte ; aucune liste ne souffle les reponses ;
 //       * mode "liste" (les autres scenarios) : cases a cocher.
@@ -35,6 +36,10 @@ import {
 import MediaMockup from "./MediaMockup";
 import EmailPiece from "./EmailPiece";
 import SmsPiece from "./SmsPiece";
+import LinkedInPiece from "./LinkedInPiece";
+import FacebookPiece from "./FacebookPiece";
+import XProfilePiece from "./XProfilePiece";
+import InstagramProfilePiece from "./InstagramProfilePiece";
 import MarkdownView from "@/components/MarkdownView";
 
 const ZONE_LABELS: Record<string, string> = {
@@ -48,6 +53,20 @@ const ZONE_LABELS: Record<string, string> = {
   attachment: "Pièce jointe",
   link: "Lien",
   detail: "Détail",
+  author: "Auteur",
+  headline: "Titre",
+  timeAgo: "Date",
+  location: "Lieu",
+  photo: "Photo",
+  displayName: "Nom",
+  handle: "Identifiant",
+  bio: "Bio",
+  website: "Site",
+  joinedDate: "Inscription",
+  followers: "Abonnés",
+  following: "Abonnements",
+  post: "Publication",
+  postLocation: "Lieu",
 };
 
 function excerpt(text: string): string {
@@ -201,7 +220,7 @@ export default function InvestigationPlayer({
   async function submit() {
     if (phase !== "playing") return;
     if (decision && !chosen) {
-      setNotice("Choisis d'abord ce que tu fais de ce message.");
+      setNotice("Choisis d'abord ta décision.");
       return;
     }
     setNotice(null);
@@ -277,16 +296,29 @@ export default function InvestigationPlayer({
       disabled: phase !== "playing",
       onToggle: toggleMark,
     };
-    if (investigation.media.type === "email-mockup") {
-      return (
-        <EmailPiece
-          media={investigation.media}
-          map={pieceMap}
-          {...interaction}
-        />
-      );
+    const media = investigation.media;
+    switch (media.type) {
+      case "email-mockup":
+        return <EmailPiece media={media} map={pieceMap} {...interaction} />;
+      case "sms-mockup":
+        return <SmsPiece map={pieceMap} {...interaction} />;
+      case "linkedin-mockup":
+        return <LinkedInPiece media={media} map={pieceMap} {...interaction} />;
+      case "facebook-mockup":
+        return <FacebookPiece media={media} map={pieceMap} {...interaction} />;
+      case "x-profile-mockup":
+        return <XProfilePiece media={media} map={pieceMap} {...interaction} />;
+      case "instagram-profile-mockup":
+        return (
+          <InstagramProfilePiece
+            media={media}
+            map={pieceMap}
+            {...interaction}
+          />
+        );
+      default:
+        return null;
     }
-    return <SmsPiece map={pieceMap} {...interaction} />;
   }
 
   // ============== Phase: brief ==============
@@ -353,7 +385,7 @@ export default function InvestigationPlayer({
         {pieceMap ? (
           <>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Clique dans le message sur tout ce qui te paraît anormal. Tu as{" "}
+              Clique sur tout ce qui te paraît anormal ou trop bavard. Tu as{" "}
               {budget} marqueurs : assez pour tout trouver, pas pour tout
               marquer.
             </p>
@@ -650,7 +682,7 @@ export default function InvestigationPlayer({
             id="relecture-title"
             className="font-display text-lg font-bold text-primary-500 dark:text-accent-300"
           >
-            Le message, relu avec les indices
+            La pièce, relue avec les indices
           </h2>
           {renderPiece(true)}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">

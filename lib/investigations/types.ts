@@ -32,7 +32,8 @@ export type InvestigationType = (typeof INVESTIGATION_TYPES)[number];
 //   - zone seule : toute la zone (ex. l'adresse de l'expediteur) ;
 //   - text : un fragment exact de la zone, qui doit s'y trouver une seule
 //     fois (les blancs et retours a la ligne sont compares souplement) ;
-//   - index : rang du lien pour la zone "link" ;
+//   - index : rang du lien pour la zone "link", de la publication pour
+//     les zones "post" et "postLocation" ;
 //   - name : nom de la ligne pour la zone "detail".
 export const ANCHOR_ZONES = [
   "from",
@@ -45,6 +46,22 @@ export const ANCHOR_ZONES = [
   "attachment",
   "link",
   "detail",
+  // Reseaux sociaux : publication unique (LinkedIn, Facebook)...
+  "author",
+  "headline",
+  "timeAgo",
+  "location",
+  "photo",
+  // ... et profil public (X, Instagram).
+  "displayName",
+  "handle",
+  "bio",
+  "website",
+  "joinedDate",
+  "followers",
+  "following",
+  "post",
+  "postLocation",
 ] as const;
 export type AnchorZone = (typeof ANCHOR_ZONES)[number];
 
@@ -151,6 +168,17 @@ const MediaSchema = z.discriminatedUnion("type", [
       body: z.string(),
       reactions: z.number().optional(),
       comments: z.number().optional(),
+      // Ce qu'on lit en ouvrant le profil de l'auteur avant de repondre a
+      // un message prive. Jouable par la zone "detail" (noms : "Relations",
+      // "Expérience", "Ville", "Relations en commun").
+      profileSummary: z
+        .object({
+          connections: z.string().optional(),
+          experience: z.string().optional(),
+          city: z.string().optional(),
+          sharedConnections: z.number().int().min(0).optional(),
+        })
+        .optional(),
     }),
   }),
   z.object({
