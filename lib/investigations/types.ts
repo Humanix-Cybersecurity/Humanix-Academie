@@ -62,6 +62,8 @@ export const ANCHOR_ZONES = [
   "following",
   "post",
   "postLocation",
+  // Scene dessinee : un objet, designe par son `id` dans `name`.
+  "scene",
 ] as const;
 export type AnchorZone = (typeof ANCHOR_ZONES)[number];
 
@@ -88,6 +90,107 @@ const DetailsSchema = z
   )
   .max(8)
   .optional();
+
+// Objets d'une scene. Les premiers datent du rendu en emojis ; la scene
+// dessinee en a ajoute pour ne plus detourner un objet en un autre (un
+// tableau blanc ecrit comme un ordinateur, une voiture comme une porte).
+export const SCENE_KINDS = [
+  // Bureau
+  "laptop_unlocked",
+  "sticky_note_password",
+  "paper_confidential",
+  "phone_visible",
+  "open_drawer",
+  "trash_bin",
+  "window_view",
+  "coffee_mug",
+  "office_chair",
+  "desk_lamp",
+  // Sas d'entree
+  "badge_reader",
+  "open_door",
+  "polite_holder",
+  "unbadged_intruder",
+  "security_camera",
+  "tailgate_notice",
+  // Poubelle
+  "loose_papers",
+  "envelope_confidential",
+  "missing_shredder",
+  "id_card_thrown",
+  "post_it_sensitive",
+  "broken_lock",
+  "cups",
+  // Salle de reunion
+  "whiteboard",
+  "folder",
+  "usb_key",
+  "notepad",
+  "phone_off",
+  "water_carafe",
+  "chairs_moved",
+  "glass_wall",
+  // Parking
+  "barrier",
+  "car",
+  "delivery_truck",
+  "sign",
+  "roundabout",
+  "puddle",
+  // Lieu public
+  "wifi_network",
+  "info_screen",
+  "backstage",
+  "crowd",
+  "kakemono",
+] as const;
+export type SceneKind = (typeof SCENE_KINDS)[number];
+
+// Nom neutre de chaque objet : il nomme, il ne juge pas.
+export const SCENE_KIND_NAMES: Record<SceneKind, string> = {
+  laptop_unlocked: "Ordinateur portable",
+  sticky_note_password: "Post-it",
+  paper_confidential: "Document papier",
+  phone_visible: "Téléphone",
+  open_drawer: "Tiroir",
+  trash_bin: "Poubelle",
+  window_view: "Fenêtre",
+  coffee_mug: "Mug",
+  office_chair: "Chaise",
+  desk_lamp: "Lampe",
+  badge_reader: "Lecteur de badge",
+  open_door: "Porte",
+  polite_holder: "Personne à la porte",
+  unbadged_intruder: "Personne qui attend",
+  security_camera: "Caméra",
+  tailgate_notice: "Affiche",
+  loose_papers: "Papiers",
+  envelope_confidential: "Enveloppe",
+  missing_shredder: "Imprimante",
+  id_card_thrown: "Photocopie",
+  post_it_sensitive: "Post-it",
+  broken_lock: "Cadenas",
+  cups: "Gobelets et bouteilles",
+  whiteboard: "Tableau blanc",
+  folder: "Dossier",
+  usb_key: "Clé USB",
+  notepad: "Bloc-notes",
+  phone_off: "Téléphone",
+  water_carafe: "Carafe",
+  chairs_moved: "Chaises",
+  glass_wall: "Baie vitrée",
+  barrier: "Barrière",
+  car: "Voiture",
+  delivery_truck: "Camion",
+  sign: "Panneau",
+  roundabout: "Rond-point",
+  puddle: "Flaques",
+  wifi_network: "Réseau Wi-Fi",
+  info_screen: "Écran d'affichage",
+  backstage: "Coulisses",
+  crowd: "File d'attente",
+  kakemono: "Kakémono",
+};
 
 // Un signal (red flag) que l'apprenant doit reperer.
 // `points` est positif et reflete la subtilite du signal (5-25 typiquement).
@@ -265,43 +368,38 @@ const MediaSchema = z.discriminatedUnion("type", [
       // Aussi utilise pour les scenes piggyback (badge reader, porte
       // tenue) et trash bin (papiers visibles, broyeur absent).
       sceneType: z
-        .enum(["office", "piggyback", "trash_bin", "public_wifi"])
+        .enum([
+          "office",
+          "piggyback",
+          "trash_bin",
+          "public_wifi",
+          "meeting_room",
+          "parking",
+        ])
         .default("office"),
       scene: z.array(
         z.object({
           id: z.string(),
-          kind: z.enum([
-            // Office
-            "laptop_unlocked",
-            "sticky_note_password",
-            "paper_confidential",
-            "phone_visible",
-            "open_drawer",
-            "trash_bin",
-            "window_view",
-            "coffee_mug",
-            "office_chair",
-            "desk_lamp",
-            // Piggyback (sas badge)
-            "badge_reader",
-            "open_door",
-            "polite_holder",
-            "unbadged_intruder",
-            "security_camera",
-            "tailgate_notice",
-            // Trash bin (poubelle non securisee)
-            "loose_papers",
-            "envelope_confidential",
-            "missing_shredder",
-            "id_card_thrown",
-            "post_it_sensitive",
-            "broken_lock",
-          ]),
+          kind: z.enum(SCENE_KINDS),
           x: z.number().min(0).max(100),
           y: z.number().min(0).max(100),
           label: z.string().optional(), // texte affiche, ex: "MdP : Soleil2026!"
+          // Scene dessinee (cf. ScenePiece) : nom neutre de l'objet, lu
+          // au survol et par les lecteurs d'ecran. Il ne doit pas dire
+          // si l'objet pose probleme. Par defaut, le nom du `kind`.
+          name: z.string().min(1).max(60).optional(),
+          // Ce qui est ecrit sur l'objet et qu'on lirait sur place
+          // (post-it, titre d'un dossier, nom d'un reseau Wi-Fi).
+          text: z.string().min(1).max(90).optional(),
+          scale: z.number().min(0.5).max(2.5).optional(),
+          // Reseau Wi-Fi : cadenas et force du signal.
+          secured: z.boolean().optional(),
+          signal: z.number().int().min(1).max(4).optional(),
         }),
       ),
+      // Ce qu'on ne remarque qu'en regardant de plus pres : l'heure,
+      // la tenue d'une personne, ce qui manque dans la piece.
+      details: DetailsSchema,
     }),
   }),
 ]);

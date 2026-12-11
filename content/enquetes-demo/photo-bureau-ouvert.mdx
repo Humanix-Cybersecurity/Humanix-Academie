@@ -22,60 +22,56 @@ media:
   type: photo-office-mockup
   data:
     scene:
-      - id: laptop
-        kind: laptop_unlocked
-        x: 35
-        y: 50
-        label: "Session ouverte, mail visible"
-      - id: postit
-        kind: sticky_note_password
-        x: 28
-        y: 38
-        label: "AcmeProd2026!"
-      - id: doc
-        kind: paper_confidential
-        x: 55
-        y: 65
-        label: "CONFIDENTIEL - Plan licenciements Q2"
-      - id: phone
-        kind: phone_visible
-        x: 70
-        y: 55
-        label: "iPhone déverrouillé, notifs visibles"
-      - id: drawer
-        kind: open_drawer
-        x: 15
-        y: 75
-        label: "Tiroir ouvert, badge visible"
+      - id: lamp
+        kind: desk_lamp
+        x: 11
+        y: 30
       - id: window
         kind: window_view
-        x: 85
-        y: 25
-        label: "Fenêtre donnant sur la rue"
-      - id: bin
-        kind: trash_bin
-        x: 90
-        y: 80
-        label: "Poubelle non sécurisée"
+        x: 86
+        y: 20
       - id: mug
         kind: coffee_mug
-        x: 50
-        y: 30
-        label: "Mug Humanix"
+        x: 62
+        y: 46
+        text: "Humanix"
+      - id: laptop
+        kind: laptop_unlocked
+        x: 36
+        y: 52
+        text: "Boîte de réception"
+      - id: postit
+        kind: sticky_note_password
+        x: 49.5
+        y: 52.5
+        text: "AcmeProd2026!"
+      - id: phone
+        kind: phone_visible
+        x: 77
+        y: 60
+      - id: doc
+        kind: paper_confidential
+        x: 60
+        y: 65
+        text: "CONFIDENTIEL Plan licenciements Q2"
+      - id: drawer
+        kind: open_drawer
+        x: 16
+        y: 86
       - id: chair
         kind: office_chair
         x: 45
         y: 90
-        label: "Chaise vide"
-      - id: lamp
-        kind: desk_lamp
-        x: 20
-        y: 20
-        label: "Lampe LED"
+      - id: bin
+        kind: trash_bin
+        x: 93
+        y: 88
 redFlags:
   - id: laptop-unlocked
     label: "Le laptop est déverrouillé, session active"
     points: 25
+    anchors:
+      - { zone: scene, name: "laptop" }
     explanation: |
       Toute personne qui passe peut voir les mails, télécharger des
       documents, envoyer un message au nom de Karim. C'est LE signal
@@ -84,6 +80,8 @@ redFlags:
   - id: postit-password
     label: "Post-it avec mot de passe collé à l'écran"
     points: 30
+    anchors:
+      - { zone: scene, name: "postit" }
     explanation: |
       Le classique. Un mot de passe écrit sur un post-it (« AcmeProd2026! »)
       est exposé à tout le monde : collègues, prestataires, technicien
@@ -93,6 +91,8 @@ redFlags:
   - id: confidential-doc
     label: "Document marqué CONFIDENTIEL en clair sur le bureau"
     points: 25
+    anchors:
+      - { zone: scene, name: "doc" }
     explanation: |
       Un « Plan licenciements Q2 » laissé à la vue est une fuite à la
       fois RH, juridique et émotionnelle. Si un collègue tombe dessus,
@@ -101,6 +101,8 @@ redFlags:
   - id: phone-unlocked-notifs
     label: "Téléphone déverrouillé avec notifications visibles"
     points: 15
+    anchors:
+      - { zone: scene, name: "phone" }
     explanation: |
       Notifications visibles = mails pro, SMS perso, codes 2FA.
       Quelqu'un qui passe peut lire un code de validation reçu par
@@ -110,6 +112,8 @@ redFlags:
   - id: drawer-badge
     label: "Tiroir ouvert avec badge d'accès visible"
     points: 15
+    anchors:
+      - { zone: scene, name: "drawer" }
     explanation: |
       Un badge d'accès aux locaux, ou une carte de paiement
       d'entreprise, dans un tiroir ouvert, c'est une invitation au
@@ -118,6 +122,8 @@ redFlags:
   - id: window-overlook
     label: "Fenêtre donnant sur la rue (shoulder surfing extérieur)"
     points: 10
+    anchors:
+      - { zone: scene, name: "window" }
     explanation: |
       Un passant ou quelqu'un avec un téléphone et un zoom peut
       photographier ton écran, ton bureau, ton post-it. C'est rare
@@ -127,6 +133,8 @@ redFlags:
   - id: trash-bin
     label: "Poubelle non sécurisée à proximité"
     points: 10
+    anchors:
+      - { zone: scene, name: "bin" }
     explanation: |
       Si Karim jette des brouillons ou des extraits du plan
       licenciements ici, un dumpster diver (ou simplement la femme/
@@ -136,6 +144,8 @@ distractors:
   - id: mug
     label: "Mug Humanix sur le bureau"
     penalty: 3
+    anchors:
+      - { zone: scene, name: "mug" }
     explanation: |
       Faux positif : un mug n'est pas un risque sécurité. Même s'il
       révèle le nom de l'employeur, c'est déjà sur sa porte de bureau
@@ -143,6 +153,8 @@ distractors:
   - id: chair
     label: "Chaise vide (suggère Karim absent)"
     penalty: 3
+    anchors:
+      - { zone: scene, name: "chair" }
     explanation: |
       Faux positif : la chaise vide n'est pas un signal, c'est juste
       un fait (Karim est en pause). Le VRAI signal est ce que Karim
@@ -151,9 +163,31 @@ distractors:
   - id: lamp
     label: "Lampe LED allumée"
     penalty: 3
+    anchors:
+      - { zone: scene, name: "lamp" }
     explanation: |
       Faux positif : oui Karim laisse une lampe allumée, c'est pas
       bien pour la planète, mais c'est pas un risque cyber.
+decision:
+  question: "Karim revient dans deux minutes. Que fais-tu ?"
+  options:
+    - id: lock
+      label: "Verrouiller sa session, retourner le document et lui en parler"
+      best: true
+      outcome: |
+        Karim te remercie, un peu gêné. Le soir même, le post-it a
+        disparu et son mot de passe est changé.
+    - id: photo
+      label: "Prendre le bureau en photo pour l'envoyer à l'équipe"
+      outcome: |
+        Ta photo contient le mot de passe et le plan de
+        licenciements. Elle circule maintenant dans une messagerie :
+        tu as créé la fuite que tu voulais dénoncer.
+    - id: nothing
+      label: "Ne rien toucher, ce n'est pas ton bureau"
+      outcome: |
+        Dix minutes plus tard, un prestataire passe dans l'allée.
+        Le bureau lui montre exactement ce qu'il t'a montré.
 debrief: |
   **Tu viens de faire un audit clean desk sans le savoir.**
 
