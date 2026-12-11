@@ -19,7 +19,7 @@ brief: |
   Sophie a écrit là est un buffet à volonté pour un attaquant.
 
   Quels éléments du post vont aider un attaquant à monter une fraude
-  au président, un phishing ciblé ou de l'ingénierie sociale ? Coche
+  au président, un phishing ciblé ou de l'ingénierie sociale ? Marque
   tout ce qui constitue une fuite d'information.
 media:
   type: linkedin-mockup
@@ -53,6 +53,8 @@ redFlags:
   - id: hierarchy-ceo-name
     label: "Nom du CEO dévoilé (François Lefèvre)"
     points: 20
+    anchors:
+      - { zone: body, text: "notre CEO François Lefèvre" }
     explanation: |
       Un attaquant qui monte une fraude au président a besoin du
       nom du PDG pour personnaliser son mail. Sophie vient de lui
@@ -61,6 +63,8 @@ redFlags:
   - id: predecessor-info
     label: "Nom + statut du prédécesseur (Jean-Marc Durand, parti en retraite)"
     points: 10
+    anchors:
+      - { zone: body, text: "Jean-Marc Durand qui part en retraite" }
     explanation: |
       Permet à un attaquant d'usurper l'identité du prédécesseur :
       « Bonjour Sophie, c'est Jean-Marc, j'ai oublié de te dire... ».
@@ -68,6 +72,8 @@ redFlags:
   - id: erp-migration
     label: "Migration ERP en cours (SAP → Cegid Loop)"
     points: 15
+    anchors:
+      - { zone: body, text: "migration de notre ERP SAP vers Cegid Loop" }
     explanation: |
       Une migration ERP = système instable, équipe sous stress,
       validations bypassées en mode dégradé. Fenêtre d'attaque idéale.
@@ -76,6 +82,11 @@ redFlags:
   - id: weak-process-disclosed
     label: "Aveu de processus de validation faible (« chantier urgent »)"
     points: 25
+    anchors:
+      - {
+          zone: body,
+          text: "Auditer notre processus de double validation des virements (chantier urgent)",
+        }
     explanation: |
       Le signal le plus grave. Sophie reconnaît publiquement que la
       double validation des virements est défaillante. Un attaquant
@@ -84,6 +95,11 @@ redFlags:
   - id: spanish-subsidiary
     label: "Acquisition récente d'une filiale espagnole"
     points: 10
+    anchors:
+      - {
+          zone: body,
+          text: "notre filiale espagnole (rachat finalisé en mars)",
+        }
     explanation: |
       Filiale récente = comptabilité pas encore intégrée, processus
       pas encore harmonisés, équipe pas encore connue. Idéal pour
@@ -92,6 +108,8 @@ redFlags:
   - id: phone-number
     label: "Numéro de standard public (05 61 XX XX XX)"
     points: 5
+    anchors:
+      - { zone: body, text: "05 61 XX XX XX" }
     explanation: |
       Permet le vishing (phishing par téléphone). L'attaquant appelle,
       demande à parler à Sophie, prétend être un fournisseur, etc.
@@ -99,6 +117,8 @@ redFlags:
   - id: team-size
     label: "Taille exacte de l'équipe (4 personnes)"
     points: 5
+    anchors:
+      - { zone: body, text: "mon équipe de 4 personnes" }
     explanation: |
       Surface d'attaque mesurable. L'attaquant sait que Sophie n'a
       que 3 collaborateurs directs à risque-of-compromise. Permet de
@@ -107,6 +127,8 @@ distractors:
   - id: company-name
     label: "Nom de l'entreprise (Acme Industries)"
     penalty: 5
+    anchors:
+      - { zone: headline, text: "Acme Industries" }
     explanation: |
       Faux positif : le nom de l'entreprise est sur le profil LinkedIn
       de toute façon, sur le site web, sur Pappers, etc. Ce n'est pas
@@ -114,16 +136,42 @@ distractors:
   - id: emoji
     label: "Utilisation d'emojis (🎉 ✅)"
     penalty: 3
+    anchors:
+      - { zone: body, text: "🎉" }
     explanation: |
       Faux positif : les emojis sur LinkedIn sont culturels en 2026.
       Aucun rapport avec la sécurité.
   - id: city
     label: "Ville (Toulouse)"
     penalty: 3
+    anchors:
+      - { zone: body, text: "(Toulouse, 180 collaborateurs)" }
     explanation: |
       Faux positif : la ville est publique aussi (siège social
       enregistré à l'INSEE). En revanche, si Sophie publiait sa rue
       ou son code postal personnel, ce serait un signal.
+decision:
+  question: "Tu es à la sécurité de l'entreprise. Que fais-tu ?"
+  options:
+    - id: comment
+      label: "Commenter sous le post pour signaler le risque"
+      outcome: |
+        Ton commentaire attire l'attention sur ce qu'il fallait
+        cacher, et Sophie se sent reprise en public le jour de sa
+        promotion.
+    - id: private
+      label: "En parler à Sophie en privé et lui proposer une version allégée"
+      best: true
+      outcome: |
+        Sophie garde sa bonne nouvelle et retire l'ERP, les virements
+        et le nom du CEO. Tu en profites pour prévenir la comptabilité
+        d'un risque de faux ordre de virement.
+    - id: nothing
+      label: "Ne rien faire, c'est son profil personnel"
+      outcome: |
+        Trois semaines plus tard, la comptabilité reçoit un mail du
+        « CEO » qui cite la migration et la filiale espagnole. Tout
+        venait du post.
 debrief: |
   **Tu viens de comprendre ce qu'est l'OSINT (Open Source Intelligence).**
 

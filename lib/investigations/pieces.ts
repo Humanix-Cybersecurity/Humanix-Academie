@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Decoupe d'une piece (mail, SMS) en morceaux cliquables.
+// Decoupe d'une piece (mail, SMS, publication ou profil d'un reseau social)
+// en morceaux cliquables.
 //
 // Le lecteur d'enquete affichait la piece comme un decor, puis une liste de
 // cases qui enoncait les reponses. Ici la piece elle-meme devient le terrain :
@@ -45,7 +46,12 @@ export type PieceMap = {
   errors: string[];
 };
 
-type SupportedMedia = Extract<Media, { type: "email-mockup" | "sms-mockup" }>;
+type SupportedMedia = Exclude<Media, { type: "photo-office-mockup" }>;
+
+// Zones qui existent en plusieurs exemplaires, distinguees par `index`.
+const INDEXED_ZONES: readonly AnchorZone[] = ["link", "post", "postLocation"];
+
+type SplitMode = "none" | "paragraph" | "line";
 
 type Carrier = { kind: "flag" | "distractor"; id: string; anchor: Anchor };
 
@@ -58,7 +64,7 @@ type Span = {
 };
 
 export function supportsPieces(media: Media): media is SupportedMedia {
-  return media.type === "email-mockup" || media.type === "sms-mockup";
+  return media.type !== "photo-office-mockup";
 }
 
 function escapeRegExp(s: string): string {
@@ -83,18 +89,25 @@ function findAll(haystack: string, needle: string): [number, number][] {
 
 const HAS_CONTENT = /[\p{L}\p{N}]/u;
 
-// Decoupe le texte laisse libre entre deux fragments ancres. Dans le corps,
-// on coupe aux lignes vides pour que chaque paragraphe soit un morceau.
-function splitFree(text: string, byParagraph: boolean): string[] {
-  if (!byParagraph) return [text];
-  return text.split(/(\n[ \t]*\n\s*)/).filter((t) => t.length > 0);
+// Decoupe le texte laisse libre entre deux fragments ancres. Dans un corps
+// de message, on coupe aux lignes vides : chaque paragraphe est un morceau.
+// Dans une bio, chaque ligne est une information a part.
+function splitFree(text: string, mode: SplitMode): string[] {
+  if (mode === "none") return [text];
+  const cut = mode === "line" ? /(\n\s*)/ : /(\n[ \t]*\n\s*)/;
+  return text.split(cut).filter((t) => t.length > 0);
+}
+
+/** Nombre entier a la francaise, sans dependre de la locale du moteur. */
+export function formatCount(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
 }
 
 function cutZone(
   key: string,
   text: string,
   spans: Span[],
-  byParagraph: boolean,
+  mode: SplitMode,
 ): Piece[] {
   const pieces: Piece[] = [];
   let n = 0;
@@ -112,7 +125,7 @@ function cutZone(
       });
       return;
     }
-    for (const part of splitFree(t, byParagraph)) {
+    for (const part of splitFree(t, mode)) {
       const lead = part.match(/^\s*/)?.[0] ?? "";
       const trail =
         lead.length === part.length ? "" : (part.match(/\s*$/)?.[0] ?? "");
@@ -157,7 +170,7 @@ function sameTarget(
   name?: string,
 ) {
   if (a.zone !== zone) return false;
-  if (zone === "link") return (a.index ?? 0) === index;
+  if (INDEXED_ZONES.includes(zone)) return (a.index ?? 0) === index;
   if (zone === "detail") return a.name === name;
   return true;
 }
@@ -203,15 +216,15 @@ export function buildPieces(
       name?: string;
       realHref?: string;
       reserved?: Span[];
+      split?: SplitMode;
     } = {},
   ) => {
     if (text === undefined || text.length === 0) return;
-    const key =
-      zone === "link"
-        ? `link${opts.index}`
-        : zone === "detail"
-          ? `detail:${opts.name}`
-          : zone;
+    const key = INDEXED_ZONES.includes(zone)
+      ? `${zone}${opts.index}`
+      : zone === "detail"
+        ? `detail:${opts.name}`
+        : zone;
     const mine = carriers.filter((c) =>
       sameTarget(c.anchor, zone, opts.index, opts.name),
     );
@@ -273,9 +286,14 @@ export function buildPieces(
                 realHref: opts.realHref,
               },
             ],
-            false,
+            "none",
           )
-        : cutZone(key, text, spans, zone === "body");
+        : cutZone(
+            key,
+            text,
+            spans,
+            opts.split ?? (zone === "body" ? "paragraph" : "none"),
+          );
     zones.push({
       key,
       zone,
@@ -330,7 +348,7 @@ export function buildPieces(
     (m.details ?? []).forEach((d) => {
       addZone("detail", d.value, { name: d.name });
     });
-  } else {
+  } else if (media.type === "sms-mockup") {
     const m = media.data;
     addZone("from", m.from);
     addZone("receivedAt", m.receivedAt);
@@ -338,6 +356,64 @@ export function buildPieces(
     (m.details ?? []).forEach((d) => {
       addZone("detail", d.value, { name: d.name });
     });
+  } else if (media.type === "linkedin-mockup") {
+    const m = media.data;
+    addZone("author", m.author);
+    addZone("headline", m.authorHeadline);
+    addZone("timeAgo", m.timeAgo);
+    addZone("body", m.body);
+    const p = m.profileSummary;
+    if (p) {
+      addZone("detail", p.connections, { name: "Relations" });
+      addZone("detail", p.experience, { name: "Expérience" });
+      addZone("detail", p.city, { name: "Ville" });
+      if (p.sharedConnections !== undefined) {
+        addZone(
+          "detail",
+          p.sharedConnections === 0
+            ? "Aucune relation en commun"
+            : `${p.sharedConnections} relation${p.sharedConnections > 1 ? "s" : ""} en commun`,
+          { name: "Relations en commun" },
+        );
+      }
+    }
+  } else if (media.type === "facebook-mockup") {
+    const m = media.data;
+    addZone("author", m.author);
+    addZone("timeAgo", m.timeAgo);
+    addZone("location", m.location);
+    addZone("body", m.body);
+    if (m.photo) addZone("photo", "Photo jointe à la publication");
+  } else {
+    const m = media.data;
+    addZone("displayName", m.displayName);
+    addZone("handle", `@${m.handle}`);
+    addZone("bio", m.bio, { split: "line" });
+    if (media.type === "x-profile-mockup") {
+      addZone("location", media.data.location);
+    }
+    addZone("website", m.website);
+    if (media.type === "x-profile-mockup") {
+      const j = media.data.joinedDate;
+      addZone("joinedDate", j ? `Inscrit en ${j}` : undefined);
+    }
+    if (m.following !== undefined) {
+      addZone("following", `${formatCount(m.following)} abonnements`);
+    }
+    if (m.followers !== undefined) {
+      addZone("followers", `${formatCount(m.followers)} abonnés`);
+    }
+    if (media.type === "x-profile-mockup") {
+      media.data.recentPosts.forEach((post, index) => {
+        addZone("post", post.text, { index, split: "paragraph" });
+        addZone("postLocation", post.location, { index });
+      });
+    } else {
+      media.data.grid.forEach((post, index) => {
+        addZone("post", post.caption, { index });
+        addZone("postLocation", post.location, { index });
+      });
+    }
   }
 
   for (const c of carriers) {
@@ -349,8 +425,8 @@ export function buildPieces(
 }
 
 /**
- * Vrai quand l'enquete se joue sur la piece : mail ou SMS, tous les signaux
- * ancres, aucun ancrage en erreur. Sinon le lecteur garde la liste de cases.
+ * Vrai quand l'enquete se joue sur la piece : tout sauf une scene photo,
+ * tous les signaux ancres, aucun ancrage en erreur. Sinon le lecteur garde la liste de cases.
  */
 export function isPieceMode(
   inv: Pick<InvestigationFrontmatter, "media" | "redFlags" | "distractors">,

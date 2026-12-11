@@ -282,6 +282,171 @@ describe("buildPieces", () => {
   });
 });
 
+describe("publications et profils sociaux", () => {
+  const flag = (id: string, anchors: Record<string, unknown>[]) => ({
+    id,
+    label: "Un signal de test",
+    points: 10,
+    explanation: EXPLICATION,
+    anchors: anchors as never,
+  });
+
+  it("ancre un message privé et la fiche de profil de son auteur", () => {
+    const inv = {
+      media: {
+        type: "linkedin-mockup" as const,
+        data: {
+          author: "Thomas Lemoine",
+          authorHeadline: "Consultant · Ex-Grand Cabinet",
+          timeAgo: "à l'instant",
+          body: "Hello !\n\nQuel est ton WhatsApp ?",
+          profileSummary: {
+            connections: "498 relations",
+            experience: "Indépendant · depuis 2024",
+            sharedConnections: 0,
+          },
+        },
+      },
+      redFlags: [
+        flag("whatsapp", [{ zone: "body", text: "Quel est ton WhatsApp ?" }]),
+        flag("recent", [{ zone: "detail", name: "Expérience" }]),
+        flag("commun", [{ zone: "detail", name: "Relations en commun" }]),
+      ],
+      distractors: [
+        {
+          id: "cabinet",
+          label: "Un ancien employeur connu",
+          penalty: 3,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "headline" as const, text: "Ex-Grand Cabinet" }],
+        },
+      ],
+    };
+    const map = buildPieces(inv);
+    expect(map.errors).toEqual([]);
+    expect(isPieceMode(inv)).toBe(true);
+    expect(pieceOf(map, "Aucune relation en commun").flagIds).toEqual([
+      "commun",
+    ]);
+    expect(pieceOf(map, "Ex-Grand Cabinet").distractorIds).toEqual(["cabinet"]);
+  });
+
+  it("ancre la bio ligne par ligne, les compteurs et les publications d'un profil", () => {
+    const inv = {
+      media: {
+        type: "x-profile-mockup" as const,
+        data: {
+          handle: "Marc_Pro",
+          displayName: "Marc L.",
+          bio: "Conseiller certifié\nParis 8ème\nDM ouverts",
+          website: "conseil.example",
+          joinedDate: "novembre 2025",
+          following: 12,
+          followers: 4287,
+          recentPosts: [
+            { timeAgo: "2 h", text: "Rendement : 28% en 6 mois.\n\nDM." },
+            { timeAgo: "5 j", text: "Petit déjeuner.", location: "Paris" },
+          ],
+        },
+      },
+      redFlags: [
+        flag("promesse", [{ zone: "post", index: 0, text: "28% en 6 mois" }]),
+        flag("recent", [{ zone: "joinedDate" }]),
+        flag("ratio", [{ zone: "following" }, { zone: "followers" }]),
+        flag("lieu", [{ zone: "postLocation", index: 1 }]),
+      ],
+      distractors: [],
+    };
+    const map = buildPieces(inv);
+    expect(map.errors).toEqual([]);
+    expect(pieceOf(map, "28% en 6 mois").flagIds).toEqual(["promesse"]);
+    expect(pieceOf(map, "Inscrit en novembre 2025").flagIds).toEqual([
+      "recent",
+    ]);
+    expect(pieceOf(map, "4 287 abonnés").flagIds).toEqual(["ratio"]);
+    expect(pieceOf(map, "12 abonnements").flagIds).toEqual(["ratio"]);
+    // Chaque ligne de la bio est un morceau a part.
+    expect(pieceOf(map, "Paris 8ème").clickable).toBe(true);
+    expect(pieceOf(map, "DM ouverts").clickable).toBe(true);
+    expect(pieceOf(map, "@Marc_Pro").clickable).toBe(true);
+  });
+
+  it("ancre la légende et le lieu de chaque photo, et la photo d'une publication", () => {
+    const insta = {
+      media: {
+        type: "instagram-profile-mockup" as const,
+        data: {
+          handle: "emma.13",
+          displayName: "Emma",
+          bio: "Collège Jean Moulin\nDanse",
+          grid: [
+            { id: "1", photoEmoji: "🎂", caption: "Anniversaire" },
+            { id: "2", photoEmoji: "🏫", caption: "Devant", location: "Lyon" },
+            { id: "3", photoEmoji: "🐱" },
+          ],
+        },
+      },
+      redFlags: [
+        flag("college", [
+          { zone: "bio", text: "Collège Jean Moulin" },
+          { zone: "postLocation", index: 1 },
+        ]),
+        flag("legende", [{ zone: "post", index: 1 }]),
+      ],
+      distractors: [],
+    };
+    const map = buildPieces(insta);
+    expect(map.errors).toEqual([]);
+    expect(pieceOf(map, "Devant").flagIds).toEqual(["legende"]);
+    expect(pieceOf(map, "Lyon").flagIds).toEqual(["college"]);
+
+    const fb = {
+      media: {
+        type: "facebook-mockup" as const,
+        data: {
+          author: "Sandra D.",
+          timeAgo: "il y a 2 heures",
+          location: "Héraklion",
+          photo: "vacation-beach",
+          body: "On rentre le 28 août.",
+        },
+      },
+      redFlags: [flag("dates", [{ zone: "body", text: "le 28 août" }])],
+      distractors: [
+        {
+          id: "photo",
+          label: "Une photo de plage",
+          penalty: 5,
+          explanation: EXPLICATION,
+          anchors: [{ zone: "photo" as const }],
+        },
+      ],
+    };
+    const fbMap = buildPieces(fb);
+    expect(fbMap.errors).toEqual([]);
+    expect(
+      fbMap.zones.find((z) => z.zone === "photo")?.pieces[0].distractorIds,
+    ).toEqual(["photo"]);
+  });
+
+  it("signale une publication qui n'existe pas", () => {
+    const inv = {
+      media: {
+        type: "x-profile-mockup" as const,
+        data: {
+          handle: "a",
+          displayName: "A",
+          bio: "Bio",
+          recentPosts: [{ timeAgo: "1 h", text: "Un seul post." }],
+        },
+      },
+      redFlags: [flag("absent", [{ zone: "post", index: 3 }])],
+      distractors: [],
+    };
+    expect(buildPieces(inv).errors.join(" ")).toContain("n'existe pas");
+  });
+});
+
 describe("isPieceMode", () => {
   it("exige que tous les signaux soient ancrés", () => {
     const inv = mail();
@@ -294,17 +459,12 @@ describe("isPieceMode", () => {
     expect(isPieceMode(sans)).toBe(false);
   });
 
-  it("refuse une pièce qui n'est ni un mail ni un SMS", () => {
+  it("refuse une scène photo", () => {
     const inv = {
       ...mail(),
       media: {
-        type: "linkedin-mockup" as const,
-        data: {
-          author: "A",
-          authorHeadline: "B",
-          timeAgo: "1 j",
-          body: "Texte",
-        },
+        type: "photo-office-mockup" as const,
+        data: { sceneType: "office" as const, scene: [] },
       },
     };
     expect(supportsPieces(inv.media)).toBe(false);
@@ -344,10 +504,11 @@ describe("resolveMarks", () => {
   });
 });
 
-// Contenu reel : tout scenario mail ou SMS doit se jouer sur la piece.
+// Contenu reel : tout scenario qui n'est pas une scene photo doit se jouer
+// sur la piece.
 // Le contenu pro n'est present que chez l'editeur : le test le lit s'il
 // est la, et se contente des scenarios de demo sinon.
-describe("scénarios mail et SMS", () => {
+describe("scénarios jouables sur la pièce", () => {
   const dirs = ["content/enquetes-demo", "content-pro/content/enquetes"]
     .map((d) => path.resolve(process.cwd(), d))
     .filter((d) => fs.existsSync(d));
