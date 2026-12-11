@@ -617,10 +617,28 @@ describe("scénarios jouables sur la pièce", () => {
   );
   const scenarios = files.map((f) => ({
     name: path.basename(f, ".mdx"),
+    raw: fs.readFileSync(f, "utf-8"),
     parsed: InvestigationFrontmatterSchema.safeParse(
       matter(fs.readFileSync(f, "utf-8")).data,
     ),
   }));
+
+  // Organismes dont un document a ete lu pour appuyer un chiffre. Ajouter
+  // un hote ici, c'est affirmer qu'on a lu le chiffre dans le document lie.
+  const SOURCES_LUES = new Set([
+    "www.cybermalveillance.gouv.fr",
+    "www.vie-publique.fr",
+    "www.banque-france.fr",
+    "www.amf-france.org",
+    "www.cnil.fr",
+    "statistiques.interieur.gouv.fr",
+    "www.enisa.europa.eu",
+    "www.ic3.gov",
+    "www.ftc.gov",
+    "docs.apwg.org",
+    "www.knowbe4.com",
+    "facilitiesdive.com",
+  ]);
 
   it("en trouve au moins un", () => {
     expect(scenarios.length).toBeGreaterThan(0);
@@ -632,6 +650,25 @@ describe("scénarios jouables sur la pièce", () => {
       scenarios.filter((s) => !s.parsed.success).map((s) => s.name),
     ).toEqual([]);
   });
+
+  // Un chiffre en surbrillance s'ecrit [==texte==](url). La surbrillance
+  // dit « verifie » : elle n'existe donc que sur un lien, en https, vers
+  // un organisme dont le document a ete lu.
+  it.each(scenarios.map((s) => [s.name, s] as const))(
+    "%s ne surligne que des chiffres sourcés",
+    (_name, s) => {
+      const hotes: string[] = [];
+      const reste = s.raw.replace(
+        /\[==[^=\]]+==\]\((https:\/\/[^)\s]+)\)/g,
+        (_m, url: string) => {
+          hotes.push(new URL(url).hostname);
+          return "";
+        },
+      );
+      expect(reste, "surbrillance sans lien").not.toContain("==");
+      expect(hotes.filter((h) => !SOURCES_LUES.has(h))).toEqual([]);
+    },
+  );
 
   it.each(scenarios.map((s) => [s.name, s] as const))(
     "%s se joue sur la pièce",

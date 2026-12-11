@@ -525,3 +525,50 @@ describe("markdownToPlainText - citations et puces repliees", () => {
     expect(plain).not.toContain("**");
   });
 });
+
+describe("renderInline - chiffre source", () => {
+  it("marque un lien dont le texte est encadre de ==", () => {
+    expect(
+      renderInline(
+        "Soit [==351 millions d'euros==](https://entreprise.example/r.pdf) en 2024.",
+      ),
+    ).toEqual([
+      "Soit ",
+      {
+        link: {
+          text: "351 millions d'euros",
+          href: "https://entreprise.example/r.pdf",
+          mark: true,
+        },
+      },
+      " en 2024.",
+    ]);
+  });
+
+  it("laisse un lien ordinaire sans marque", () => {
+    expect(renderInline("[la page](https://entreprise.example)")).toEqual([
+      { link: { text: "la page", href: "https://entreprise.example" } },
+    ]);
+  });
+
+  // Un chiffre mis en avant sans source doit se voir, pas passer pour verifie.
+  it("ne surligne rien hors d'un lien", () => {
+    expect(renderInline("Soit ==80 %== des cas.")).toEqual([
+      "Soit ==80 %== des cas.",
+    ]);
+  });
+
+  it("ne cree pas de lien vers une URL refusee, meme marquee", () => {
+    expect(renderInline("[==80 %==](javascript:alert(1))")[0]).toBe(
+      "[==80 %==](javascript:alert(1)",
+    );
+  });
+
+  it("retire les marqueurs du texte lu a voix haute", () => {
+    expect(
+      markdownToPlainText(
+        "Soit [==351 millions==](https://entreprise.example).",
+      ),
+    ).toBe("Soit 351 millions.");
+  });
+});

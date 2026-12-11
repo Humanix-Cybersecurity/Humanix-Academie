@@ -147,7 +147,17 @@ function Inline(text: string) {
       );
     }
     if ("link" in tok) {
-      const { text: linkText, href } = tok.link;
+      const { text: linkText, href, mark } = tok.link;
+      // Chiffre source ([==texte==](url)) : surligne, le lien mene au
+      // document ou il a ete lu. Texte fonce sur fond clair (et l'inverse en
+      // theme sombre) : la couleur du lien seule manquait de contraste.
+      const label = mark ? (
+        <mark className="rounded bg-amber-100 px-1 font-semibold text-gray-900 dark:bg-amber-300/25 dark:text-amber-100">
+          {linkText}
+        </mark>
+      ) : (
+        linkText
+      );
       const isExternal = /^https?:\/\//.test(href);
       const className =
         "text-accent-500 dark:text-accent-300 underline underline-offset-2 hover:text-accent-600 dark:hover:text-accent-200 transition-colors";
@@ -163,13 +173,16 @@ function Inline(text: string) {
             rel="noopener noreferrer"
             className={className}
           >
-            {linkText}
+            {label}
+            {mark ? (
+              <span className="sr-only"> (source, nouvel onglet)</span>
+            ) : null}
           </a>
         );
       }
       return (
         <Link key={i} href={href} className={className}>
-          {linkText}
+          {label}
         </Link>
       );
     }
