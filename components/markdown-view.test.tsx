@@ -191,3 +191,25 @@ describe("MarkdownView - ce qui ne change pas", () => {
     );
   });
 });
+
+describe("MarkdownView - chiffre source", () => {
+  it("surligne le chiffre et le lie a sa source dans un nouvel onglet", () => {
+    const h = html(
+      "Soit [==351 millions==](https://entreprise.example/rapport.pdf) en 2024.",
+    );
+    expect(compte(h, "mark")).toBe(1);
+    expect(h).toMatch(
+      /<a href="https:\/\/entreprise\.example\/rapport\.pdf"[^>]*><mark[^>]*>351 millions<\/mark>/,
+    );
+    expect(h).toContain('target="_blank"');
+    expect(h).toContain('rel="noopener noreferrer"');
+    expect(texte(h)).not.toContain("==");
+    expect(texte(h)).toContain("source, nouvel onglet");
+  });
+
+  it("ne surligne pas un lien ordinaire", () => {
+    expect(
+      compte(html("Voir [la page](https://entreprise.example)."), "mark"),
+    ).toBe(0);
+  });
+});

@@ -288,6 +288,7 @@ export function markdownToPlainText(src: string): string {
     .replace(/^[-*]\s/gm, "• ") // listes
     .replace(/^\d+\.\s/gm, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // liens : [texte](url) -> texte
+    .replace(/==([^=]+)==/g, "$1") // chiffre source : ==texte== -> texte
     .replace(/\*\*(.+?)\*\*/g, "$1") // gras
     .replace(/\*(.+?)\*/g, "$1") // italique
     .replace(/`([^`]+)`/g, "$1") // code inline
@@ -304,7 +305,8 @@ export type InlineToken =
   | { bold: string }
   | { italic: string }
   | { code: string }
-  | { link: { text: string; href: string } };
+  // `mark` : chiffre source, ecrit [==texte==](url). Voir sourcedText.
+  | { link: { text: string; href: string; mark?: true } };
 
 /**
  * Whitelist de protocoles autorises pour les liens markdown.
@@ -323,6 +325,21 @@ function isSafeLinkUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Chiffre source : un lien dont le texte est encadre de `==`, comme
+ * `[==351 M EUR==](https://...)`. Il est affiche en surbrillance et mene
+ * au document ou le chiffre a ete lu. Renvoie le texte sans ses marqueurs,
+ * ou null si le lien est un lien ordinaire.
+ *
+ * La surbrillance n'existe QUE sur un lien : `==texte==` hors d'un lien
+ * reste du texte brut, marqueurs compris. Un chiffre mis en avant sans sa
+ * source se verrait donc a l'ecran au lieu de passer pour verifie.
+ */
+function sourcedText(linkText: string): string | null {
+  const m = /^==([^=]+)==$/.exec(linkText.trim());
+  return m ? m[1].trim() : null;
 }
 
 /**
@@ -357,7 +374,12 @@ export function renderInline(text: string): InlineToken[] {
       const linkText = m[1];
       const href = m[2].trim();
       if (isSafeLinkUrl(href)) {
-        tokens.push({ link: { text: linkText, href } });
+        const sourced = sourcedText(linkText);
+        tokens.push(
+          sourced === null
+            ? { link: { text: linkText, href } }
+            : { link: { text: sourced, href, mark: true } },
+        );
       } else {
         tokens.push(m[0]); // pas exploitable : reste juste du texte brut
       }
