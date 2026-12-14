@@ -160,7 +160,7 @@ function lancer(fonction: string, scenario: Scenario = {}) {
   writeFileSync(fichier, `${appelant}\n`);
   const r = spawnSync("bash", [fichier], {
     cwd: bac,
-    env: { PATH: bin, BAC: bac },
+    env: { ...process.env, PATH: bin, BAC: bac },
     encoding: "utf8",
   });
   const journal = existsSync(join(bac, "journal"))
