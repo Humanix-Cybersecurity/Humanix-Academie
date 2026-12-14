@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Cyber-météo France - niveau d'alerte cyber national agrégé.
+// Cyber-météo France - indicateur Humanix du volume de publications du
+// CERT-FR. CE N'EST PAS un niveau d'alerte officiel : le CERT-FR range
+// ses avis et ses alertes dans deux flux distincts, que ce module additionne. Les textes affichés doivent donc parler de
+// « publications », jamais d'« alertes » pour le total.
 //
-// SOURCE OFFICIELLE : feed RSS du CERT-FR (cert.ssi.gouv.fr).
+// SOURCE : flux RSS du CERT-FR (cert.ssi.gouv.fr).
 // Cache disque 1h pour éviter de marteler le flux et tenir la latence
 // d'affichage < 50ms en steady state.
 //
-// PHILOSOPHIE : on ne fait PAS de prédiction, on synthétise les alertes
-// publiques actuelles pour transformer un signal officiel en information
-// directement actionnable par le dirigeant PME ("aujourd'hui : alerte
-// phishing massif sur banques françaises").
+// PHILOSOPHIE : on ne fait PAS de prédiction, on compte les publications
+// récentes. Un volume élevé invite à lire les publications, il ne dit rien
+// à lui seul de la gravité : aucune consigne de crise ne doit en découler.
 //
 // SOUVERAIN : flux .gouv.fr, parsing local, aucune donnée envoyée hors UE.
 
@@ -44,7 +46,7 @@ const LEVEL_META: Record<AlertLevel, { label: string; emoji: string }> = {
   vert: { label: "Calme", emoji: "🟢" },
   jaune: { label: "Vigilance", emoji: "🟡" },
   orange: { label: "Élevée", emoji: "🟠" },
-  rouge: { label: "Critique", emoji: "🔴" },
+  rouge: { label: "Très élevée", emoji: "🔴" },
 };
 
 type FeedItem = { title: string; date: string; url: string };
@@ -148,15 +150,16 @@ function stripCdata(s: string): string {
 }
 
 /**
- * Calcul du niveau d'alerte selon le volume d'alertes récentes.
- * Pondération basée sur :
- *  - alertes <24h x3 (signal d'ouragan en cours)
- *  - alertes <7j x1
+ * Calcul du niveau selon le volume de publications récentes (avis ET
+ * alertes confondus).
+ * Pondération :
+ *  - publications <24h x3
+ *  - publications <7j x1
  *
- * Seuils calibrés à partir des observations CERT-FR 2023-2025 :
- *  - moyenne ~5 alertes/semaine en steady state
- *  - 10+/semaine = vague (orange)
- *  - 15+/semaine ou 4+/24h = critique (rouge)
+ * Seuils fixés par Humanix, sans étalonnage documenté : score 8 = jaune,
+ * 15 = orange, 25 ou 4 publications en 24 h = rouge. Le flux des avis à lui
+ * seul dépasse couramment 25 par semaine : le rouge est donc fréquent et ne
+ * signale pas une crise.
  */
 function computeMeteo(items: FeedItem[]): CyberMeteo {
   const now = Date.now();
@@ -198,26 +201,30 @@ function computeMeteo(items: FeedItem[]): CyberMeteo {
   };
 }
 
-function buildSummary(
+export function buildSummary(
   level: AlertLevel,
   last7d: number,
   last24h: number,
   items: FeedItem[],
 ): string {
   if (level === "vert") {
-    return `Activité cyber nationale calme : ${last7d} alerte${last7d > 1 ? "s" : ""} CERT-FR sur 7 jours.`;
+    return `Volume faible : ${publications(last7d)} CERT-FR sur 7 jours.`;
   }
   if (level === "jaune") {
-    return `Vigilance recommandée : ${last7d} alertes CERT-FR sur 7 jours, dont ${last24h} dans les dernières 24h.`;
+    return `Volume en hausse : ${publications(last7d)} CERT-FR sur 7 jours, dont ${last24h} dans les dernières 24 h.`;
   }
   if (level === "orange") {
-    return `Activité élevée : ${last7d} alertes CERT-FR sur 7 jours. Prudence accrue recommandée pour vos équipes.`;
+    return `Volume élevé : ${publications(last7d)} CERT-FR sur 7 jours. Un coup d'œil aux dernières publications est utile.`;
   }
   // rouge
   const themes = extractThemes(items.slice(0, 8));
   const themesTxt =
     themes.length > 0 ? ` Thèmes dominants : ${themes.join(", ")}.` : "";
-  return `Alerte critique : ${last24h} alertes CERT-FR ces dernières 24h, ${last7d} sur 7 jours.${themesTxt}`;
+  return `Volume très élevé : ${publications(last24h)} CERT-FR ces dernières 24 h, ${last7d} sur 7 jours.${themesTxt}`;
+}
+
+function publications(n: number): string {
+  return `${n} publication${n > 1 ? "s" : ""}`;
 }
 
 /**

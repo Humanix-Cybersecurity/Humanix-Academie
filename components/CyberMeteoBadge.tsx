@@ -34,7 +34,7 @@ export function CyberMeteoCompact({ meteo }: { meteo: CyberMeteo }) {
       href="/cyber-meteo"
       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium ${cls} hover:opacity-90 transition`}
       title={meteo.summary}
-      aria-label={`Cyber-météo France : ${meteo.label}. ${meteo.summary}`}
+      aria-label={`Cyber-météo France, indicateur Humanix : ${meteo.label}. ${meteo.summary}`}
     >
       <span aria-hidden="true" className={pulse}>
         {meteo.emoji}
@@ -54,7 +54,7 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
       <div className="flex items-start justify-between gap-3 mb-2">
         <div>
           <p className="text-xs uppercase tracking-widest font-bold opacity-80">
-            🇫🇷 Cyber-météo France · CERT-FR
+            🇫🇷 Cyber-météo France · indicateur Humanix
           </p>
           <h3 className="text-2xl font-extrabold mt-1 flex items-center gap-2">
             <span aria-hidden="true" className={pulse}>
@@ -78,13 +78,17 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
 
       <div className="grid grid-cols-2 gap-2 mb-4 text-xs">
         <div className="bg-white/60 dark:bg-slate-900/40 rounded-lg p-2">
-          <p className="opacity-70 uppercase tracking-wide">Alertes 24h</p>
+          <p className="opacity-70 uppercase tracking-wide">
+            Publications CERT-FR, 24 h
+          </p>
           <p className="text-xl font-extrabold tabular-nums">
             {meteo.alertsLast24h}
           </p>
         </div>
         <div className="bg-white/60 dark:bg-slate-900/40 rounded-lg p-2">
-          <p className="opacity-70 uppercase tracking-wide">Alertes 7 j</p>
+          <p className="opacity-70 uppercase tracking-wide">
+            Publications CERT-FR, 7 j
+          </p>
           <p className="text-xl font-extrabold tabular-nums">
             {meteo.alertsLast7d}
           </p>
@@ -94,7 +98,7 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
       {meteo.topAlerts.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer font-bold opacity-90 hover:opacity-100">
-            Voir les {meteo.topAlerts.length} dernières alertes CERT-FR
+            Voir les {meteo.topAlerts.length} dernières publications CERT-FR
           </summary>
           <ul className="mt-2 space-y-1">
             {meteo.topAlerts.map((a, i) => (
@@ -120,8 +124,9 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
       )}
 
       <p className="text-[10px] opacity-60 mt-3 italic">
-        Source : flux officiel CERT-FR · cert.ssi.gouv.fr · données mises en
-        cache 1 h
+        Indicateur calculé par Humanix à partir des avis et des alertes publiés
+        par le CERT-FR (cert.cyber.gouv.fr), mis en cache 1 h. Ce n'est pas un
+        niveau d'alerte officiel.
       </p>
     </div>
   );
