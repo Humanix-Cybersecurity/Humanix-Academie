@@ -62,8 +62,12 @@
 # EXIT CODES
 #   0 succes · 1 usage/config · 2 clone invalide · 3 content-pro vide
 #   4 service non healthy (rollback affiche) · 5 build echoue
+#   6 conteneur non recree · 7 place insuffisante ou preparation echouee
 
 set -euo pipefail
+
+# Resolu AVANT tout `cd` : le script est lance par un chemin relatif.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PROD_DIR="${HUMANIX_PROD_DIR:-/opt/humanix-prod}"
 DEMO_DIR="${HUMANIX_DEMO_DIR:-/opt/humanix-demo}"
@@ -224,6 +228,13 @@ command -v "$MOTEUR" >/dev/null || die "$MOTEUR introuvable (declare dans .env)"
 # par accident est un controle qui mentira un jour.
 MOTEUR_BIN="docker"
 [ "$COMPOSE" = "podman-compose" ] && MOTEUR_BIN="podman"
+
+# Place disponible et menage des images : fonctions a part, pour etre essayees
+# sans lancer une livraison.
+[ -f "$SCRIPT_DIR/deploy-stockage.sh" ] \
+  || die "scripts/deploy-stockage.sh introuvable a cote de deploy.sh" 2
+# shellcheck source=scripts/deploy-stockage.sh
+. "$SCRIPT_DIR/deploy-stockage.sh"
 
 # --- Quels fichiers compose ? ------------------------------------------
 #
@@ -452,15 +463,12 @@ log "content-pro present : $(ls content-pro/content 2>/dev/null | wc -l | tr -d 
 # pouvoir ecrire son index.
 #
 # Mieux vaut refuser tout de suite, avec un message qui dit quoi faire.
-# Chaque construction pese 2 a 3 Go ; 5 Go est le seuil sous lequel on ne
-# tente meme pas.
-ESPACE_LIBRE_KO="$(df -Pk . | awk 'NR==2 {print $4}')"
-if [ "${ESPACE_LIBRE_KO:-0}" -lt 5242880 ]; then
-  die "espace disque insuffisant : $((ESPACE_LIBRE_KO / 1024)) Mo libres, 5 Go requis pour construire.
-       Liberer avec : podman image prune -f
-       Cf. docs/PODMAN.md, section « Le stockage des images vit sur /srv »" 7
-fi
-log "Espace disponible : $((ESPACE_LIBRE_KO / 1024 / 1024)) Go"
+#
+# Le controle vit dans deploy-stockage.sh : il mesure le dossier de la pile ET
+# celui ou le moteur range ses images, en octets comme en inodes. Le
+# 2026-12-14, il ne regardait que le premier, en octets seulement, et a
+# laisse partir une construction qui ne pouvait pas aboutir.
+stockage_verifier
 
 log "Build de l'image applicative (peut prendre plusieurs minutes) ..."
 
@@ -787,6 +795,13 @@ EOF
 fi
 
 log "OK : service healthy."
+
+# --- Menage des images d'avant ----------------------------------------------
+#
+# Apres la verification, jamais avant : tant que le service n'a pas repondu,
+# on ne retire rien. Et jamais fatal, cf. deploy-stockage.sh.
+images_elaguer
+
 log "Commit deploye : $(git rev-parse --short HEAD)"
 log ""
 log "Verifier le catalogue :"

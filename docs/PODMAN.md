@@ -553,6 +553,43 @@ done
 C'est le même piège que celui qui interdit de migrer les volumes PostgreSQL par
 copie — les UID diffèrent — appliqué cette fois au stockage d'images.
 
+### Ce que `deploy.sh` contrôle, et ce qu'il nettoie
+
+Le 14 décembre 2026, une livraison a échoué en pleine construction sur
+« no space left on device », juste après un contrôle qui annonçait 26 Go
+libres. `podman system df` comptait 9127 images, dont 57 servaient : rien ne
+retirait les images d'avant, et le contrôle ne mesurait que les octets du
+dossier de la pile. Ce qui manquait exactement, octets sur le dossier des images
+ou inodes, n'a pas été établi ce jour-là : les deux sont désormais mesurés.
+
+Depuis, `scripts/deploy-stockage.sh`, que `deploy.sh` source, fait deux choses.
+
+**Avant de construire**, il mesure le dossier de la pile et celui que le moteur
+déclare (`podman info --format '{{.Store.GraphRoot}}'`), en octets et en
+inodes. Sous 5 Go ou sous 500 000 inodes libres, il refuse, code 7, avant
+d'avoir rien touché. Les deux seuils se règlent par `HUMANIX_STOCKAGE_MIN_KO`
+et `HUMANIX_STOCKAGE_MIN_INODES` ; celui des inodes est un choix de prudence,
+pas une mesure.
+
+**Après une livraison réussie**, il lance `podman image prune -f --external`.
+Seules partent les images sans étiquette dont aucun conteneur ne se sert :
+
+- l'ancienne couleur reste en place, arrêtée, donc son image reste aussi ;
+- une image étiquetée ne part jamais, `humanix-postgres-precedent` comprise ;
+- `--external` lève le blocage que laisse une construction interrompue, dont
+  le conteneur de travail retient son image sans apparaître dans `podman ps -a`.
+
+Un ménage qui échoue ne fait pas échouer la livraison : le script le signale et
+rend la main normalement.
+
+À la main, pour voir puis libérer :
+
+```bash
+podman system df
+podman ps -a --external
+podman image prune -f --external
+```
+
 ## Le piège qui a déjà mordu : Vector ne voit pas Podman
 
 Vector collecte les logs par la source `docker_logs`, qui interroge l'API du
