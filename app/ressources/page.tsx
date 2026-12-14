@@ -50,7 +50,7 @@ const RESOURCES: Resource[] = [
     title: "Cyber-météo France",
     emoji: "🌦️",
     description:
-      "Indicateur Humanix du volume d'avis et d'alertes publiés par le CERT-FR, mis à jour toutes les heures.",
+      "Indicateur Humanix fondé sur les alertes publiées par le CERT-FR, mis à jour toutes les heures.",
     badge: "Toutes les heures",
   },
   {
