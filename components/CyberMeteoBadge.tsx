@@ -79,18 +79,20 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
       <div className="grid grid-cols-2 gap-2 mb-4 text-xs">
         <div className="bg-white/60 dark:bg-slate-900/40 rounded-lg p-2">
           <p className="opacity-70 uppercase tracking-wide">
-            Publications CERT-FR, 24 h
+            Alertes CERT-FR, 7 j
           </p>
           <p className="text-xl font-extrabold tabular-nums">
-            {meteo.alertsLast24h}
+            {meteo.alertsLast7d}
           </p>
         </div>
         <div className="bg-white/60 dark:bg-slate-900/40 rounded-lg p-2">
           <p className="opacity-70 uppercase tracking-wide">
-            Publications CERT-FR, 7 j
+            Avis CERT-FR, 7 j
           </p>
           <p className="text-xl font-extrabold tabular-nums">
-            {meteo.alertsLast7d}
+            {meteo.advisoriesLast7d === undefined
+              ? "-"
+              : `${meteo.advisoriesLast7d}${meteo.advisoriesTruncated ? "+" : ""}`}
           </p>
         </div>
       </div>
@@ -124,9 +126,9 @@ export function CyberMeteoCard({ meteo }: { meteo: CyberMeteo }) {
       )}
 
       <p className="text-[10px] opacity-60 mt-3 italic">
-        Indicateur calculé par Humanix à partir des avis et des alertes publiés
-        par le CERT-FR (cert.cyber.gouv.fr), mis en cache 1 h. Ce n'est pas un
-        niveau d'alerte officiel.
+        Indicateur calculé par Humanix à partir des alertes publiées par le
+        CERT-FR (cert.cyber.gouv.fr), mis en cache 1 h. Les avis sont affichés
+        pour information. Ce n'est pas un niveau d'alerte officiel.
       </p>
     </div>
   );

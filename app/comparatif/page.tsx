@@ -337,7 +337,7 @@ const ROWS: Row[] = [
   },
   {
     category: "Pilotage dirigeant",
-    feature: "Cyber-météo France (volume des publications du CERT-FR)",
+    feature: "Cyber-météo France (alertes du CERT-FR, en clair)",
     humanix: win("Oui, intégré (souverain)"),
     knowbe4: loss("Non"),
     cyberGuru: loss("Non"),

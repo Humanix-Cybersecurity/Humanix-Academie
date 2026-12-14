@@ -15,21 +15,21 @@ export const revalidate = 3600;
 
 export const metadata = {
   title:
-    "Cyber-météo France - volume des publications du CERT-FR | Humanix Académie",
+    "Cyber-météo France - les alertes du CERT-FR, en clair | Humanix Académie",
   description:
-    "Indicateur Humanix du volume d'avis et d'alertes publiés par le CERT-FR, mis à jour toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
+    "Indicateur Humanix fondé sur les alertes publiées par le CERT-FR, mis à jour toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
   alternates: { canonical: "/cyber-meteo" },
   openGraph: {
-    title: "Cyber-météo France - Les publications du CERT-FR, en clair",
+    title: "Cyber-météo France - Les alertes du CERT-FR, en clair",
     description:
-      "Indicateur Humanix calculé à partir des avis et des alertes du CERT-FR, toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
+      "Indicateur Humanix fondé sur les alertes du CERT-FR, calculé toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cyber-météo France - publications du CERT-FR",
+    title: "Cyber-météo France - alertes du CERT-FR",
     description:
-      "Indicateur Humanix du volume d'avis et d'alertes du CERT-FR, mis à jour toutes les heures.",
+      "Indicateur Humanix fondé sur les alertes du CERT-FR, mis à jour toutes les heures.",
   },
 };
 
@@ -61,16 +61,16 @@ export default async function CyberMeteoPage() {
             className="font-display text-4xl sm:text-6xl font-extrabold text-primary-500 dark:text-accent-300 leading-[1.05] mb-4 animate-slide-up"
             style={{ animationDelay: "100ms" }}
           >
-            Les publications du CERT-FR,{" "}
+            Les alertes du CERT-FR,{" "}
             <span className="text-accent-500">en clair.</span>
           </h1>
           <p
             className="text-lg sm:text-xl text-gray-700 dark:text-gray-200 max-w-2xl mx-auto leading-relaxed animate-slide-up"
             style={{ animationDelay: "220ms" }}
           >
-            Un indicateur Humanix, calculé toutes les heures à partir du nombre
-            d'avis et d'alertes publiés par le CERT-FR (cert.cyber.gouv.fr). Ce
-            n'est pas un niveau d'alerte officiel.
+            Un indicateur Humanix, calculé toutes les heures à partir des
+            alertes publiées par le CERT-FR (cert.cyber.gouv.fr). Ce n'est pas
+            un niveau d'alerte officiel.
           </p>
         </section>
       </HexBackdrop>
@@ -86,22 +86,22 @@ export default async function CyberMeteoPage() {
             <LevelRow
               emoji="🟢"
               title="Calme"
-              desc="Peu de publications récentes. Rien de particulier à faire au-delà des bonnes pratiques habituelles."
+              desc="Aucune alerte publiée sur 7 jours. Rien de particulier à faire au-delà des bonnes pratiques habituelles."
             />
             <LevelRow
               emoji="🟡"
               title="Vigilance"
-              desc="Les publications sont un peu plus nombreuses. Un coup d'œil aux derniers titres suffit."
+              desc="Une alerte publiée sur 7 jours. La lire, et vérifier si le produit visé est utilisé dans l'organisation."
             />
             <LevelRow
               emoji="🟠"
               title="Élevée"
-              desc="Beaucoup de publications cette semaine. Vérifier si l'une d'elles concerne un produit utilisé dans l'organisation."
+              desc="Deux ou trois alertes sur 7 jours, un rythme inhabituel. Vérifier pour chacune si l'organisation est concernée."
             />
             <LevelRow
               emoji="🔴"
               title="Très élevée"
-              desc="Volume de publications très élevé. Lire les alertes en cours et appliquer les correctifs qui concernent l'organisation. La couleur seule ne justifie aucune mesure de crise."
+              desc="Quatre alertes sur 7 jours, ou deux le même jour. Lire les alertes en cours et appliquer les correctifs qui concernent l'organisation. La couleur seule ne justifie aucune mesure de crise."
             />
           </div>
         </section>
@@ -112,31 +112,31 @@ export default async function CyberMeteoPage() {
           </h3>
           <p className="text-gray-700 dark:text-gray-300 mb-2">
             Nous interrogeons toutes les heures les deux flux RSS du CERT-FR,
-            celui des avis et celui des alertes, et nous additionnons leurs
-            publications. Le CERT-FR, lui, les publie séparément, sous deux
-            rubriques distinctes. Le niveau est déduit de :
+            qui publie séparément ses alertes et ses avis. Le niveau ne compte
+            que les alertes :
           </p>
           <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300 space-y-1">
             <li>
-              <strong>Volume sur 7 jours</strong> - le nombre de publications,
-              avis et alertes confondus
+              <strong>Calme</strong> - aucune alerte publiée sur 7 jours
             </li>
             <li>
-              <strong>Pic sur 24 h</strong> - chaque publication du jour compte
-              triple
+              <strong>Vigilance</strong> - une alerte sur 7 jours
             </li>
             <li>
-              <strong>Thèmes dominants</strong> - extraits des titres pour
-              contextualiser le résumé au niveau le plus haut
+              <strong>Élevée</strong> - deux ou trois alertes sur 7 jours
+            </li>
+            <li>
+              <strong>Très élevée</strong> - quatre alertes sur 7 jours, ou deux
+              en 24 h
             </li>
           </ul>
           <p className="text-gray-700 dark:text-gray-300 mt-3">
-            Les seuils sont fixés par Humanix, pas par le CERT-FR. Le score
-            additionne les publications des 7 derniers jours et trois fois
-            celles des dernières 24 h : 8 donne Vigilance, 15 Élevée, 25 Très
-            élevée, tout comme 4 publications en 24 h. Les avis étant nombreux
-            chaque semaine, le niveau le plus haut est fréquent : il mesure un
-            volume de publications, pas la gravité de la situation.
+            Ces seuils sont fixés par Humanix, pas par le CERT-FR. Ils partent
+            du rythme constaté dans la numérotation des alertes : 15 en 2024, 22
+            au 10 décembre 2026, soit une toutes les deux à trois semaines. Les
+            avis, bien plus nombreux, sont affichés pour information et ne
+            pèsent pas dans le niveau. L'indicateur compte des publications : il
+            ne mesure pas la gravité de la situation.
           </p>
         </section>
 

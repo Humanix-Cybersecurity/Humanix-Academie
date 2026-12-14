@@ -8,25 +8,26 @@
 //
 // Server component pour éviter un fetch cote client a chaque page.
 
-import { getCyberMeteo } from "@/lib/cyber-meteo";
+import { getCyberMeteo, type AlertLevel } from "@/lib/cyber-meteo";
 
-const COLOR_BY_LEVEL: Record<string, string> = {
-  green: "#10B981",
-  amber: "#F59E0B",
+// Les cles sont celles de `AlertLevel`. Elles etaient en anglais (green,
+// amber, red) alors que le calcul rend vert, jaune, rouge : la barre restait
+// verte a tous les niveaux sauf orange.
+export const COLOR_BY_LEVEL: Record<AlertLevel, string> = {
+  vert: "#10B981",
+  jaune: "#F59E0B",
   orange: "#E67E22",
-  red: "#C0392B",
+  rouge: "#C0392B",
 };
 
 export default async function CyberMeteoTopBar() {
-  let level: string;
+  let level: AlertLevel;
   try {
-    const meteo = await getCyberMeteo();
-    // Normalise la cle 'level' qui peut varier selon l'implementation
-    level = (meteo as any)?.level ?? (meteo as any)?.alertLevel ?? "green";
+    level = (await getCyberMeteo()).level;
   } catch {
-    level = "green";
+    level = "vert";
   }
-  const color = COLOR_BY_LEVEL[level] ?? COLOR_BY_LEVEL.green;
+  const color = COLOR_BY_LEVEL[level] ?? COLOR_BY_LEVEL.vert;
 
   return (
     <div
