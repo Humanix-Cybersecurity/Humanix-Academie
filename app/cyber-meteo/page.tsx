@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Page publique Cyber-météo France - accessible à tous (pas d'auth requise).
 // Sert de landing pour le badge en bandeau home, et de page éducative
-// "comprendre les niveaux d'alerte cyber".
+// "comprendre les niveaux de l'indicateur".
 
 import Link from "next/link";
 import { getCyberMeteo } from "@/lib/cyber-meteo";
@@ -15,21 +15,21 @@ export const revalidate = 3600;
 
 export const metadata = {
   title:
-    "Cyber-météo France - niveau d'alerte cyber national | Humanix Académie",
+    "Cyber-météo France - volume des publications du CERT-FR | Humanix Académie",
   description:
-    "Niveau d'alerte cyber national en temps réel, calculé à partir du flux officiel CERT-FR. Souverain, gratuit, hébergé en France.",
+    "Indicateur Humanix du volume d'avis et d'alertes publiés par le CERT-FR, mis à jour toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
   alternates: { canonical: "/cyber-meteo" },
   openGraph: {
-    title: "Cyber-météo France - Le niveau d'alerte cyber, en clair",
+    title: "Cyber-météo France - Les publications du CERT-FR, en clair",
     description:
-      "Données officielles CERT-FR, agrégées toutes les heures. Aucune télémétrie, aucune dépendance hors UE, aucun alarmisme.",
+      "Indicateur Humanix calculé à partir des avis et des alertes du CERT-FR, toutes les heures. Ce n'est pas un niveau d'alerte officiel.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cyber-météo France - niveau d'alerte cyber",
+    title: "Cyber-météo France - publications du CERT-FR",
     description:
-      "🟢 Calme · 🟡 Vigilance · 🔴 Critique. Données CERT-FR temps réel.",
+      "Indicateur Humanix du volume d'avis et d'alertes du CERT-FR, mis à jour toutes les heures.",
   },
 };
 
@@ -54,23 +54,23 @@ export default async function CyberMeteoPage() {
           className="max-w-4xl mx-auto px-4 pt-12 pb-10 sm:pt-16 sm:pb-12 text-center"
         >
           <p className="text-xs sm:text-sm uppercase tracking-[0.25em] font-bold text-accent-500 mb-2">
-            🇫🇷 Cyber-météo France · CERT-FR temps réel
+            🇫🇷 Cyber-météo France · indicateur Humanix
           </p>
           <h1
             id="hero-title"
             className="font-display text-4xl sm:text-6xl font-extrabold text-primary-500 dark:text-accent-300 leading-[1.05] mb-4 animate-slide-up"
             style={{ animationDelay: "100ms" }}
           >
-            Le niveau d'alerte,{" "}
+            Les publications du CERT-FR,{" "}
             <span className="text-accent-500">en clair.</span>
           </h1>
           <p
             className="text-lg sm:text-xl text-gray-700 dark:text-gray-200 max-w-2xl mx-auto leading-relaxed animate-slide-up"
             style={{ animationDelay: "220ms" }}
           >
-            Données officielles CERT-FR (cert.ssi.gouv.fr) agrégées toutes les
-            heures. Aucune télémétrie chez vous, aucune dépendance hors UE,
-            aucune alarmisme - juste la lecture honnête du moment.
+            Un indicateur Humanix, calculé toutes les heures à partir du nombre
+            d'avis et d'alertes publiés par le CERT-FR (cert.cyber.gouv.fr). Ce
+            n'est pas un niveau d'alerte officiel.
           </p>
         </section>
       </HexBackdrop>
@@ -86,22 +86,22 @@ export default async function CyberMeteoPage() {
             <LevelRow
               emoji="🟢"
               title="Calme"
-              desc="Activité cyber nationale en steady state. Continuer ses bonnes pratiques sans alerte particulière."
+              desc="Peu de publications récentes. Rien de particulier à faire au-delà des bonnes pratiques habituelles."
             />
             <LevelRow
               emoji="🟡"
               title="Vigilance"
-              desc="Légère hausse de l'activité. Sensibiliser les équipes, vérifier la fraîcheur des sauvegardes."
+              desc="Les publications sont un peu plus nombreuses. Un coup d'œil aux derniers titres suffit."
             />
             <LevelRow
               emoji="🟠"
               title="Élevée"
-              desc="Vague d'attaques en cours. Renforcer la vigilance phishing, reporter les opérations sensibles si possible."
+              desc="Beaucoup de publications cette semaine. Vérifier si l'une d'elles concerne un produit utilisé dans l'organisation."
             />
             <LevelRow
               emoji="🔴"
-              title="Critique"
-              desc="Crise cyber nationale. Activer la cellule de crise, prioriser la défense, communiquer en interne."
+              title="Très élevée"
+              desc="Volume de publications très élevé. Lire les alertes en cours et appliquer les correctifs qui concernent l'organisation. La couleur seule ne justifie aucune mesure de crise."
             />
           </div>
         </section>
@@ -111,27 +111,32 @@ export default async function CyberMeteoPage() {
             Comment c'est calculé ?
           </h3>
           <p className="text-gray-700 dark:text-gray-300 mb-2">
-            Nous interrogeons toutes les heures les flux RSS officiels CERT-FR
-            (alertes + avis). Le niveau est déduit de :
+            Nous interrogeons toutes les heures les deux flux RSS du CERT-FR,
+            celui des avis et celui des alertes, et nous additionnons leurs
+            publications. Le CERT-FR, lui, les publie séparément, sous deux
+            rubriques distinctes. Le niveau est déduit de :
           </p>
           <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300 space-y-1">
             <li>
-              <strong>Volume sur 7 jours</strong> - un nombre élevé d'alertes
-              signe une période chaude
+              <strong>Volume sur 7 jours</strong> - le nombre de publications,
+              avis et alertes confondus
             </li>
             <li>
-              <strong>Pic sur 24h</strong> - déclenche un saut de niveau plus
-              agressif (signal d'événement en cours)
+              <strong>Pic sur 24 h</strong> - chaque publication du jour compte
+              triple
             </li>
             <li>
               <strong>Thèmes dominants</strong> - extraits des titres pour
-              contextualiser le résumé en cas d'alerte
+              contextualiser le résumé au niveau le plus haut
             </li>
           </ul>
           <p className="text-gray-700 dark:text-gray-300 mt-3">
-            Les seuils sont calibrés sur les observations CERT-FR 2023-2025 : ~5
-            alertes/semaine en steady state, 10+ = vague, 15+ ou 4+ en 24h =
-            critique.
+            Les seuils sont fixés par Humanix, pas par le CERT-FR. Le score
+            additionne les publications des 7 derniers jours et trois fois
+            celles des dernières 24 h : 8 donne Vigilance, 15 Élevée, 25 Très
+            élevée, tout comme 4 publications en 24 h. Les avis étant nombreux
+            chaque semaine, le niveau le plus haut est fréquent : il mesure un
+            volume de publications, pas la gravité de la situation.
           </p>
         </section>
 

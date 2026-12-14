@@ -50,8 +50,8 @@ const RESOURCES: Resource[] = [
     title: "Cyber-météo France",
     emoji: "🌦️",
     description:
-      "Niveau d'alerte cyber national, mis à jour toutes les heures depuis le flux CERT-FR officiel.",
-    badge: "Temps réel",
+      "Indicateur Humanix du volume d'avis et d'alertes publiés par le CERT-FR, mis à jour toutes les heures.",
+    badge: "Toutes les heures",
   },
   {
     href: "/observatoire-fuites",
