@@ -42,7 +42,6 @@ Le **support communautaire gratuit** est disponible sur :
 - [GitHub Discussions](https://github.com/humanix-cybersecurity/humanix-academie/discussions)
 - [Issues GitHub](https://github.com/humanix-cybersecurity/humanix-academie/issues)
   (pour les bugs reproductibles)
-- [Discord communautaire](https://discord.gg/humanix) (à venir)
 
 Si vous avez besoin de **support contractualisé** (SLA, hotline, audit,
 RSSI externalisé), souscrivez à une offre Cloud payante ou Enterprise
@@ -158,7 +157,7 @@ Si vous avez besoin de :
 
 Pour toute question :
 
-- **Communauté** : Discord ou GitHub Discussions
+- **Communauté** : GitHub Discussions
 - **Bug reproductible** : GitHub Issues
 - **Sécurité** : <security@humanix-cybersecurity.fr> (PGP recommandé)
 - **Questions juridiques / commerciales** : <contact@humanix-cybersecurity.fr>
