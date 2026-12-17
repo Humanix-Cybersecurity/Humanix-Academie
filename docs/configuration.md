@@ -148,6 +148,8 @@ EMAIL_FROM="noreply@academie.tonentreprise.fr"
 ### `DEMO_MODE`
 
 Active le mode démo : connexion 1-clic via `/demo`, pas de magic link envoyé.
+L'instance répond aussi `X-Robots-Tag: noindex` : les moteurs de recherche ne la
+référencent pas.
 
 ```env
 DEMO_MODE="false"   # Production
