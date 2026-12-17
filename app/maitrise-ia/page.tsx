@@ -314,14 +314,9 @@ export default function MaitriseIAPage() {
             L&apos;esprit critique, ça se partage en famille
           </h2>
           <p className="text-base text-gray-700 dark:text-gray-200 leading-relaxed mb-6 max-w-2xl mx-auto">
-            Avec l&apos;offre <strong>Cyber-Famille</strong>, tu donnes accès
+            Avec l&apos;offre <strong>Cyber-Famille</strong>, tu donnes un accès
             gratuit à <strong>3 proches</strong> (parents, enfants ados,
-            grand-parents). Articles dédiés :{" "}
-            <em>&laquo; Mamie, ChatGPT n&apos;est pas Google &raquo;</em>,{" "}
-            <em>
-              &laquo; Quand ton ado l&apos;utilise pour ses devoirs &raquo;
-            </em>
-            , <em>&laquo; Mon proche est tombé pour un deepfake &raquo;</em>.
+            grands-parents).
           </p>
           <Link href="/famille" className="btn-secondary text-base px-6 py-3">
             Découvrir Cyber-Famille

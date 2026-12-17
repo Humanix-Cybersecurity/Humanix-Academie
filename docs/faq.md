@@ -60,7 +60,7 @@ Contact : `contact@humanix-cybersecurity.fr`
 | Maintenance     | Tu maintiens                        | Géré par Humanix        |
 | Mises à jour    | Manuelles                           | Automatiques            |
 | Hébergement     | Chez toi (souverain par défaut)     | France garantie         |
-| Support         | Communautaire (Discord, GitHub)     | Email/Chat selon palier |
+| Support         | Communautaire (GitHub)              | Email/Chat selon palier |
 | Modules         | 5 de base + connecteur GRC          | 5 → 30+ selon palier    |
 | Phishing simulé | Non inclus                          | Inclus dès Pro          |
 | SSO entreprise  | Non inclus                          | Inclus dès Pro          |
@@ -269,7 +269,7 @@ Trois options :
   pas une issue publique
 - **Bug confirmé** : ouvre une [GitHub Issue](https://github.com/humanix-cybersecurity/humanix-academie/issues)
 - **Contact commercial** : `contact@humanix-cybersecurity.fr`
-- **Discussion live** : [GitHub Discussions](https://github.com/humanix-cybersecurity/humanix-academie/discussions) (Discord communautaire ouvre après le launch OSS du 26 mai 2026)
+- **Question ou idée** : [GitHub Discussions](https://github.com/humanix-cybersecurity/humanix-academie/discussions)
 
 ---
 

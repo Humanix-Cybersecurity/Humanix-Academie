@@ -83,7 +83,7 @@ export const TIERS: PricingTier[] = [
       "MCP Server agents IA (Claude/Mistral/GPT)",
       "Pack NIS2 lite (templates registres)",
       "Mises à jour à votre rythme",
-      "Communauté Discord + GitHub",
+      "Communauté sur GitHub",
     ],
     cta: { label: "Voir le code sur GitHub", type: "github" },
   },
