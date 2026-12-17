@@ -89,6 +89,8 @@ vi.mock("@/lib/db", () => {
     sourceModuleId: null,
     episodes: eps,
     _count: { episodes: eps.length },
+    tenantConfigs: [],
+    tenantGroupes: id === "s4" ? [{ groupId: "g1" }] : [],
   });
   const s1 = saison("s1", "mots-de-passe", "Mots de passe", [
     episode("e1", "01-longueur", 1),
@@ -99,6 +101,10 @@ vi.mock("@/lib/db", () => {
   ]);
   const s3 = saison("s3", "dpo-quotidien", "Le quotidien du DPO", [
     episode("e4", "01-registre", 1),
+  ]);
+  // La saison que la mesure 6 de Sapin II juge a part, prescrite a un groupe.
+  const s4 = saison("s4", "sapin2-conformite", "Anti-corruption (Sapin II)", [
+    episode("e5", "01-cadeaux", 1),
   ]);
   const u1 = {
     id: "u1",
@@ -111,6 +117,7 @@ vi.mock("@/lib/db", () => {
     level: 3,
     coins: 145,
     createdAt: jour("2026-01-05"),
+    groups: [{ groupId: "g1" }],
   };
   const u2 = {
     ...u1,
@@ -165,12 +172,13 @@ vi.mock("@/lib/db", () => {
       },
     ],
     user: [u1, u2],
-    saison: [s1, s2, s3],
+    saison: [s1, s2, s3, s4],
     progress: [
       progression("p1", u1, s1, s1.episodes[0], "COMPLETED", 90),
       progression("p2", u1, s1, s1.episodes[1], "COMPLETED", 80),
       progression("p3", u2, s1, s1.episodes[0], "IN_PROGRESS", 40),
       progression("p4", u1, s3, s3.episodes[0], "COMPLETED", 100),
+      progression("p5", u1, s4, s4.episodes[0], "COMPLETED", 100),
     ],
     tenantSaisonConfig: [
       { saisonId: "s1", isActive: true, isMandatory: true, customOrder: null },
@@ -493,6 +501,7 @@ const APPELS: Record<string, { requete: string; corps?: unknown }[]> = {
     { requete: "?framework=NIS2" },
     { requete: "?framework=NIS2&format=ciso-assistant-v1&controls=art-21-2-g" },
     { requete: "?framework=ISO27001:2022&format=raw" },
+    { requete: "?framework=SAPIN2&format=raw" },
     { requete: "?framework=RGPD&format=oscal-v1" },
     { requete: "?framework=ANSSI-HG&format=splunk-cim-v1" },
     { requete: "?framework=NIST-CSF&format=sentinel-cef-v1" },
@@ -848,6 +857,44 @@ describe("reponses reelles des routes", () => {
     const r = await appeler(chemin, a.requete, a.corps);
     expect([200, 202], r.texte.slice(0, 200)).toContain(r.status);
     expect(conforme(operation(chemin, verbe), r)).toEqual([]);
+  });
+
+  it("/evidence-export : la formation Sapin II se juge sur sa saison, et le dit", async () => {
+    const { texte } = await appeler(
+      "/evidence-export",
+      "?framework=SAPIN2&format=raw",
+    );
+    const corps = JSON.parse(texte) as {
+      metrics: { completionRate: number; prescribedSeasons: object };
+      evidences: {
+        control_ref: string;
+        status: string;
+        score: number | null;
+        scope_note?: string;
+      }[];
+    };
+    expect(corps.metrics.prescribedSeasons).toEqual({
+      "sapin2-conformite": {
+        title: "Anti-corruption (Sapin II)",
+        active: true,
+        targeted: true,
+        people: 2,
+        episodes: 1,
+        completedEpisodes: 1,
+        completionRate: 0.5,
+      },
+    });
+    expect(
+      corps.evidences.map((e) => [e.control_ref, e.status, e.score ?? null]),
+    ).toEqual([
+      ["art-17-II-3", "not_assessed", null],
+      ["art-17-II-6", "partial", 0.5],
+      ["art-17-II-7", "not_assessed", null],
+      ["art-17-II-8", "not_assessed", null],
+    ]);
+    expect(corps.evidences[1].scope_note).toContain(
+      "(2 personnes, modules terminés : 1 sur 2)",
+    );
   });
 
   it("les essais passent par chaque type de contenu decrit pour un succes", async () => {

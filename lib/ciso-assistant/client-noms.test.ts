@@ -10,6 +10,12 @@
 // (methode, chemin, corps) sans reseau.
 
 import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/db", () => ({ db: {} }));
+
+import { AUCUNE_PIECE, construirePreuves } from "@/lib/conformite/preuves";
+import type { GrcMetrics } from "@/lib/grc-metrics";
+import { FRAMEWORKS } from "@/lib/mapping-grc";
 import { CisoAssistantClient, cleDeNom } from "./client";
 import type { CisoEvidence } from "./build-bundle";
 
@@ -156,6 +162,89 @@ describe("upsertEvidence - un libelle qui prend ses accents", () => {
 
     expect(r).toMatchObject({ ok: true, action: "PATCH", id: "ev-creee" });
     expect(appels.filter((a) => a.method === "POST")).toHaveLength(1);
+  });
+});
+
+describe("upsertEvidence - les mesures Sapin II que Humanix ne juge plus", () => {
+  // Preuves telles que la version 1.22.0 les a poussees : « approuvees » sur
+  // des donnees de cybersecurite. Seule la synchronisation suivante peut les
+  // corriger, et elle les retrouve par leur nom. Une mesure sortie de la
+  // grille, ou renommee, resterait approuvee chez le client.
+  const APPROUVEES_A_TORT = [
+    ["art-17-II-3", "Cartographie des risques de corruption (volet humain)"],
+    ["art-17-II-7", "Régime disciplinaire (preuve de connaissance du régime)"],
+    ["art-17-II-8", "Dispositif de contrôle et évaluation interne des mesures"],
+  ];
+
+  /** Tout au maximum : aucun indicateur ne doit suffire a les approuver. */
+  const AU_MAXIMUM: GrcMetrics = {
+    tenantScore: 1,
+    completionRate: 1,
+    phishingReportRate: 1,
+    totalUsers: 3,
+    activeUsers: 3,
+    totalEpisodes: 6,
+    completedEpisodes: 18,
+    certificatesCount: 3,
+    marketplaceModulesActive: 1,
+    modulesBySlug: { "sapin2-conformite": 1 },
+    modulesByCategory: {},
+    prescribedSeasons: {
+      "sapin2-conformite": {
+        title: "Anti-corruption (Sapin II)",
+        active: true,
+        targeted: true,
+        people: 3,
+        episodes: 6,
+        completedEpisodes: 18,
+        completionRate: 1,
+      },
+    },
+  };
+
+  it("repassent en brouillon a la synchronisation suivante, sans doublon", async () => {
+    const { client, appels } = clientSimule((a) =>
+      a.method === "GET"
+        ? reponse(200, {
+            results: APPROUVEES_A_TORT.map(([ref, nom]) => ({
+              id: ref,
+              name: `Humanix · ${ref} · ${nom}`,
+              status: "approved",
+            })),
+          })
+        : reponse(a.method === "PATCH" ? 200 : 201, { id: "ev" }),
+    );
+    const base = "https://humanix.example.com";
+
+    await client.loadExistingEvidences();
+    for (const p of construirePreuves({
+      framework: FRAMEWORKS.SAPIN2,
+      metrics: AU_MAXIMUM,
+      pieces: AUCUNE_PIECE,
+      baseUrl: base,
+      tenantId: "t1",
+    })) {
+      await client.upsertEvidence(p, base, AUDIT);
+    }
+
+    expect(
+      appels
+        .filter((a) => a.method === "PATCH")
+        .map((a) => [a.path, a.body?.status]),
+    ).toEqual(
+      APPROUVEES_A_TORT.map(([ref]) => [`/api/evidences/${ref}/`, "draft"]),
+    );
+    // Temoin : la formation est jugee, et elle est la seule preuve creee.
+    expect(
+      appels
+        .filter((a) => a.method === "POST")
+        .map((a) => [a.body?.name, a.body?.status]),
+    ).toEqual([
+      [
+        "Humanix · art-17-II-6 · Dispositif de formation des cadres et personnels exposés",
+        "approved",
+      ],
+    ]);
   });
 });
 

@@ -20,29 +20,39 @@ const base = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => {
   const egal = (ligne: Ligne, where: Ligne = {}) =>
-    Object.entries(where).every(
-      ([cle, v]) =>
-        (v !== null && typeof v === "object") ||
-        !(cle in ligne) ||
-        ligne[cle] === v,
-    );
+    Object.entries(where).every(([cle, v]) => {
+      if (!(cle in ligne)) return true;
+      if (v === null || typeof v !== "object") return ligne[cle] === v;
+      const { in: parmi } = v as { in?: unknown[] };
+      return !parmi || parmi.includes(ligne[cle]);
+    });
+  const catalogue = {
+    episodes: ["e1", "e2", "e3", "e4"].map((id) => ({ id })),
+  };
+  const corruption = {
+    slug: "sapin2-conformite",
+    title: "Anti-corruption (Sapin II)",
+    episodes: ["c1", "c2"].map((id) => ({ id })),
+    tenantConfigs: [],
+    tenantGroupes: [{ groupId: "direction" }],
+  };
   return {
     db: {
       user: {
         findMany: async (a?: { where?: Ligne }) => {
-          base.where.user = a?.where;
+          if (a?.where?.role === "LEARNER") base.where.user = a.where;
           return base.users.filter((u) => egal(u, a?.where));
         },
       },
       saison: {
-        findMany: async (a?: { where?: Ligne }) =>
-          a?.where && "sourceModuleId" in a.where
-            ? []
-            : [{ episodes: ["e1", "e2", "e3", "e4"].map((id) => ({ id })) }],
+        findMany: async (a?: { where?: Ligne }) => {
+          if (a?.where && "sourceModuleId" in a.where) return [];
+          return a?.where && "slug" in a.where ? [corruption] : [catalogue];
+        },
       },
       progress: {
         findMany: async (a?: { where?: Ligne }) => {
-          base.where.progress = a?.where;
+          if (!a?.where?.saison) base.where.progress = a?.where;
           return base.progress.filter((p) => egal(p, a?.where));
         },
       },
@@ -54,11 +64,17 @@ vi.mock("@/lib/db", () => {
 
 import { computeGrcMetrics } from "./grc-metrics";
 
-const compte = (id: string, role = "LEARNER", isActive = true) => ({
+const compte = (
+  id: string,
+  role = "LEARNER",
+  isActive = true,
+  ...groupes: string[]
+) => ({
   id,
   tenantId: "t1",
   role,
   isActive,
+  groups: groupes.map((groupId) => ({ groupId })),
 });
 const prog = (
   userId: string,
@@ -146,6 +162,22 @@ describe("computeGrcMetrics", () => {
       tenantScore: 0,
       certificatesCount: 0,
     });
+  });
+
+  it("la saison Anti-corruption se juge a part, sur ses propres personnes", async () => {
+    // Avant : la formation de l'article 17 de Sapin II etait jugee sur la
+    // completion du catalogue entier, par les seuls comptes d'apprenant.
+    base.users.push(compte("cadre", "MANAGER", true, "direction"));
+    const lire = async () => {
+      const m = await computeGrcMetrics("t1");
+      return m.prescribedSeasons["sapin2-conformite"];
+    };
+    expect(await lire()).toMatchObject({ people: 1, completionRate: 0 });
+    base.progress.push(...TOUS.map((e) => prog("cadre", e)));
+    base.progress.push(prog("u1", "c1"), prog("u1", "c2"));
+    expect((await lire()).completionRate).toBe(0);
+    base.progress.push(prog("cadre", "c1"));
+    expect((await lire()).completionRate).toBe(0.5);
   });
 
   it("ne lit que l'organisation demandee", async () => {
