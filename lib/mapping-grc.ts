@@ -1322,8 +1322,9 @@ const NIST_CSF: FrameworkMapping = {
 
 // ---------------------------------------------------------------------------
 // SAPIN II - Loi 2016-1691 du 9 decembre 2016 (anti-corruption)
-// Article 17 : 8 mesures obligatoires pour entreprises >500 salaries OU
-// CA > 100 M€. Humanix couvre le pilier formation/sensibilisation (mesure 6)
+// Article 17 : 8 mesures obligatoires a partir de 500 salaries ET au-dela de
+// 100 M€ de CA, seul ou en groupe (les deux seuils se cumulent).
+// Humanix couvre le pilier formation/sensibilisation (mesure 6)
 // ainsi que tout l'aspect "fraude au president" / "faux fournisseur" / vishing
 // qui sont les vecteurs typiques de la corruption ciblee par la loi.
 //

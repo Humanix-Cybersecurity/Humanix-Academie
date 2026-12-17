@@ -84,6 +84,19 @@ describe("attributions exactes des chiffres gardes", () => {
     );
   });
 
+  it("Sapin II : seuils cumulatifs, amende maximale, bonne saison", () => {
+    const daf = lire("app/pour-les-daf/page.tsx");
+    expect(daf).toContain("Au moins 500 salariés et plus de 100 M€");
+    expect(daf).toContain("peut atteindre 1 M€");
+    expect(daf).toContain("La saison Anti-corruption");
+    for (const f of [
+      "app/pour-les-daf/page.tsx",
+      "docs/COMPLIANCE_SAPIN2.md",
+    ]) {
+      expect(lire(f), f).not.toMatch(/500\s+salariés\s+ou\b/i);
+    }
+  });
+
   it("NIS 2 : entites essentielles, plafond d'au moins 10 M€", () => {
     expect(lire("lib/posters/themes.ts")).toMatch(
       /entité essentielle.*au moins 10 M€ ou 2 %/,

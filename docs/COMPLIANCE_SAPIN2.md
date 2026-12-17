@@ -9,8 +9,9 @@
 **Loi n° 2016-1691 du 9 décembre 2016** relative à la transparence, à la
 lutte contre la corruption et à la modernisation de la vie économique.
 
-L'**Article 17** rend obligatoire pour les entreprises **>500 salariés OU
-CA > 100 M€** (et leurs filiales >50 %) la mise en place de **8 mesures
+L'**Article 17** rend obligatoire, pour les entreprises d'**au moins 500
+salariés ET de plus de 100 M€ de chiffre d'affaires** (seules ou au niveau de
+leur groupe, filiales comprises), la mise en place de **8 mesures
 anti-corruption** :
 
 | #   | Mesure                                                       | Couvert par Humanix                                           |

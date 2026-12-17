@@ -395,10 +395,9 @@ export default function CommunautePage() {
               </span>
               <span>
                 <strong className="text-primary-500 dark:text-accent-300">
-                  Réponse sous 7 jours
+                  Réponse sous 3 jours ouvrés
                 </strong>{" "}
-                - toute PR ou issue reçoit un retour sous 7 jours ouvrés.
-                Première review sous 3 jours pour les contributions régulières.
+                - toute PR ou issue reçoit un premier retour dans ce délai.
               </span>
             </li>
             <li className="flex items-start gap-3">

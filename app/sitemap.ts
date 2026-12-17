@@ -21,6 +21,7 @@
 
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { estInstanceDemo } from "@/lib/demo-mode/lien-demo";
 import {
   cheminFiche,
   cheminMission,
@@ -43,7 +44,7 @@ const PAGES: SitemapEntry[] = [
   { path: "/", priority: 1.0, changeFrequency: "weekly" },
 
   // Pages strategiques. Pas /demo : elle repond 404 hors de l'instance de
-  // demonstration, qui a son propre site.
+  // demonstration, qui l'annonce elle-meme (voir plus bas).
   { path: "/tarifs", priority: 0.9, changeFrequency: "monthly" },
   { path: "/comparatif", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ressources", priority: 0.9, changeFrequency: "weekly" },
@@ -121,105 +122,95 @@ const PAGES: SitemapEntry[] = [
   { path: "/accessibilite", priority: 0.3, changeFrequency: "yearly" },
 ];
 
-// La fonction est async pour autoriser les requetes Prisma (anecdotes,
-// experts). En cas de DB down au moment de la generation, on degrade
-// gracieusement vers la liste statique sans planter la build.
-//
-// Pendant `next build`, la DB n'est generalement pas accessible (CI sans
-// service postgres, build Docker en multi-stage, etc.) - on skip les
-// requetes DB completement plutot que de laisser Prisma logger
-// "prisma:error Invalid prisma.X.findMany() invocation". Le sitemap est
-// rendu dynamiquement au runtime (cf. route flag ƒ dans la build output),
-// donc skip en build n'a aucun impact sur la version servie aux crawlers.
-const IS_BUILD_PHASE = process.env.NEXT_PHASE === "phase-production-build";
+// Sans cette ligne, Next fige le plan pendant `next build`, ou la base n'est
+// pas joignable. Releve en production le 17 decembre 2026 : aucun article ni
+// aucune anecdote n'etait annonce.
+export const dynamic = "force-dynamic";
 
+// lastModified n'est annonce que s'il est vrai. Les pages ecrites dans le code
+// n'en ont pas, leur date n'est connue nulle part. Les articles non plus :
+// leur updatedAt change a chaque lecture, avec le compteur de vues.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-  const staticEntries: MetadataRoute.Sitemap = PAGES.map((p) => ({
-    url: `${PROD_URL}${p.path}`,
-    lastModified: now,
-    changeFrequency: p.changeFrequency,
-    priority: p.priority,
-  }));
-
-  // Incidents urgence-cyber (statiques en code, pas en DB)
-  const urgenceEntries: MetadataRoute.Sitemap = INCIDENTS.map((i) => ({
-    url: `${PROD_URL}/urgence-cyber/${i.slug}`,
-    lastModified: now,
-    changeFrequency: "monthly" as const,
-    priority: 0.5,
-  }));
-
-  // Articles de la librairie (vitrine SEO publique).
-  // Priorite 0.7 par article pour aider le crawler a hierarchiser les
-  // URLs les plus susceptibles d'apporter du trafic organique.
-  let libraryEntries: MetadataRoute.Sitemap = [];
-  if (!IS_BUILD_PHASE) {
-    try {
-      const articles = await db.libraryArticle.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-        orderBy: { viewCount: "desc" },
-        take: 500,
-      });
-      libraryEntries = articles.map((a) => ({
-        url: `${PROD_URL}/librairie/${a.slug}`,
-        lastModified: a.updatedAt,
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-      }));
-    } catch (err) {
-      console.warn("sitemap: library lookup failed, skipping", err);
-    }
-  }
-
-  // Anecdotes publiees (dynamiques, depuis DB)
-  let anecdoteEntries: MetadataRoute.Sitemap = [];
-  if (!IS_BUILD_PHASE) {
-    try {
-      const anecdotes = await db.weeklyAnecdote.findMany({
-        where: { isActive: true, publishedAt: { not: null } },
-        select: { slug: true, updatedAt: true, publishedAt: true },
-        orderBy: { publishedAt: "desc" },
-        take: 200,
-      });
-      anecdoteEntries = anecdotes.map((a) => ({
-        url: `${PROD_URL}/anecdotes/${a.slug}`,
-        lastModified: a.updatedAt,
-        changeFrequency: "yearly" as const,
-        priority: 0.5,
-      }));
-    } catch (err) {
-      // DB down ou ENV manquant au runtime : on degrade sans planter.
-      console.warn("sitemap: anecdotes lookup failed, skipping", err);
-    }
-  }
-
-  // Experts publics (profils marketplace)
-  let expertEntries: MetadataRoute.Sitemap = [];
-  if (!IS_BUILD_PHASE) {
-    try {
-      const experts = await db.expertProfile.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-        take: 200,
-      });
-      expertEntries = experts.map((e) => ({
-        url: `${PROD_URL}/experts/${e.slug}`,
-        lastModified: e.updatedAt,
-        changeFrequency: "monthly" as const,
-        priority: 0.4,
-      }));
-    } catch (err) {
-      console.warn("sitemap: experts lookup failed, skipping", err);
-    }
+  // La demo sert les memes pages que la production. Elle n'annonce que la
+  // seule qui lui est propre, pour ne pas lui faire concurrence.
+  if (await estInstanceDemo()) {
+    return [{ url: `${PROD_URL}/demo`, changeFrequency: "monthly" }];
   }
 
   return [
-    ...staticEntries,
-    ...libraryEntries,
-    ...urgenceEntries,
-    ...anecdoteEntries,
-    ...expertEntries,
+    ...PAGES.map((p) => ({
+      url: `${PROD_URL}${p.path}`,
+      changeFrequency: p.changeFrequency,
+      priority: p.priority,
+    })),
+    // Incidents urgence-cyber (statiques en code, pas en DB)
+    ...INCIDENTS.map((i) => ({
+      url: `${PROD_URL}/urgence-cyber/${i.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+    ...(await depuisLaBase("articles", articles)),
+    ...(await depuisLaBase("anecdotes", anecdotes)),
+    ...(await depuisLaBase("experts", experts)),
   ];
+}
+
+/** Base injoignable : le plan garde ses autres pages au lieu d'echouer. */
+async function depuisLaBase(
+  quoi: string,
+  lire: () => Promise<MetadataRoute.Sitemap>,
+): Promise<MetadataRoute.Sitemap> {
+  try {
+    return await lire();
+  } catch (err) {
+    console.warn(`sitemap: lecture impossible (${quoi})`, err);
+    return [];
+  }
+}
+
+// Articles de la librairie (vitrine SEO publique).
+// Priorite 0.7 par article pour aider le crawler a hierarchiser les
+// URLs les plus susceptibles d'apporter du trafic organique.
+async function articles(): Promise<MetadataRoute.Sitemap> {
+  const lignes = await db.libraryArticle.findMany({
+    where: { isPublished: true },
+    select: { slug: true },
+    orderBy: { viewCount: "desc" },
+    take: 500,
+  });
+  return lignes.map((a) => ({
+    url: `${PROD_URL}/librairie/${a.slug}`,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+}
+
+async function anecdotes(): Promise<MetadataRoute.Sitemap> {
+  const lignes = await db.weeklyAnecdote.findMany({
+    where: { isActive: true, publishedAt: { not: null } },
+    select: { slug: true, updatedAt: true },
+    orderBy: { publishedAt: "desc" },
+    take: 200,
+  });
+  return lignes.map((a) => ({
+    url: `${PROD_URL}/anecdotes/${a.slug}`,
+    lastModified: a.updatedAt,
+    changeFrequency: "yearly",
+    priority: 0.5,
+  }));
+}
+
+// Experts publics (profils marketplace)
+async function experts(): Promise<MetadataRoute.Sitemap> {
+  const lignes = await db.expertProfile.findMany({
+    where: { isPublished: true },
+    select: { slug: true, updatedAt: true },
+    take: 200,
+  });
+  return lignes.map((e) => ({
+    url: `${PROD_URL}/experts/${e.slug}`,
+    lastModified: e.updatedAt,
+    changeFrequency: "monthly",
+    priority: 0.4,
+  }));
 }
