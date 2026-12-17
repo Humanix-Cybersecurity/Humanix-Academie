@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import { auth, getSignInPath } from "@/lib/auth";
+import BoutonDeconnexion from "@/components/BoutonDeconnexion";
 import { db } from "@/lib/db";
 import TransferConfirmClient from "./TransferConfirmClient";
 
@@ -232,9 +233,7 @@ export default async function TransferPage({ params }: Props) {
             Déconnectez-vous puis reconnectez-vous avec la bonne adresse pour
             traiter cette demande.
           </p>
-          <Link href="/deconnexion" className="btn-secondary text-sm">
-            Se déconnecter
-          </Link>
+          <BoutonDeconnexion className="btn-secondary text-sm" />
         </section>
       )}
 

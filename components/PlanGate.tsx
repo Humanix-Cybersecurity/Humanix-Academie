@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Bloc d'upsell affiche quand le plan du tenant ne couvre pas la feature.
-// Composant pur (pas de logique cote serveur) - la vérification du plan
-// est faite par les pages parent qui decident d'afficher PlanGate ou non.
+// La vérification du plan est faite par les pages parent, qui decident
+// d'afficher PlanGate ou non ; ici, seul le lien de demo depend de l'instance.
 import Link from "next/link";
+import LienVersDemo from "@/components/LienVersDemo";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 import { PLAN_LABEL, PLAN_EMOJI, type PlanId, type Feature } from "@/lib/plans";
 
 const FEATURE_PITCH: Record<
@@ -137,7 +139,7 @@ const FEATURE_PITCH: Record<
   },
 };
 
-export default function PlanGate({
+export default async function PlanGate({
   feature,
   currentPlan,
   requiredPlan,
@@ -147,6 +149,7 @@ export default function PlanGate({
   requiredPlan: PlanId;
 }) {
   const pitch = FEATURE_PITCH[feature];
+  const demo = lienDemo(await estInstanceDemo());
   return (
     <div className="card max-w-2xl mx-auto bg-gradient-to-br from-primary-50 via-white to-cyan-50 dark:from-slate-800 dark:to-slate-700 border-2 border-accent-500/30">
       <div className="text-center mb-6">
@@ -184,18 +187,20 @@ export default function PlanGate({
         >
           Voir les tarifs détaillés
         </Link>
-        <Link
-          href="/demo"
+        <LienVersDemo
+          demo={demo}
           className="btn-secondary text-sm py-3 px-5 text-center"
         >
           Tester {PLAN_LABEL[requiredPlan]} en démo
-        </Link>
+        </LienVersDemo>
       </div>
 
-      <p className="text-center text-xs text-gray-500 mt-4 italic">
-        En mode démo : retourne sur /demo et choisis l'offre{" "}
-        {PLAN_LABEL[requiredPlan]} pour débloquer.
-      </p>
+      {demo && !demo.externe && (
+        <p className="text-center text-xs text-gray-500 mt-4 italic">
+          En mode démo : retourne sur /demo et choisis l'offre{" "}
+          {PLAN_LABEL[requiredPlan]} pour débloquer.
+        </p>
+      )}
     </div>
   );
 }

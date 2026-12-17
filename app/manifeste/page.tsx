@@ -31,6 +31,7 @@
 import Link from "next/link";
 import HexBackdrop from "@/components/HexBackdrop";
 import HexMascotEvolved from "@/components/HexMascotEvolved";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 
 const MANIFESTE_TITLE =
   "Manifeste - La cybersécurité humaine, française, libre | Humanix Académie";
@@ -58,7 +59,9 @@ export const metadata = {
   },
 };
 
-export default function ManifestePage() {
+export default async function ManifestePage() {
+  const demo = lienDemo(await estInstanceDemo());
+
   return (
     <main id="main-content" className="overflow-x-hidden">
       {/* ============================================================
@@ -658,15 +661,18 @@ export default function ManifestePage() {
           />
 
           <div className="grid md:grid-cols-3 gap-6">
-            <Door
-              delay={0}
-              emoji="🌱"
-              title="Je teste"
-              text="Démo en ligne sans inscription, 5 sièges gratuits forever sur le cloud souverain. Tu te connectes, tu cliques, tu vois."
-              cta="Lancer la démo"
-              href="/demo"
-              tone="accent"
-            />
+            {demo && (
+              <Door
+                delay={0}
+                emoji="🌱"
+                title="Je teste"
+                text="Démo en ligne sans inscription, 5 sièges gratuits forever sur le cloud souverain. Tu te connectes, tu cliques, tu vois."
+                cta="Lancer la démo"
+                href={demo.href}
+                external={demo.externe}
+                tone="accent"
+              />
+            )}
             <Door
               delay={120}
               emoji="🛠"

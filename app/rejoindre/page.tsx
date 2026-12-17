@@ -17,6 +17,8 @@
 // des choix.
 
 import Link from "next/link";
+import LienVersDemo from "@/components/LienVersDemo";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 
 export const metadata = {
   title: "Comment rejoindre Humanix Académie ? - Choisissez votre profil",
@@ -157,7 +159,9 @@ const BADGE_CLASSES: Record<Persona["accent"], string> = {
   rose: "bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200",
 };
 
-export default function RejoindrePage() {
+export default async function RejoindrePage() {
+  const demo = lienDemo(await estInstanceDemo());
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-10 sm:py-14 animate-fadeIn">
       {/* ===== HERO ===== */}
@@ -287,9 +291,13 @@ export default function RejoindrePage() {
               Deux options :
               <br />
               <strong>1.</strong> La{" "}
-              <Link href="/demo" className="text-primary-500 underline">
+              <LienVersDemo
+                demo={demo}
+                className="text-primary-500 underline"
+                sansDemo="démo en ligne"
+              >
                 démo en ligne
-              </Link>{" "}
+              </LienVersDemo>{" "}
               avec des comptes pré-remplis et des données fictives (pas
               d'inscription requise).
               <br />
@@ -365,9 +373,9 @@ export default function RejoindrePage() {
           <Link href="/tarifs" className="btn-secondary">
             Comparer les formules
           </Link>
-          <Link href="/demo" className="btn-secondary">
+          <LienVersDemo demo={demo} className="btn-secondary">
             Voir la démo en ligne
-          </Link>
+          </LienVersDemo>
           <a
             href="mailto:contact@humanix-cybersecurity.fr"
             className="btn-secondary"

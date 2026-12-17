@@ -296,9 +296,15 @@ export default function PressePage() {
         </div>
         <p className="text-xs text-gray-500 mt-3">
           Le logo et la marque Humanix sont des marques déposées. Voir{" "}
-          <Link href="/CGU_SELFHOST" className="underline">
+          <a
+            href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/TRADEMARK.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
             politique d'usage de la marque
-          </Link>
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>
           .
         </p>
       </section>

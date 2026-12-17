@@ -7,6 +7,8 @@ import Link from "next/link";
 import { getCyberMeteo } from "@/lib/cyber-meteo";
 import { CyberMeteoCard } from "@/components/CyberMeteoBadge";
 import HexBackdrop from "@/components/HexBackdrop";
+import LienVersDemo from "@/components/LienVersDemo";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,7 @@ export const metadata = {
 
 export default async function CyberMeteoPage() {
   const meteo = await getCyberMeteo();
+  const demo = lienDemo(await estInstanceDemo());
 
   return (
     <main id="main-content" className="overflow-x-hidden animate-fadeIn">
@@ -165,12 +168,12 @@ export default async function CyberMeteoPage() {
             >
               🎯 Photo claire de la maturité (5 min)
             </Link>
-            <Link
-              href="/demo"
+            <LienVersDemo
+              demo={demo}
               className="bg-white/10 backdrop-blur border border-white/40 text-white font-bold px-6 py-3 rounded-2xl hover:bg-white/20 transition"
             >
               Ouvrir une démo (sans carte)
-            </Link>
+            </LienVersDemo>
           </div>
         </section>
 
