@@ -16,10 +16,10 @@
 # dehors, et l'analyse l'a signale le 2026-12-03. A faire quand l'analyse de
 # l'image signale un paquet systeme dont le correctif existe : changer la date,
 # rien d'autre.
-ARG PAQUETS_SYSTEME=2026-12-05
+ARG PAQUETS_SYSTEME=2026-12-17
 
 # Stage 1 : dependencies
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS deps
+FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS deps
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
@@ -30,7 +30,7 @@ COPY prisma ./prisma
 RUN npm install --legacy-peer-deps --no-audit --no-fund
 
 # Stage 2 : builder
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS builder
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
@@ -188,7 +188,7 @@ RUN npx esbuild \
   && ls -la dist-scripts/scripts dist-scripts/prisma
 
 # Stage 3 : runner (production)
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
+FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS runner
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
