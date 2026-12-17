@@ -10,7 +10,7 @@
 //   1. Hero invitation chaleureuse
 //   2. 4 portes d'entree (utilisateur curieux, contributeur code,
 //      contributeur contenu, partenaire ecosysteme)
-//   3. Discord + GitHub Discussions
+//   3. GitHub Discussions + GitHub Issues
 //   4. Engagements communautaires (DCO, code of conduct, transparence)
 //   5. Citation Hex veille
 
@@ -26,7 +26,7 @@ import { LICENCE_SCENARIO, lienProposition } from "@/lib/missions/proposition";
 const COMMU_TITLE =
   "Communauté - Rejoins l'écosystème cyber souverain | Humanix Académie";
 const COMMU_DESC =
-  "Rejoins la communauté Humanix Académie : Discord, GitHub Discussions, contribue un module MDX, un connecteur, ou simplement utilise. Open source AGPLv3, écosystème cyber souverain français.";
+  "Rejoins la communauté Humanix Académie : échange sur GitHub Discussions, contribue un module MDX ou un connecteur, ou utilise simplement le produit. Open source AGPLv3, écosystème cyber souverain français.";
 
 export const metadata = {
   title: COMMU_TITLE,
@@ -80,7 +80,7 @@ const PORTES = [
       ring: "border-emerald-200 dark:border-emerald-900/40",
       accent: "text-emerald-700 dark:text-emerald-300",
     },
-    body: "Bug fix, nouvelle feature, connecteur additionnel (Drata, Vanta, ServiceNow), traduction. Stack : Next.js 14, TypeScript strict, Prisma, PostgreSQL, Tailwind. CONTRIBUTING.md détaille tout.",
+    body: "Bug fix, nouvelle feature, connecteur additionnel (Drata, Vanta, ServiceNow), traduction. Stack : Next.js 16, TypeScript strict, Prisma, PostgreSQL, Tailwind. CONTRIBUTING.md détaille tout.",
     actions: [
       {
         label: "Lire CONTRIBUTING.md",
@@ -102,7 +102,7 @@ const PORTES = [
       ring: "border-amber-200 dark:border-amber-900/40",
       accent: "text-amber-700 dark:text-amber-300",
     },
-    body: "Tu es RSSI, gendarme cyber, formateur, DPO, consultant. Tu as une expérience terrain unique. Le catalogue s'enrichit chaque mois de modules écrits par des praticiens, et le tien y a sa place. Voir CONTRIBUTING.md section 'Contribuer un module MDX'.",
+    body: "Tu es RSSI, gendarme cyber ou DPO, tu formes ou tu conseilles. Tu as une expérience terrain unique. Le catalogue s'enrichit chaque mois de modules écrits par des gens du métier, et le tien y a sa place. Voir CONTRIBUTING.md section 'Contribuer un module MDX'.",
     actions: [
       {
         label: "Guide module MDX",
@@ -118,13 +118,13 @@ const PORTES = [
   },
   {
     emoji: "🤝",
-    title: "Tu es éditeur d'outil cyber",
+    title: "Tu édites un outil cyber",
     palette: {
       bg: "from-purple-50 via-white to-pink-50 dark:from-slate-900 dark:via-slate-900 dark:to-purple-950/40",
       ring: "border-purple-200 dark:border-purple-900/40",
       accent: "text-purple-700 dark:text-purple-300",
     },
-    body: "Tu édites un outil cyber souverain (GRC, SIEM, EDR, IAM, ITSM). On a déjà construit des connecteurs techniques vers CISO Assistant, Sekoia.io, HarfangLab, Lucca et GLPI. Échangeons sur l'intégration et l'interopérabilité.",
+    body: "Un outil souverain, en GRC, SIEM, EDR, IAM ou ITSM ? On a déjà construit des connecteurs techniques vers CISO Assistant, Sekoia.io, HarfangLab, Lucca et GLPI. Échangeons sur l'intégration et l'interopérabilité.",
     actions: [
       {
         label: "Voir les intégrations",
@@ -152,7 +152,7 @@ export default function CommunautePage() {
           className="max-w-5xl mx-auto px-4 pt-12 pb-10 sm:pt-16 sm:pb-12 text-center"
         >
           <p className="text-xs sm:text-sm uppercase tracking-[0.25em] font-bold text-accent-500 mb-2">
-            Communauté · open source AGPLv3 · ouverte à tous
+            Communauté · open source AGPLv3 · ouverte à tout le monde
           </p>
           <h1
             id="hero-title"
@@ -167,10 +167,10 @@ export default function CommunautePage() {
             style={{ animationDelay: "220ms" }}
           >
             Humanix Académie est un projet ouvert. Code AGPLv3, décisions en
-            clair sur GitHub, modules signés par leurs auteurs. Que tu sois
-            apprenante en perso, utilisatrice en entreprise, développeuse
-            curieuse, RSSI sur le terrain ou partenaire éditeur - il y a une
-            porte d'entrée pour toi.
+            clair sur GitHub, modules signés. Tu apprends en perso, tu
+            l'utilises en entreprise, tu codes par curiosité, tu es RSSI sur le
+            terrain ou tu édites un outil cyber : il y a une porte d'entrée pour
+            toi.
           </p>
         </section>
       </HexBackdrop>
@@ -313,9 +313,9 @@ export default function CommunautePage() {
             id="canaux-title"
             className="font-display text-2xl sm:text-3xl font-extrabold text-primary-500 dark:text-accent-300 mb-5 leading-tight"
           >
-            Trois canaux, trois usages.
+            Deux canaux, deux usages.
           </h2>
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <ChannelCard
               emoji="🐙"
               title="GitHub Discussions"
@@ -329,13 +329,6 @@ export default function CommunautePage() {
               desc="Bugs confirmés uniquement. Template oblige. Réponse sous 3 jours ouvrés."
               cta="issues"
               href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/issues"
-            />
-            <ChannelCard
-              emoji="💬"
-              title="Discord (post-launch)"
-              desc="Discussion synchrone, salons par thème. Ouvre après le launch OSS du 26 mai 2026."
-              cta="ouverture mai 2026"
-              disabled
             />
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-400 italic mt-5 leading-relaxed">
@@ -404,8 +397,8 @@ export default function CommunautePage() {
                 <strong className="text-primary-500 dark:text-accent-300">
                   Réponse sous 7 jours
                 </strong>{" "}
-                - tout PR ou issue reçoit un retour sous 7 jours ouvrés.
-                Première review sous 3 jours pour les contributeurs réguliers.
+                - toute PR ou issue reçoit un retour sous 7 jours ouvrés.
+                Première review sous 3 jours pour les contributions régulières.
               </span>
             </li>
             <li className="flex items-start gap-3">
@@ -470,7 +463,7 @@ export default function CommunautePage() {
           <p className="opacity-90 mb-6 max-w-xl mx-auto text-base sm:text-lg leading-relaxed relative">
             La meilleure façon de soutenir un éditeur OSS solo, c'est d'utiliser
             le produit, signaler un bug, contribuer un module, ou simplement en
-            parler à un confrère RSSI. Aucune obligation, juste une invitation.
+            parler autour de toi. Aucune obligation, juste une invitation.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center relative">
             <a
@@ -479,7 +472,7 @@ export default function CommunautePage() {
               rel="noopener noreferrer"
               className="bg-white text-primary-500 font-bold px-6 py-3 rounded-2xl hover:scale-105 transition shadow-lg"
             >
-              ⭐ Etoiler le repo
+              ⭐ Étoiler le repo
               <span className="sr-only"> (nouvel onglet)</span>
             </a>
             <a
@@ -527,38 +520,29 @@ function ChannelCard({
   desc,
   cta,
   href,
-  disabled,
 }: {
   emoji: string;
   title: string;
   desc: string;
   cta: string;
-  href?: string;
-  disabled?: boolean;
+  href: string;
 }) {
-  const content = (
-    <div
-      className={`rounded-2xl border-2 ${disabled ? "border-gray-200 dark:border-slate-800 opacity-60" : "border-primary-200 dark:border-primary-900/40 hover:shadow-md hover:-translate-y-0.5"} bg-white dark:bg-slate-900 p-5 transition-all h-full`}
-    >
-      <div className="text-3xl mb-2" aria-hidden="true">
-        {emoji}
-      </div>
-      <h3 className="font-display text-lg font-extrabold text-primary-500 dark:text-accent-300 mb-2">
-        {title}
-      </h3>
-      <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
-        {desc}
-      </p>
-      <p className="text-xs text-accent-500 font-bold uppercase tracking-widest">
-        {cta} {!disabled && href && <span aria-hidden="true">↗</span>}
-      </p>
-    </div>
-  );
-
-  if (disabled || !href) return content;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="block">
-      {content}
+      <div className="rounded-2xl border-2 border-primary-200 dark:border-primary-900/40 hover:shadow-md hover:-translate-y-0.5 bg-white dark:bg-slate-900 p-5 transition-all h-full">
+        <div className="text-3xl mb-2" aria-hidden="true">
+          {emoji}
+        </div>
+        <h3 className="font-display text-lg font-extrabold text-primary-500 dark:text-accent-300 mb-2">
+          {title}
+        </h3>
+        <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
+          {desc}
+        </p>
+        <p className="text-xs text-accent-500 font-bold uppercase tracking-widest">
+          {cta} <span aria-hidden="true">↗</span>
+        </p>
+      </div>
       <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
     </a>
   );

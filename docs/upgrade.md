@@ -417,8 +417,6 @@ Ouvre une issue GitHub avec :
 - Les migrations Prisma listées (`npx prisma migrate status`)
 - Ton OS et ta config
 
-Et passe sur Discord pour de l'aide en direct si urgent.
-
 ---
 
 ## Politique de support des versions
@@ -475,4 +473,4 @@ Si tu maintiens un fork interne, Renovate ouvre des PR auto pour les mises
 
 - Question upgrade : [GitHub Discussions Q&A](https://github.com/humanix-cybersecurity/humanix-academie/discussions/categories/q-a)
 - Bug d'upgrade : [GitHub Issues](https://github.com/humanix-cybersecurity/humanix-academie/issues)
-- Urgence (prod cassée) : Discord live + commercial@humanix-cybersecurity.fr (support cloud uniquement)
+- Urgence (prod cassée) : commercial@humanix-cybersecurity.fr (support cloud uniquement)

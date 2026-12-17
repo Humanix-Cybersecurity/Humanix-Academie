@@ -520,7 +520,6 @@ discussions et reviews, tu peux être promu **Maintainer** :
 
 - Droit de merge sur le repo
 - Mention sur la page contributeurs
-- Accès au canal Discord privé des mainteneurs
 - Voix consultative dans les RFC
 
 Pour candidater, écris à `contact@humanix-cybersecurity.fr` ou ping
@@ -536,7 +535,6 @@ Pour candidater, écris à `contact@humanix-cybersecurity.fr` ou ping
 | Idée de feature à débattre       | [GitHub Discussions · Ideas](https://github.com/Humanix-Cybersecurity/Humanix-Academie/discussions/categories/ideas) |
 | Bug confirmé                     | [GitHub Issues](https://github.com/Humanix-Cybersecurity/Humanix-Academie/issues)                                    |
 | Vulnérabilité sécurité           | security@humanix-cybersecurity.fr (voir [SECURITY.md](./SECURITY.md))                                                |
-| Discussion live                  | Discord (lien dans GitHub Discussions, accès libre)                                                                  |
 | Contact direct                   | contact@humanix-cybersecurity.fr                                                                                     |
 
 ---
