@@ -6,6 +6,95 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.22.0] - 2026-12-17 🔎 L'enquête se joue sur la pièce
+
+Dix-huit commits depuis la 1.21.0 (PR 1069, 1101 et 1114 à 1129). Le Mode
+Enquêteur n'affiche plus une liste de cases : on cherche les indices sur le
+mail, le SMS, le profil ou la scène. Les chiffres cités par les enquêtes et
+par les pages publiques ont été relus sur leurs sources, et la cyber-météo ne
+compte plus que les alertes du CERT-FR. L'image embarque Node.js 24.24.0 et
+BusyBox 1.37.0-r34, deux mises à jour de sécurité : une instance
+auto-hébergée les reçoit en reconstruisant son image. **Aucun changement de
+schéma.**
+
+### Added
+
+- **Le Mode Enquêteur se joue sur la pièce.** Dans un mail, un SMS, une
+  publication ou un profil, chaque passage se marque à la souris, au clavier
+  ou au toucher, et rien ne distingue un indice d'un passage anodin. Le nombre
+  de marqueurs est compté, pour qu'on ne puisse pas tout marquer. Deux outils
+  aident à chercher : la cible réelle d'un lien, et un panneau de détails
+  fermé par défaut. Une décision finale clôt l'enquête ; le débrief en raconte
+  la suite, puis remontre la pièce avec les indices trouvés et manqués. Le
+  calcul du score, les rangs et le classement ne changent pas. Un scénario
+  sans ancrages garde la liste de cases. (#1115, #1116, #1117, #1118)
+- **Les scènes d'enquête sont dessinées.** Bureau, salle de réunion, sas,
+  parking, poubelle et hall de conférence : chaque objet est un bouton qui
+  montre son état et porte un nom neutre, là où l'ancien libellé donnait
+  souvent la réponse. Les vingt-sept enquêtes du catalogue et les trois de la
+  démo se jouent maintenant sur leur pièce. (#1119, #1120)
+- **Un chiffre cité dans un débrief mène à sa source.** Il s'affiche surligné
+  et ouvre, dans un nouvel onglet, le document où il a été lu. Dans dix-sept
+  scénarios, des chiffres introuvables ont été remplacés par des chiffres
+  relus. Un test refuse toute surbrillance sans lien vers un organisme dont le
+  document a été lu. (#1121, #1122)
+
+### Changed
+
+- **Cyber-météo : le niveau ne compte que les alertes du CERT-FR.** Il
+  additionnait les alertes et les avis, que le CERT-FR publie séparément, et
+  restait donc presque toujours au plus haut. Aucune alerte en sept jours
+  donne « Calme », une seule « Vigilance », deux ou trois « Élevée », quatre
+  en sept jours ou deux en vingt-quatre heures « Très élevée ». Les avis sont
+  affichés à part, pour information. La page dit que c'est un indicateur
+  Humanix et non un niveau d'alerte officiel, et ne demande plus d'activer une
+  cellule de crise. (#1126, #1127)
+- **`deploy.sh` mesure la place là où vont les images, puis fait le ménage.**
+  Avant de construire, il mesure le dossier de la pile et celui du moteur de
+  conteneurs, en octets et en inodes. Sous 5 Go ou 500 000 inodes libres, il
+  refuse avec le code 7, avant d'avoir rien touché. `HUMANIX_STOCKAGE_MIN_KO`
+  et `HUMANIX_STOCKAGE_MIN_INODES` règlent ces seuils. Après une livraison
+  réussie, il retire les images sans étiquette dont aucun conteneur ne se
+  sert. **Une copie de `deploy.sh` hors du dépôt doit maintenant être
+  accompagnée de `scripts/deploy-stockage.sh`.** (#1128)
+
+### Fixed
+
+- **Les chiffres des pages publiques sont relus sur leurs sources.** Dix-neuf
+  chiffres des pages, des affiches et de deux écrans d'administration ne
+  figuraient pas tels quels dans les documents cités. Ils sont remplacés par
+  un chiffre relu, avec sa vraie source, ou retirés, comme les barèmes de
+  réduction de prime d'assurance. (#1114)
+- **La barre colorée du haut du site suit le niveau de la cyber-météo.** Elle
+  restait verte à tous les niveaux, sauf à « Élevée ». (#1127)
+- **Deux éléments d'enquête invisibles s'affichent.** La fiche de profil de
+  l'auteur d'un message privé était écrite dans les scénarios sans jamais
+  apparaître, alors que des indices portaient dessus. La légende d'une photo
+  disparaissait dès que la photo portait un lieu. (#1117)
+
+### Security
+
+- **Node.js 24.24.0 dans l'image.** Version de sécurité du 9 décembre 2026 :
+  seize CVE corrigées sur la branche 24, dont quatre de gravité haute. D'après
+  la lecture du code, aucune de ces quatre n'atteint l'application. (#1129)
+- **BusyBox 1.37.0-r34 dans l'image.** L'analyse planifiée passée le
+  17 décembre a signalé CVE-2026-38754 sur l'image de la 1.21.0 : un
+  débordement de tas dans le shell de BusyBox. La nouvelle version le corrige,
+  ainsi que CVE-2026-38753, dans `awk`. L'application ne transmet aucune
+  donnée reçue à un shell ni à `awk`. (#1129)
+
+### Dépendances
+
+- `next` et `eslint-config-next` 16.5.0 (#1123).
+- `undici` 8.14.1, `nodemailer` 10.6.4, `isomorphic-dompurify` 4.10.0,
+  `recharts` 3.11.3, `@mollie/api-client` 4.7.0, `@react-pdf/renderer` 4.9.2,
+  et les deux polices `@fontsource` en 5.3.1 (#1124). Les PDF essayés sont
+  identiques, à une exception : une ligne peut se couper après un trait
+  d'union.
+- Image du serveur vocal : base `python:3.11-slim` rafraîchie (#1069).
+- Dépendances de développement : `minimatch` (#1101), `vite` et `prettier`
+  (#1125).
+
 ## [1.21.0] - 2026-12-10 🎯 Jouer avant de choisir une offre
 
 Dix commits depuis la 1.20.0, plus trois montées de dépendances de
