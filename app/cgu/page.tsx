@@ -95,8 +95,16 @@ export default function CGUPage() {
           <strong>Humanix Community Edition self-host</strong> (déployées par
           leur organisation à partir du code source publié sous licence GNU AGPL
           v3) ne sont pas liés par les présentes CGU mais par les termes de la{" "}
-          <Link href="/CGU_SELFHOST">licence libre AGPLv3</Link> et, le cas
-          échéant, par les conditions internes propres à leur organisation hôte.
+          <a
+            href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            licence libre AGPLv3
+            <span className="sr-only"> (nouvel onglet)</span>
+          </a>{" "}
+          et, le cas échéant, par les conditions internes propres à leur
+          organisation hôte.
         </p>
       </LegalSection>
 

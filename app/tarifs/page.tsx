@@ -26,6 +26,8 @@ import type { PlanId } from "@/lib/plans";
 import PricingSimulator from "@/components/PricingSimulator";
 import HexBackdrop from "@/components/HexBackdrop";
 import PricingCarousel from "@/components/PricingCarousel";
+import LienVersDemo from "@/components/LienVersDemo";
+import { estInstanceDemo, lienDemo } from "@/lib/demo-mode/lien-demo";
 import {
   SoftwareApplicationJsonLd,
   FaqJsonLd,
@@ -165,6 +167,8 @@ export default async function TarifsPage({
     });
     currentPlan = (tenant?.plan as PlanId | undefined) ?? null;
   }
+
+  const demo = lienDemo(await estInstanceDemo());
 
   return (
     <main id="main-content" className="overflow-x-hidden animate-fadeIn">
@@ -426,9 +430,9 @@ export default async function TarifsPage({
           <p className="text-xs text-center text-gray-500 mt-8">
             Tous les prix sont TTC, TVA française 20 % incluse : le prix affiché
             est le prix prélevé. Vente directe sans essai gratuit (la{" "}
-            <Link href="/demo" className="underline">
+            <LienVersDemo demo={demo} className="underline" sansDemo="démo">
               démo
-            </Link>{" "}
+            </LienVersDemo>{" "}
             remplit ce rôle). Mensuel résiliable à tout moment, annuel =
             engagement 12 mois.
           </p>
@@ -848,9 +852,13 @@ export default async function TarifsPage({
             </Faq>
             <Faq question="Comment tester avant de payer ?">
               Pas d&apos;essai gratuit sur les paliers payants : la{" "}
-              <Link href="/demo" className="underline">
+              <LienVersDemo
+                demo={demo}
+                className="underline"
+                sansDemo="démo en ligne"
+              >
                 démo en ligne
-              </Link>{" "}
+              </LienVersDemo>{" "}
               (comptes pré-remplis, données fictives) couvre déjà ce besoin. Le
               plan{" "}
               <Link href="/inscription" className="underline">
@@ -931,12 +939,12 @@ export default async function TarifsPage({
             >
               🧭 Trouver mon profil
             </Link>
-            <Link
-              href="/demo"
+            <LienVersDemo
+              demo={demo}
               className="bg-white/10 backdrop-blur border-2 border-white/70 text-white font-bold px-6 sm:px-8 py-4 rounded-2xl hover:bg-white/20 transition"
             >
               🎮 Tester la démo publique
-            </Link>
+            </LienVersDemo>
             <a
               href="https://github.com/Humanix-Cybersecurity/Humanix-Academie"
               target="_blank"

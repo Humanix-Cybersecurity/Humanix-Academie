@@ -5,6 +5,11 @@
 
 import Link from "next/link";
 import HexBackdrop from "@/components/HexBackdrop";
+import {
+  estInstanceDemo,
+  lienDemo,
+  type LienDemo,
+} from "@/lib/demo-mode/lien-demo";
 
 export const metadata = {
   title: "Page introuvable - Humanix Académie",
@@ -12,19 +17,31 @@ export const metadata = {
     "Cette page n'existe pas (ou plus). Voici quelques chemins pour retrouver le tien.",
 };
 
-const REBONDS = [
+type Rebond = {
+  emoji: string;
+  label: string;
+  description: string;
+  href: string;
+  externe?: boolean;
+};
+
+const rebonds = (demo: LienDemo | null): Rebond[] => [
   {
     emoji: "🎯",
     label: "Apprendre",
     description: "Reprendre un module pédagogique",
     href: "/apprendre",
   },
-  {
-    emoji: "🎮",
-    label: "Démo",
-    description: "Tester la plateforme en 2 minutes",
-    href: "/demo",
-  },
+  ...(demo
+    ? [
+        {
+          emoji: "🎮",
+          label: "Démo",
+          description: "Tester la plateforme en 2 minutes",
+          ...demo,
+        },
+      ]
+    : []),
   {
     emoji: "💶",
     label: "Tarifs",
@@ -51,7 +68,9 @@ const REBONDS = [
   },
 ];
 
-export default function NotFound() {
+export default async function NotFound() {
+  const demo = lienDemo(await estInstanceDemo());
+
   return (
     <main id="main-content" className="overflow-x-hidden animate-fadeIn">
       <HexBackdrop intensity="soft" className="bg-humanix-soft">
@@ -78,10 +97,13 @@ export default function NotFound() {
 
       <div className="max-w-5xl mx-auto px-4 py-10">
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {REBONDS.map((r, idx) => (
+          {rebonds(demo).map((r, idx) => (
             <Link
               key={r.href}
               href={r.href}
+              {...(r.externe
+                ? { target: "_blank", rel: "noopener noreferrer" }
+                : {})}
               className="rounded-2xl border-2 border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 hover:border-accent-300 dark:hover:border-accent-500 hover:shadow-md hover:-translate-y-0.5 transition-all animate-slide-up flex items-start gap-3"
               style={{ animationDelay: `${idx * 60}ms` }}
             >
@@ -94,6 +116,9 @@ export default function NotFound() {
               <div className="min-w-0">
                 <p className="font-display font-extrabold text-primary-500 dark:text-accent-300 leading-tight mb-1">
                   {r.label}
+                  {r.externe && (
+                    <span className="sr-only"> (nouvel onglet)</span>
+                  )}
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                   {r.description}

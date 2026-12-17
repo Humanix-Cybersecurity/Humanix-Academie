@@ -130,7 +130,7 @@ const PROMESSES = [
       accent: "text-blue-800 dark:text-blue-300",
     },
     body: "Si ta boîte fait >500 salariés ou >100 M€ de CA, tu es directement exposé à un contrôle AFA. Défaut de formation = 1 M€ d'amende personne morale. La saison Fraude au Président (6 modules : FOVI, RIB, deepfake vocal, cas Pathé, double validation) est exactement ce que l'AFA cherche en preuve. Export OSCAL framework=SAPIN2 dans CISO Assistant en 1 clic.",
-    cta: { label: "Voir mapping Sapin II", href: "/securite/sapin2" },
+    cta: { label: "Voir mapping Sapin II", href: "/securite#grc" },
   },
 ];
 

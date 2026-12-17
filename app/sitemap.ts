@@ -14,7 +14,7 @@
 //
 // Priorites :
 //   - 1.0 : page d'accueil (la plus importante)
-//   - 0.9 : pages strategiques (tarifs, demo, comparatif, dpo)
+//   - 0.9 : pages strategiques (tarifs, comparatif, dpo)
 //   - 0.7 : pages identite (manifeste, sécurité, communaute, presse)
 //   - 0.5 : outils gratuits (audit-flash, cyber-meteo, anecdotes, observatoire)
 //   - 0.3 : pages legales (mentions, cgv, cgu, cookies, confidentialite)
@@ -42,9 +42,9 @@ const PAGES: SitemapEntry[] = [
   // Accueil
   { path: "/", priority: 1.0, changeFrequency: "weekly" },
 
-  // Pages strategiques
+  // Pages strategiques. Pas /demo : elle repond 404 hors de l'instance de
+  // demonstration, qui a son propre site.
   { path: "/tarifs", priority: 0.9, changeFrequency: "monthly" },
-  { path: "/demo", priority: 0.9, changeFrequency: "monthly" },
   { path: "/comparatif", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ressources", priority: 0.9, changeFrequency: "weekly" },
   { path: "/dpo", priority: 0.9, changeFrequency: "monthly" },
