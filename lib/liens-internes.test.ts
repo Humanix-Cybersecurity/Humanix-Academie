@@ -9,8 +9,8 @@
 // porte s'affiche tres bien.
 //
 // Deux regles, lues dans le code source :
-//   1. tout href et toute redirection interne correspondent a une route de
-//      app/ ou a un fichier de public/ ;
+//   1. tout href, toute redirection interne et toute adresse du plan du site
+//      correspondent a une route de app/ ou a un fichier de public/ ;
 //   2. /demo ne s'ecrit en dur que la ou l'instance a deja ete verifiee.
 //      Partout ailleurs, passer par lib/demo-mode/lien-demo.ts.
 
@@ -111,11 +111,13 @@ function liensInternes(chemin: string, texte: string) {
     chemin.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const liens: { lien: string; ou: string }[] = [];
+  // Le plan du site range ses adresses sous `path`.
+  const cle = chemin === "app/sitemap.ts" ? "path" : "href";
   const visiter = (noeud: ts.Node) => {
     let trouves: string[] = [];
     if (
       (ts.isJsxAttribute(noeud) || ts.isPropertyAssignment(noeud)) &&
-      noeud.name.getText() === "href"
+      noeud.name.getText() === cle
     )
       trouves = valeurs(noeud.initializer);
     else if (ts.isCallExpression(noeud) && estNavigation(noeud))

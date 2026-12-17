@@ -129,7 +129,10 @@ const PROMESSES = [
       ring: "border-blue-300 dark:border-blue-900/40",
       accent: "text-blue-800 dark:text-blue-300",
     },
-    body: "Si ta boîte fait >500 salariés ou >100 M€ de CA, tu es directement exposé à un contrôle AFA. Défaut de formation = 1 M€ d'amende personne morale. La saison Fraude au Président (6 modules : FOVI, RIB, deepfake vocal, cas Pathé, double validation) est exactement ce que l'AFA cherche en preuve. Export OSCAL framework=SAPIN2 dans CISO Assistant en 1 clic.",
+    // Article 17 de la loi 2016-1691, relu le 2026-12-17 sur le texte vote par
+    // le Parlement : les deux seuils se cumulent, et la formation vise la
+    // corruption, pas la fraude au virement.
+    body: "Au moins 500 salariés et plus de 100 M€ de chiffre d'affaires, dans ta société ou son groupe français : l'article 17 impose de former les cadres et le personnel les plus exposés à la corruption. Après un contrôle de l'AFA, la sanction peut atteindre 1 M€ pour l'entreprise et 200 000 € pour une personne physique. La saison Anti-corruption y consacre 6 modules, dont cadeaux, conflits d'intérêts, tiers et alerte interne. Les preuves s'exportent vers CISO Assistant.",
     cta: { label: "Voir mapping Sapin II", href: "/securite#grc" },
   },
 ];
