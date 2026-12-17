@@ -54,9 +54,9 @@ export default function AutomationsForm({ initial }: { initial: Initial }) {
       <ToggleRow
         checked={force2FA}
         onChange={setForce2FA}
-        title="Forcer la 2FA au prochain login"
-        consequence="Si l'user n'a pas encore configuré le 2FA, on positionne User.mfaForced=true. Au prochain login, il devra configurer le 2FA pour pouvoir continuer à utiliser ses comptes pro."
-        impact="Impact moyen - l'user doit consacrer 2-3 min pour configurer son authenticator avant sa prochaine session."
+        title="Forcer la double authentification"
+        consequence="Les personnes visées doivent prouver un second facteur dès leur prochaine connexion, quelle que soit la voie (mot de passe, lien magique, SSO). Si la 2FA n'est pas encore configurée, elles la mettent en place à ce moment-là avant de continuer."
+        impact="Impact moyen : deux à trois minutes pour installer une application d'authentification, une seule fois."
       />
       <ToggleRow
         checked={revokeSession}

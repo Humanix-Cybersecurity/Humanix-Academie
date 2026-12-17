@@ -41,6 +41,7 @@ import {
 } from "@/lib/tenant-community";
 import { readInscriptionIntent } from "@/lib/inscription-intent";
 import { isDevMode } from "@/lib/dev-mode";
+import { needsMfaStepUp } from "@/lib/mfa/step-up";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
 
@@ -853,12 +854,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         tenantId?: string;
         role?: string;
         name?: string | null;
+        mfaPending?: boolean;
       };
       user?: {
         id?: string;
       };
+      account?: { provider?: string } | null;
     }) {
-      const { token, user } = params;
+      const { token, user, account } = params;
       if (user) {
         const dbUser = await db.user.findUnique({
           where: { id: user.id as string },
@@ -868,6 +871,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             role: true,
             name: true,
             isActive: true,
+            mfaEnabled: true,
+            mfaForced: true,
           },
         });
         if (dbUser && dbUser.isActive) {
@@ -875,6 +880,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.tenantId = dbUser.tenantId;
           token.role = dbUser.role;
           token.name = dbUser.name;
+          // Second facteur : selon la voie de connexion, la session doit
+          // encore prouver un code (lien magique / SSO avec 2FA active, ou
+          // 2FA imposee non configuree). Le mot de passe l'a deja verifie,
+          // la cle d'acces est un facteur fort. Cf. lib/mfa/step-up.ts.
+          token.mfaPending = needsMfaStepUp({
+            provider: account?.provider,
+            mfaEnabled: dbUser.mfaEnabled,
+            mfaForced: dbUser.mfaForced,
+          });
         }
       } else if (token.uid) {
         const dbUser = await db.user.findUnique({
@@ -892,11 +906,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           delete token.tenantId;
           delete token.role;
           delete token.name;
+          delete token.mfaPending;
         } else {
           token.uid = dbUser.id;
           token.tenantId = dbUser.tenantId;
           token.role = dbUser.role;
           token.name = dbUser.name;
+          // On NE recalcule PAS mfaPending ici : il est fige a la connexion.
+          // Une fois le second facteur prouve, c'est le cookie mfa_fresh qui
+          // ouvre l'acces (cf. le garde du layout racine), pas ce drapeau.
         }
       }
       return token;
@@ -909,6 +927,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           session.user.tenantId = token.tenantId as string;
           session.user.role = token.role as string;
           session.user.name = (token.name as string) ?? session.user.name;
+          // Second facteur encore a prouver (cf. lib/mfa/step-up.ts). Le
+          // layout racine s'en sert pour renvoyer vers /connexion/2fa.
+          session.user.mfaPending = token.mfaPending === true;
         } else if (user) {
           const dbUser = await db.user.findUnique({
             where: { id: user.id },
@@ -919,6 +940,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             session.user.tenantId = dbUser.tenantId;
             session.user.role = dbUser.role;
             session.user.name = dbUser.name ?? session.user.name;
+            session.user.mfaPending = false;
           }
         }
       }
