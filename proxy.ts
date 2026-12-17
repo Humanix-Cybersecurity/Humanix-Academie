@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Proxy Next.js (edge runtime) - 3 responsabilites distinctes.
+// Proxy Next.js (edge runtime) - 4 responsabilites distinctes.
 //
 // Note : depuis Next.js 16, le fichier "middleware.ts" est renomme
 // "proxy.ts" (la fonction exportee s'appelle `proxy`).
@@ -32,12 +32,16 @@
 //      `nonce={nonce}` pour etre execute. Tout autre script inline est
 //      bloque par le navigateur -> protection forte contre XSS reflechi.
 //
+//   4. DEMO HORS DES MOTEURS DE RECHERCHE
+//      Sur l'instance de demonstration, un en-tete `X-Robots-Tag: noindex`.
+//
 // On ne valide PAS la signature du cookie ici (ca demanderait d'importer
 // next-auth dans l'edge runtime - couteux et bloque par Prisma adapter).
 // Le but est juste de rejeter le cas evident "aucun cookie".
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 import { extractTenantSlug, getRootDomain } from "@/lib/subdomain-tenant";
 
 /**
@@ -216,6 +220,14 @@ export function proxy(req: NextRequest) {
     "Cross-Origin-Resource-Policy",
     isOpenGraphImage ? "cross-origin" : "same-origin",
   );
+
+  // === 5. LA DEMO HORS DES MOTEURS DE RECHERCHE ===
+  // Elle sert les memes pages que la production, sous un autre nom : indexee,
+  // elle lui fait concurrence. L'en-tete couvre tout, images et PDF compris,
+  // et l'emporte sur la balise « index » des pages, car un moteur suit la
+  // consigne la plus stricte. Ne pas la doubler d'un Disallow dans
+  // app/robots.ts : un robot qui n'ouvre pas la page ne lit pas la consigne.
+  if (estInstanceDeDemo()) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 

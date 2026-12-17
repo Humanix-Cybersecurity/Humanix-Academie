@@ -21,7 +21,7 @@
 
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
-import { estInstanceDemo } from "@/lib/demo-mode/lien-demo";
+import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
 import {
   cheminFiche,
   cheminMission,
@@ -44,7 +44,7 @@ const PAGES: SitemapEntry[] = [
   { path: "/", priority: 1.0, changeFrequency: "weekly" },
 
   // Pages strategiques. Pas /demo : elle repond 404 hors de l'instance de
-  // demonstration, qui l'annonce elle-meme (voir plus bas).
+  // demonstration.
   { path: "/tarifs", priority: 0.9, changeFrequency: "monthly" },
   { path: "/comparatif", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ressources", priority: 0.9, changeFrequency: "weekly" },
@@ -131,11 +131,8 @@ export const dynamic = "force-dynamic";
 // n'en ont pas, leur date n'est connue nulle part. Les articles non plus :
 // leur updatedAt change a chaque lecture, avec le compteur de vues.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // La demo sert les memes pages que la production. Elle n'annonce que la
-  // seule qui lui est propre, pour ne pas lui faire concurrence.
-  if (await estInstanceDemo()) {
-    return [{ url: `${PROD_URL}/demo`, changeFrequency: "monthly" }];
-  }
+  // La demo est hors des moteurs de recherche (cf. proxy.ts) : rien a annoncer.
+  if (estInstanceDeDemo()) return [];
 
   return [
     ...PAGES.map((p) => ({
