@@ -1,133 +1,120 @@
-# Conformité Loi Sapin II - Article 17
+# Loi Sapin II, article 17
 
-> Humanix Académie est, à notre connaissance, la **seule plateforme SAT/HRM
-> francophone** qui adresse explicitement les obligations de **formation
-> anti-corruption** de la loi Sapin II en plus de la conformité RGPD/NIS2.
+> Humanix Académie couvre **une** des huit mesures de l'article 17 : la
+> formation (mesure 6), par la saison « Anti-corruption (Sapin II) ». Les sept
+> autres relèvent de l'entreprise.
 
-## C'est quoi Sapin II et pourquoi c'est notre cheval de bataille
+## Ce que la loi impose
 
-**Loi n° 2016-1691 du 9 décembre 2016** relative à la transparence, à la
-lutte contre la corruption et à la modernisation de la vie économique.
+L'article 17 de la loi n° 2016-1691 du 9 décembre 2016 s'applique aux
+entreprises d'**au moins 500 salariés ET de plus de 100 M€ de chiffre
+d'affaires**, seules ou dans un groupe dont la société mère a son siège en
+France. Depuis la loi du 13 juin 2025 contre le narcotrafic, il s'applique aussi,
+**quelle que soit leur taille**, aux exploitants d'installations portuaires qui
+traitent des conteneurs.
 
-L'**Article 17** rend obligatoire, pour les entreprises d'**au moins 500
-salariés ET de plus de 100 M€ de chiffre d'affaires** (seules ou au niveau de
-leur groupe, filiales comprises), la mise en place de **8 mesures
-anti-corruption** :
+Il impose huit mesures contre la corruption et le trafic d'influence :
 
-| #   | Mesure                                                       | Couvert par Humanix                                           |
-| --- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| 1   | Code de conduite                                             | ❌ (rédaction juridique, hors scope)                          |
-| 2   | Dispositif d'alerte interne (whistleblowing)                 | ❌ (outils dédiés Whispli, etc.)                              |
-| 3   | **Cartographie des risques de corruption**                   | ✅ Volet humain : score d'exposition à la fraude/manipulation |
-| 4   | Procédure d'évaluation des tiers (KYC)                       | ❌ (outils KYS dédiés)                                        |
-| 5   | Procédures de contrôle comptable                             | ❌ (ERP)                                                      |
-| 6   | **Dispositif de formation des cadres et personnels exposés** | ✅✅✅ **PILIER CENTRAL HUMANIX**                             |
-| 7   | **Régime disciplinaire**                                     | ✅ Trace tamper-proof acceptation charte cyber + fraude       |
-| 8   | **Dispositif de contrôle et évaluation interne**             | ✅ Taux signalement phishing + rapports trimestriels          |
+| #   | Mesure                                                      | Humanix                                                                                      |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | Code de conduite, intégré au règlement intérieur            | Non                                                                                          |
+| 2   | Dispositif d'alerte interne                                 | Non                                                                                          |
+| 3   | Cartographie des risques                                    | Non. Elle est propre à l'entreprise, et sert à choisir les groupes à former                  |
+| 4   | Évaluation des clients, fournisseurs et intermédiaires      | Non                                                                                          |
+| 5   | Contrôles comptables                                        | Non                                                                                          |
+| 6   | **Formation des cadres et des personnels les plus exposés** | **Oui**                                                                                      |
+| 7   | Régime disciplinaire                                        | Non. Humanix n'enregistre ni le code de conduite de l'entreprise ni l'acceptation de ce code |
+| 8   | Contrôle et évaluation interne de ces mesures               | Non. Humanix n'y apporte que le suivi de la formation                                        |
 
-→ Sur les 8 mesures, **4 sont directement couvertes par Humanix** dont **la mesure 6 est notre raison d'être**.
+L'Agence française anticorruption (AFA) contrôle le respect de ces mesures, sur
+documents et sur place. En cas de manquement, elle peut adresser un
+avertissement ou saisir sa commission des sanctions. Celle-ci peut imposer des
+corrections, infliger **jusqu'à 200 000 €** à une personne physique et **1 M€** à
+une personne morale, et ordonner la publication de sa décision.
 
-## Sanctions encourues
+## Ce que l'AFA attend de la formation
 
-- **Personne morale** : jusqu'à **1 000 000 €** d'amende
-- **Personne physique** (dirigeant) : jusqu'à 200 000 € + peines pénales
-- **Contrôles AFA** (Agence française anticorruption) : sur dossier ou inopinés
-- **Avertissement public** ou **mise en demeure** publiée sur le site de l'AFA → réputation
+Ses recommandations ne créent pas d'obligation juridique (paragraphe 8), mais
+elles disent comment l'agence lit la loi :
 
-L'AFA a déjà publié plusieurs **avertissements publics** pour défaut de programme de formation. C'est un risque concret, pas théorique.
+- former l'ensemble des cadres et les personnes les plus exposées, identifiées à
+  partir de la cartographie des risques (180 et 189) ;
+- mettre au programme le code de conduite et le dispositif d'alerte **de
+  l'entreprise** (193) : Humanix ne les connaît pas, c'est à elle de les
+  présenter ;
+- former à l'arrivée, puis régulièrement (195) ;
+- suivre le taux de couverture du public visé et le nombre d'heures de formation
+  (199).
 
-## Ce qu'on couvre concrètement
+## La saison « Anti-corruption (Sapin II) »
 
-### Saison « Fraude au président » (déjà au catalogue)
+Six modules : cadeaux et invitations, conflits d'intérêts, paiements de
+facilitation, évaluation des tiers, dispositif d'alerte, corruption visant les
+accès et les données.
 
-```
-content/saisons/fraude-president/
-├── 01-mecanisme.mdx           Comment fonctionne l'arnaque (cas Pathé 19M€)
-├── 02-faux-virement.mdx       Faux ordre de virement (FOVI)
-├── 03-changement-rib.mdx      Faux fournisseur, RIB modifié en urgence
-├── 04-deepfake-vocal.mdx      IA voix clonée (cas Arup 25M$)
-├── 05-double-validation.mdx   Procédure de validation 4-eyes
-└── 06-cas-pathe.mdx           Étude de cas réelle 2018 - 19M€ détournés
-```
+Elle fait partie du catalogue commercial. Une instance qui n'a pas ce catalogue
+n'a pas cette saison : la mesure 6 y est « non évaluée ».
 
-C'est **exactement** le cœur de cible Sapin II : ces 6 modules forment les
-collaborateurs (DAF, comptabilité, RH, exécutifs) aux mécanismes de
-manipulation par lesquels la corruption ciblée s'opère.
+La saison « Fraude au président » n'entre pas dans le calcul. Elle apprend à
+reconnaître une escroquerie dont l'entreprise est victime, ce que l'article 17
+ne vise pas. Elle reste utile aux mêmes équipes.
 
-### Modules complémentaires alignés
+## Comment la mesure 6 est évaluée
 
-| Module                                   | Lien Sapin II                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------- |
-| `phishing/06-spear-phishing.mdx`         | Phishing ciblé exec = vecteur principal de la fraude au président |
-| `phishing/05-vishing.mdx`                | Appel manipulé du « DAF » exigeant un virement urgent             |
-| `donnees-sensibles/03-fuite-72h.mdx`     | Notification AFA en cas de soupçon de corruption                  |
-| `dpo-quotidien/06-mutualisation-pme.mdx` | Programme conformité partagé inter-PME                            |
+Le taux est le nombre de modules de cette saison terminés, rapporté au nombre de
+modules attendus. Le reste du catalogue n'y change rien.
 
-### Génération de preuves pour l'AFA
+- **Qui compte** : les comptes actifs d'apprenant et d'encadrement des groupes à
+  qui la saison est prescrite. Sans groupe, toute l'organisation.
+- **Statut** : conforme à partir de 80 %, partiel à partir de 50 %. Ces seuils
+  sont ceux de Humanix : ni la loi ni l'AFA n'en fixent.
+- **Non évaluée** : si la saison est absente ou désactivée, ou s'il n'y a
+  personne à former.
 
-En cas de contrôle AFA, l'entreprise doit fournir :
+Les mesures 3, 7 et 8 figurent dans la grille, « non évaluées », avec la raison.
+Elles ne comptent jamais comme couvertes : le référentiel Sapin II affiche donc
+au mieux une mesure sur quatre.
 
-1. **Liste des collaborateurs exposés** (DAF, compta, RH, exécutifs)
-2. **Preuve de formation** par collaborateur (certificat individuel timestampé)
-3. **Score de couverture** (taux de complétion des modules pertinents)
-4. **Plan de formation continue** (rappel annuel)
+## Mise en place
 
-Humanix génère tout ça automatiquement via :
+1. **Groupes** (`/admin/groupes`) : réunir les cadres et les personnes exposées
+   d'après la cartographie des risques.
+2. **Modules** (`/admin/modules`) : sur la saison Anti-corruption, cocher ces
+   groupes dans « Pour qui ».
+3. **Heatmap métier** (`/admin/analytics/heatmap`) : suivre chaque groupe. Une
+   case donne la liste nominative en CSV, avec les modules terminés par
+   personne.
+4. **Référentiels** (`/admin/conformite`) : lire le statut, et la note qui dit
+   sur qui porte le taux.
+
+Les preuves partent vers CISO Assistant par le connecteur
+(`/admin/integrations/ciso-assistant`), ou se lisent par l'API :
 
 ```bash
-# Export OSCAL (document valide au schéma officiel du NIST ; pour
-# CISO Assistant, le format par défaut `ciso-assistant-v1`)
-GET /api/v1/evidence-export?framework=SAPIN2&format=oscal-v1
+# Format par défaut : CISO Assistant
+GET /api/v1/evidence-export?framework=SAPIN2
 
-# Rapport PDF dédié pour audit AFA
-GET /api/admin/conformity-report?framework=SAPIN2&format=pdf
+# Document OSCAL, valide au schéma officiel du NIST
+GET /api/v1/evidence-export?framework=SAPIN2&format=oscal-v1
 ```
 
-Le mapping technique est dans `lib/mapping-grc.ts → const SAPIN2`.
+La correspondance est dans `lib/mapping-grc.ts` (constante `SAPIN2`), le calcul
+dans `lib/conformite/saison-prescrite.ts`.
 
-## Argumentaire commercial DAF
+## Comment en parler
 
-Le DAF (Directeur Administratif et Financier) est **personnellement exposé** aux conséquences d'un défaut Sapin II :
+- Dire que Humanix couvre la formation de l'article 17. Ne pas dire qu'il rend
+  conforme à la loi Sapin II.
+- Ne pas présenter le plafond de 1 M€ comme l'amende d'un défaut de formation :
+  il vaut pour l'ensemble des huit mesures.
 
-- Co-signature des virements → impliqué dans la chaîne de vérification
-- Responsable de la procédure de contrôle interne (mesure 8)
-- Premier audité lors d'un contrôle AFA
+## Sources
 
-**Les arguments qui résonnent** :
-
-- « Humanix forme vos équipes compta + RH au coût d'**une journée de la prestation Big Four** »
-- « Vous générez les preuves AFA en 3 clics, pas en 3 semaines »
-- « La saison Fraude au Président est plus précise que les modules Sapin II génériques des concurrents (cas Pathé, cas Arup, deepfake vocal) »
-- « Mistral Voxtral simule un appel vishing crédible - vos managers entendent CE que vraisemblablement ils entendront »
-
-## Périmètre out-of-scope (à dire honnêtement)
-
-Humanix **ne se substitue pas** à :
-
-- **Compliance Officer** (humain, pour décider du périmètre + revoir les cas)
-- **Outils GRC** (CISO Assistant, Eramba, MetricStream - pour suivre les contrôles 1, 4, 5)
-- **ERP financier** (Sage, SAP - pour la mesure 5 contrôle comptable)
-- **Plateforme whistleblowing** (Whispli, EQS - pour la mesure 2)
-
-On est **complémentaires**. La table de mapping `lib/mapping-grc.ts` documente
-explicitement ce qu'on couvre (`controls`) et ce qu'on ne couvre pas (`outOfScope`)
-pour éviter toute surcote.
-
-## Liens utiles
-
-- Texte de loi : https://www.legifrance.gouv.fr/loda/id/JORFTEXT000033558528/
-- AFA - Recommandations 2021 : https://www.agence-francaise-anticorruption.gouv.fr/
-- Référentiel AFA évaluation des tiers : https://www.agence-francaise-anticorruption.gouv.fr/fr/recommandations
-- ISO 37001 (système de management anti-corruption, complémentaire) : https://www.iso.org/standard/65034.html
-
-## Roadmap
-
-| Item                                                       | Statut                                        |
-| ---------------------------------------------------------- | --------------------------------------------- |
-| Framework `SAPIN2` dans `lib/mapping-grc.ts`               | ✅                                            |
-| Saison fraude-president (6 modules)                        | ✅                                            |
-| Export OSCAL `framework=SAPIN2`                            | ✅ (via `/api/v1/evidence-export`)            |
-| Rapport PDF dédié AFA                                      | ⏳ (générique fonctionne, dédié à venir)      |
-| Module « Plan de formation continue » avec rappels annuels | ⏳                                            |
-| Intégration native CISO Assistant pour Sapin II            | ⏳ (ISO/NIS2 déjà OK, ajout Sapin II Q3 2026) |
-| Saison dédiée « Whistleblowing safe » (mesure 2)           | ⏳                                            |
+- [Loi n° 2016-1691 du 9 décembre 2016](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000033558528/)
+  sur Légifrance. L'article 17 a été relu le 17 décembre 2026 dans le
+  [texte voté par le Parlement](https://www.assemblee-nationale.fr/14/ta/ta0830.asp).
+- Loi n° 2025-532 du 13 juin 2025, article 54, III, qui ajoute les exploitants
+  portuaires à l'article 17. Lue le même jour dans le
+  [texte définitif](https://www.assemblee-nationale.fr/dyn/17/textes/l17t0102_texte-adopte-seance.pdf).
+- [Recommandations de l'AFA](https://www.agence-francaise-anticorruption.gouv.fr/acteurs-economiques/les-recommandations-de-lafa-acteurs-economiques),
+  version du 4 décembre 2020, avis NOR ECOZ2035293V.

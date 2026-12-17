@@ -200,6 +200,58 @@ export function noteDesPieces(
   return phrases.length > 0 ? phrases.join(" ") : null;
 }
 
+/**
+ * La phrase qui dit sur qui porte le taux d'une saison prescrite, ou pourquoi
+ * il n'y en a pas. Null si le controle n'est pas juge sur une saison.
+ */
+export function noteDeLaSaison(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+): string | null {
+  const indicateur = control.artifacts.find(
+    (a) => a.source === "saison_prescrite",
+  );
+  if (!indicateur) return null;
+  const suivi = metrics.prescribedSeasons[String(indicateur.filter?.saison)];
+  const nonEvaluee = (raison: string) =>
+    `${raison} : la mesure n'est pas évaluée.`;
+  if (!suivi)
+    return nonEvaluee("Saison absente du catalogue de l'organisation");
+  if (!suivi.active) return nonEvaluee("Saison désactivée par l'organisation");
+  if (suivi.episodes === 0) return nonEvaluee("Saison sans module publié");
+  if (suivi.people === 0)
+    return nonEvaluee(
+      suivi.targeted
+        ? "Saison prescrite à des groupes sans compte actif"
+        : "Aucun compte actif à former",
+    );
+  const personnes = `${suivi.people} personne${suivi.people > 1 ? "s" : ""}`;
+  const bilan = `modules terminés : ${suivi.completedEpisodes} sur ${suivi.people * suivi.episodes}`;
+  return suivi.targeted
+    ? `Saison prescrite aux groupes choisis par l'organisation (${personnes}, ${bilan}).`
+    : `Saison prescrite à aucun groupe : le taux porte sur toute l'organisation (${personnes}, ${bilan}). La prescrire aux cadres et aux personnes exposées limite le calcul à ce public.`;
+}
+
+/**
+ * La note de portee d'un controle, suivie de ce qui dit d'ou vient son
+ * statut. L'ecran, l'export et CISO Assistant racontent la meme chose.
+ */
+export function noteDuControle(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+  pieces: PiecesOrganisation,
+): string | undefined {
+  return (
+    [
+      control.scopeNote,
+      noteDesPieces(control, pieces),
+      noteDeLaSaison(control, metrics),
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined
+  );
+}
+
 /** Une preuve de l'export : un controle, son statut, ses pieces. */
 export type Preuve = {
   control_ref: string;
@@ -236,9 +288,7 @@ export function construirePreuves(opts: {
     .filter((c) => !controlsFilter || controlsFilter.has(c.ref))
     .map((control) => {
       const { status, score } = evaluerControle(control, metrics, pieces);
-      const note = [control.scopeNote, noteDesPieces(control, pieces)]
-        .filter(Boolean)
-        .join(" ");
+      const note = noteDuControle(control, metrics, pieces);
 
       const artifacts = control.artifacts.map((a) => {
         const value =

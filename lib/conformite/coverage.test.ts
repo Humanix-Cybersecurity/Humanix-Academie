@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { frameworkCoverage } from "./coverage";
 import type { GrcMetrics } from "@/lib/grc-metrics";
 import type { PiecesOrganisation } from "./preuves";
+import type { SuiviSaison } from "./saison-prescrite";
 
 function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
   return {
@@ -20,33 +21,102 @@ function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
     marketplaceModulesActive: 0,
     modulesBySlug: {},
     modulesByCategory: {},
+    prescribedSeasons: {},
     ...overrides,
   };
 }
 
 describe("frameworkCoverage - Sapin II", () => {
-  it("tout couvert quand les métriques dépassent les seuils", () => {
+  const saison = (surcharge: Partial<SuiviSaison> = {}) => ({
+    prescribedSeasons: {
+      "sapin2-conformite": {
+        title: "Anti-corruption (Sapin II)",
+        active: true,
+        targeted: true,
+        people: 5,
+        episodes: 6,
+        completedEpisodes: 27,
+        completionRate: 0.9,
+        ...surcharge,
+      },
+    },
+  });
+  const statuts = (m: GrcMetrics) =>
+    Object.fromEntries(
+      frameworkCoverage("SAPIN2", m).controls.map((c) => [c.ref, c.status]),
+    );
+  const formation = (m: GrcMetrics) =>
+    frameworkCoverage("SAPIN2", m).controls.find(
+      (c) => c.ref === "art-17-II-6",
+    )!;
+
+  it("une cybersécurité parfaite ne prouve rien contre la corruption", () => {
+    // Avant : quatre mesures couvertes et 100 %, sans un module
+    // anti-corruption terminé, ni même au catalogue.
     const cov = frameworkCoverage(
       "SAPIN2",
-      metrics({
-        tenantScore: 0.9,
-        completionRate: 0.9,
-        phishingReportRate: 0.9,
-      }),
+      metrics({ tenantScore: 1, completionRate: 1, phishingReportRate: 1 }),
     );
-    // 4 contrôles mappés, tous compliant -> 100 %
-    expect(cov.summary.total).toBe(4);
-    expect(cov.summary.compliant).toBe(4);
-    expect(cov.summary.coveragePct).toBe(100);
+    expect(cov.summary).toMatchObject({
+      total: 4,
+      assessed: 0,
+      compliant: 0,
+      coveragePct: 0,
+    });
   });
 
-  it("insuffisant quand les métriques sont à zéro (mais le documentaire reste couvert)", () => {
-    const cov = frameworkCoverage("SAPIN2", metrics());
-    // art-17-II-7 est documentaire (pas de metric) -> compliant par construction
-    expect(cov.summary.compliant).toBe(1);
-    expect(cov.summary.nonCompliant).toBe(3);
-    // (1 + 0.5*0) / 4 = 25 %
-    expect(cov.summary.coveragePct).toBe(25);
+  it("la saison Anti-corruption suivie couvre la formation, et elle seule", () => {
+    const m = metrics(saison());
+    expect(statuts(m)).toEqual({
+      "art-17-II-3": "not_assessed",
+      "art-17-II-6": "compliant",
+      "art-17-II-7": "not_assessed",
+      "art-17-II-8": "not_assessed",
+    });
+    expect(frameworkCoverage("SAPIN2", m).summary.coveragePct).toBe(25);
+    expect(formation(m).score).toBe(0.9);
+  });
+
+  it("le statut suit le taux de la saison", () => {
+    const pour = (completionRate: number) =>
+      formation(metrics(saison({ completionRate }))).status;
+    expect([0.8, 0.79, 0.5, 0.49, 0].map(pour)).toEqual([
+      "compliant",
+      "partial",
+      "partial",
+      "non_compliant",
+      "non_compliant",
+    ]);
+  });
+
+  it("la note dit sur qui porte le taux", () => {
+    expect(formation(metrics(saison())).scopeNote).toContain(
+      "prescrite aux groupes choisis par l'organisation (5 personnes, modules terminés : 27 sur 30).",
+    );
+    expect(
+      formation(metrics(saison({ targeted: false, people: 1 }))).scopeNote,
+    ).toContain("toute l'organisation (1 personne, ");
+  });
+
+  it("sans chiffre, la formation n'est pas évaluée et la note dit pourquoi", () => {
+    const rien = { completionRate: null, completedEpisodes: 0 };
+    const cas: [GrcMetrics, string][] = [
+      [metrics(), "Saison absente du catalogue"],
+      [metrics(saison({ ...rien, active: false })), "Saison désactivée"],
+      [metrics(saison({ ...rien, episodes: 0 })), "Saison sans module publié"],
+      [
+        metrics(saison({ ...rien, people: 0 })),
+        "des groupes sans compte actif",
+      ],
+      [
+        metrics(saison({ ...rien, people: 0, targeted: false })),
+        "Aucun compte actif à former",
+      ],
+    ];
+    for (const [m, raison] of cas) {
+      expect(formation(m).status, raison).toBe("not_assessed");
+      expect(formation(m).scopeNote).toContain(raison);
+    }
   });
 
   it("expose les 4 contrôles hors périmètre Humanix (honnêteté)", () => {
@@ -55,13 +125,6 @@ describe("frameworkCoverage - Sapin II", () => {
     const refs = cov.outOfScope.map((o) => o.ref);
     expect(refs).toContain("art-17-II-1"); // code de conduite
     expect(refs).toContain("art-17-II-2"); // alerte interne
-  });
-
-  it("le contrôle formation (mesure 6) porte un scopeNote", () => {
-    const cov = frameworkCoverage("SAPIN2", metrics({ completionRate: 1 }));
-    const formation = cov.controls.find((c) => c.ref === "art-17-II-6");
-    expect(formation?.status).toBe("compliant");
-    expect(formation?.scopeNote).toBeTruthy();
   });
 });
 

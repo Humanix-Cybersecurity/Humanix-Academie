@@ -82,6 +82,7 @@ function metriques(surcharge: Partial<GrcMetrics> = {}): GrcMetrics {
     marketplaceModulesActive: 1,
     modulesBySlug: {},
     modulesByCategory: {},
+    prescribedSeasons: {},
     ...surcharge,
   };
 }
@@ -113,16 +114,19 @@ function ancienneRegle(c: ControlMapping, m: GrcMetrics): EvidenceStatus {
   return isDocumentaryOnly(c) ? "compliant" : "not_assessed";
 }
 
-// Cinq controles n'ont AUCUN artefact : leur propre note les dit hors du
-// perimetre de Humanix (acces Internet, segmentation du reseau...). Comme
-// `[].every(...)` vaut vrai, ils etaient pourtant « conformes par
-// construction » dans tous les exports. Ils ne sont plus evalues, quelles que
-// soient les traces de l'organisation.
+// Huit controles n'ont AUCUN artefact : leur propre note les dit hors du
+// perimetre de Humanix (acces Internet, segmentation du reseau, regime
+// disciplinaire...). Comme `[].every(...)` vaut vrai, la regle d'avant les
+// dirait « conformes par construction » dans tous les exports. Ils ne sont pas
+// evalues, quelles que soient les traces de l'organisation.
 const SANS_ARTEFACT = [
   { cle: "ANSSI-HG M9", statut: "not_assessed" },
   { cle: "ANSSI-HG M19", statut: "not_assessed" },
   { cle: "ANSSI-HG M22", statut: "not_assessed" },
   { cle: "ANSSI-HG M25", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-3", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-7", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-8", statut: "not_assessed" },
   { cle: "SOC2 CC1.2", statut: "not_assessed" },
 ];
 const parCle = (a: { cle: string }, b: { cle: string }) =>
@@ -220,7 +224,7 @@ describe("statut d'un controle", () => {
     }
   });
 
-  it("avec toutes les traces, seuls ces cinq controles changent", () => {
+  it("avec toutes les traces, seuls ces huit controles changent", () => {
     expect(CONTROLES.length).toBeGreaterThan(90);
     expect(changements(TOUTES)).toEqual(attendus());
   });
