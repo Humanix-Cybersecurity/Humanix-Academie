@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Providers from "./providers";
 import HeaderBar from "@/components/HeaderBar";
 import PWAInstallButton from "@/components/PWAInstallButton";
@@ -22,6 +23,11 @@ import { buildTenantThemeCss } from "@/lib/branding/theme-css";
 import ScrollProgress from "@/components/ScrollProgress";
 import { isHexChatAvailable } from "@/lib/ai/provider";
 import { auth } from "@/lib/auth";
+import {
+  doitExigerStepUp,
+  verifyMfaFresh,
+  MFA_FRESH_COOKIE,
+} from "@/lib/mfa/step-up";
 // Polices brand self-hostées via Fontsource (npm packages, woff2 dans node_modules).
 // On importe les CSS qui déclarent les @font-face - bundlés au build par Next.js,
 // aucun fetch externe au runtime ni au build (vs next/font/google qui dépend
@@ -257,6 +263,27 @@ export default async function RootLayout({
   // la demo leur montrait « Hex est tombe : Non authentifie ». Les comptes
   // de demonstration, une fois connectes, gardent la fonctionnalite.
   const session = await auth();
+
+  // Garde du second facteur. Une session « en attente » (connexion par lien
+  // magique ou SSO alors que la 2FA est active, ou 2FA imposee pas encore
+  // configuree) n'ouvre rien tant que le code n'a pas ete prouve : on renvoie
+  // vers /connexion/2fa, sauf sur la page de step-up et le tunnel /connexion
+  // (sinon boucle). La preuve est le cookie signe mfa_fresh. Comme le layout
+  // racine enveloppe toutes les pages, ce garde couvre toutes les aires
+  // authentifiees d'un coup, y compris /apprendre qui n'a pas de layout.
+  // Cf. lib/mfa/step-up.ts.
+  if (session?.user?.mfaPending) {
+    const pathname = headersList.get("x-pathname") ?? "";
+    const jar = await cookies();
+    const cookieValide = verifyMfaFresh(
+      jar.get(MFA_FRESH_COOKIE)?.value,
+      session.user.id,
+    );
+    if (doitExigerStepUp({ mfaPending: true, cookieValide, pathname })) {
+      redirect(`/connexion/2fa?next=${encodeURIComponent(pathname)}`);
+    }
+  }
+
   const hexChatEnabled = isHexChatAvailable() && Boolean(session?.user?.id);
 
   // CSP nonce per-request : genere par proxy.ts (edge), recupere ici

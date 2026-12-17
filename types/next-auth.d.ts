@@ -17,6 +17,8 @@ declare module "next-auth" {
       id: string;
       tenantId: string;
       role: HumanixRole;
+      /** Second facteur encore a prouver pour cette session (lib/mfa/step-up). */
+      mfaPending?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -34,5 +36,7 @@ declare module "next-auth/jwt" {
     tenantId?: string;
     role?: HumanixRole;
     name?: string | null;
+    /** Second facteur encore a prouver (pose a la connexion, cf. lib/mfa/step-up). */
+    mfaPending?: boolean;
   }
 }

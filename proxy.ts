@@ -192,6 +192,12 @@ export function proxy(req: NextRequest) {
   const nonce = generateNonce();
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-csp-nonce", nonce);
+  // Chemin courant expose aux server components : le layout racine en a
+  // besoin pour le garde du second facteur (lib/mfa/step-up.ts), qui ne
+  // ferme pas la page de step-up ni le tunnel /connexion. On ecrase toujours
+  // un en-tete entrant forge par le client avant de poser la vraie valeur.
+  requestHeaders.delete("x-pathname");
+  requestHeaders.set("x-pathname", pathname);
   // SECURITE : on supprime TOUJOURS un x-tenant-slug entrant (forge par le
   // client) avant de poser le slug legitime derive du host. Sinon, sur le
   // domaine nu ou un sous-domaine reserve (slug=null), un header forge
