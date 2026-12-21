@@ -16,7 +16,7 @@
 # dehors, et l'analyse l'a signale le 2026-12-03. A faire quand l'analyse de
 # l'image signale un paquet systeme dont le correctif existe : changer la date,
 # rien d'autre.
-ARG PAQUETS_SYSTEME=2026-12-17
+ARG PAQUETS_SYSTEME=2026-12-21
 
 # Stage 1 : dependencies
 FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS deps
