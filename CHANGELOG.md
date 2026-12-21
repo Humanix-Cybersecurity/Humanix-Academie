@@ -6,6 +6,98 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.22.1] - 2026-12-21 🔒 BusyBox à jour dans l'image, deux durcissements côté serveur, et quatorze liens internes réparés
+
+Huit commits depuis la 1.22.0 (PR 1131 à 1133 et 1138 à 1142). L'analyse
+planifiée de l'image est rouge depuis le 19 décembre : Alpine a corrigé
+BusyBox le jour même de la 1.22.0, après la construction de son image, et
+l'image publiée ne change qu'au tag d'une version. Cette version lui donne le
+correctif. Elle renforce aussi les routes qui diffusent un flux et
+l'optimiseur d'images, embarque la version de sécurité de `nodemailer`, et
+corrige sur les pages publiques des liens morts et des affirmations fausses.
+**Aucun changement de schéma.**
+
+### Security
+
+- **BusyBox 1.37.0-r35 dans l'image.** L'analyse planifiée signale depuis le
+  19 décembre CVE-2026-124747 sur l'image de la 1.22.0 : un débordement de tas
+  dans la reprise d'un téléchargement FTP par `wget`. La nouvelle version le
+  corrige, ainsi que CVE-2026-38755 et CVE-2025-60876. Dans l'image de
+  l'application, `wget` ne sert qu'au contrôle de santé du conteneur, en HTTP
+  sur l'adresse locale : rien n'y reprend un téléchargement FTP. (#1141)
+- **Les routes qui diffusent un flux répondent elles-mêmes à `HEAD`.** Le
+  fichier audio d'un segment, le journal en direct de l'administration et le
+  suivi d'une synchronisation CISO Assistant appliquent à `HEAD` les mêmes
+  règles d'accès, les mêmes statuts et les mêmes en-têtes qu'à `GET`, sans
+  corps : aucun fichier n'est ouvert, aucun minuteur ni aucune lecture en base
+  ne démarre. Le journal en direct s'arrête aussi quand son lecteur l'annule.
+  Un test refuse toute route `GET` à flux qui n'exporte pas `HEAD`. (#1142)
+- **L'optimiseur d'images ne lit plus que les images statiques du produit.**
+  `/_next/image` n'accepte que les logos de `public/`, déclarés dans
+  `images.localPatterns` ; toute autre adresse du site est refusée avant
+  d'être lue. Le logo d'un espace en marque blanche n'est pas concerné, il est
+  rendu par une balise `img`. (#1142)
+- **`nodemailer` 10.6.7.** Version de sécurité du 13 décembre 2026 : deux avis
+  sur l'analyse des adresses, GHSA-2rr7-3r8j-j22f, de gravité haute, et
+  GHSA-7j7x-qp4q-rwj3, de gravité moyenne. Une adresse mal formée pouvait être
+  remise à une autre boîte que celle qu'un contrôle y lisait. Le produit
+  n'envoie par `nodemailer` que ce qui part par le serveur SMTP propre à un
+  espace ; le lien de connexion emprunte un autre canal. (#1139)
+
+### Fixed
+
+- **Quatorze liens internes menaient à une page absente.** Neuf visaient
+  `/demo`, qui n'existe que sur l'instance de démonstration : ailleurs, ils
+  ouvrent maintenant la démo publique dans un nouvel onglet, et disparaissent
+  sur une instance auto-hébergée qui n'a pas de démo. Le bouton
+  « Se déconnecter » des écrans de rattachement et d'accès délégué ferme
+  vraiment la session, puis rouvre la même demande. `/cgu`, `/presse` et
+  `/pour-les-daf` pointent vers des pages qui existent. Un test compare les
+  liens écrits dans le code aux routes et aux fichiers publics. (#1132)
+- **Le plan du site annonce les articles et les anecdotes.** Figé à la
+  construction de l'image, où la base n'est pas joignable, `/sitemap.xml`
+  n'annonçait aucun article de la librairie. Il est calculé à la demande, sans
+  les brouillons, et ne donne plus que des dates vraies. Sur la démo, il
+  n'annonce que `/demo`. (#1133)
+- **Sapin II : les deux seuils de l'article 17 se cumulent.** La page des DAF
+  écrivait « >500 salariés ou >100 M€ de CA ». Elle cite les deux seuils, la
+  sanction maximale et la saison « Anti-corruption (Sapin II) », et ne promet
+  plus d'import OSCAL dans CISO Assistant. (#1133)
+- **Trois annonces publiques ne correspondaient à rien.** Le Discord promis
+  pour mai 2026 disparaît des pages, des guides et des conditions
+  d'auto-hébergement : `/communaute` présente GitHub Discussions et GitHub
+  Issues. La phrase de `/maitrise-ia` sur trois « articles dédiés », dont les
+  adresses ne menaient à aucune page, est retirée. `/communaute` cite
+  Next.js 16 et non plus 14, et promet partout une réponse sous trois jours
+  ouvrés. (#1131, #1133)
+
+### Exploitation
+
+- **Auto-hébergement : reconstruire l'image.** La date `PAQUETS_SYSTEME`
+  change : l'étape des paquets système est refaite à la prochaine construction
+  et prend BusyBox r35.
+- **Une instance modifiée qui confie d'autres images à `next/image`** doit les
+  déclarer dans `images.localPatterns`, dans `next.config.mjs` : sans cela,
+  `/_next/image` les refuse. Le produit n'y confie que ses propres logos.
+- Aucun changement de schéma, rien à faire côté hôte.
+
+### Dépendances
+
+- `@simplewebauthn/browser` et `@simplewebauthn/server` 14.2.0,
+  `@fontsource-variable/inter` 5.3.2 (#1139).
+- Dépendances de développement : `prettier` 3.10.3, `vite` 8.4.2,
+  `tsx` 4.23.16, `@types/node` 22.20.8 et `@types/papaparse` 5.5.3 (#1140),
+  `postcss` 8.5.35 (#1138).
+
+### Connu
+
+- `next` reste en 16.5.0. La 16.5.2, version de sécurité publiée le
+  15 décembre 2026, entrera dans une prochaine version, une fois passés les
+  sept jours que le projet s'impose avant d'installer une version.
+- La grille Sapin II des exports de conformité cite encore la saison « Fraude
+  au Président » pour la mesure de formation, jugée sur la complétion de tout
+  le catalogue. La page des DAF, elle, est corrigée.
+
 ## [1.22.0] - 2026-12-17 🔎 L'enquête se joue sur la pièce
 
 Dix-huit commits depuis la 1.21.0 (PR 1069, 1101 et 1114 à 1129). Le Mode
