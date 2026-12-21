@@ -15,6 +15,19 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  // Optimiseur d'images (/_next/image) : seules nos images statiques.
+  //
+  // Nos composants ne lui confient que les logos de public/ : il n'a rien
+  // d'autre a lire. Sans `localPatterns`, toute adresse du site serait une
+  // source acceptee. Le logo d'un espace client est rendu par une balise
+  // img, sans passer par lui.
+  //
+  // Une image statique de plus confiee a next/image doit entrer dans ces
+  // motifs : scripts/optimiseur-images.test.ts le rappelle.
+  images: {
+    localPatterns: [{ pathname: "/logo-humanix-*.png", search: "" }],
+  },
+
   // Headers de securite globaux.
   async headers() {
     return [

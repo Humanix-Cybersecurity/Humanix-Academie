@@ -12,6 +12,11 @@
 // Strategie : poll DB chaque 400ms, push delta des logs au client. Quand
 // le run.status passe de "running" a final, on envoie l'event "done" et
 // on ferme le stream.
+//
+// HEAD : repondu ici, memes regles d'acces et memes en-tetes que GET, sans
+// flux. Sans cet export, Next repondrait a HEAD en appelant GET : la boucle
+// ci-dessous demarrerait pour une requete qui ne lit aucun corps.
+// Garde : scripts/routes-a-flux.test.ts.
 
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
@@ -23,11 +28,15 @@ export const dynamic = "force-dynamic";
 const POLL_INTERVAL_MS = 400;
 const MAX_DURATION_MS = 5 * 60 * 1000; // 5 min hard cap
 
-export async function GET(
-  _req: Request,
-  context: { params: Promise<{ runId: string }> },
-) {
-  const { runId } = await context.params;
+const ENTETES_FLUX = {
+  "Content-Type": "text/event-stream; charset=utf-8",
+  "Cache-Control": "no-cache, no-transform",
+  Connection: "keep-alive",
+  "X-Accel-Buffering": "no", // desactive buffering chez nginx/caddy
+};
+
+/** Refus eventuel, commun a GET et a HEAD : memes regles, memes statuts. */
+async function refus(runId: string): Promise<NextResponse | null> {
   const session = await auth();
   if (!session?.user) {
     return new NextResponse("unauthorized", { status: 401 });
@@ -45,6 +54,28 @@ export async function GET(
   if (!run || run.tenantId !== tenantId) {
     return new NextResponse("not_found", { status: 404 });
   }
+  return null;
+}
+
+export async function HEAD(
+  _req: Request,
+  context: { params: Promise<{ runId: string }> },
+) {
+  const { runId } = await context.params;
+  const non = await refus(runId);
+  if (non) return new NextResponse(null, { status: non.status });
+
+  // Aucun flux n'est cree : la boucle de lecture du journal ne demarre pas.
+  return new NextResponse(null, { headers: ENTETES_FLUX });
+}
+
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ runId: string }> },
+) {
+  const { runId } = await context.params;
+  const non = await refus(runId);
+  if (non) return non;
 
   // Bytes envoyes au client. SSE format : "data: <json>\n\n" par evenement.
   // On envoie 2 types d'event : "log" (delta texte) + "done" (final summary).
@@ -103,12 +134,5 @@ export async function GET(
     },
   });
 
-  return new NextResponse(stream, {
-    headers: {
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no", // desactive buffering chez nginx/caddy
-    },
-  });
+  return new NextResponse(stream, { headers: ENTETES_FLUX });
 }

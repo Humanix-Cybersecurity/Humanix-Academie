@@ -9,6 +9,14 @@
 //  - Auth ADMIN/MANAGER/SUPERADMIN uniquement
 //  - Scoping tenant strict
 //  - Heartbeat toutes les 25s pour éviter la fermeture proxy
+//
+// HEAD :
+//  - Repondu ici : memes regles d'acces et memes en-tetes que GET, sans flux.
+//  - Sans cet export, Next repondrait a HEAD en appelant GET : la boucle de
+//    polling demarrerait pour une requete qui ne lit aucun corps.
+//    Garde : scripts/routes-a-flux.test.ts.
+//  - Le flux s'arrete aussi quand son lecteur l'annule (`cancel`), pas
+//    seulement sur le signal de la requete.
 
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
@@ -21,21 +29,46 @@ export const runtime = "nodejs"; // Edge ne supporte pas Prisma directement
 const POLL_INTERVAL_MS = 3000;
 const HEARTBEAT_INTERVAL_MS = 25000;
 
-export async function GET(req: NextRequest) {
+const ENTETES_FLUX = {
+  "content-type": "text/event-stream",
+  "cache-control": "no-cache, no-transform",
+  connection: "keep-alive",
+  "x-accel-buffering": "no", // disable buffering pour Nginx/HAProxy si proxy
+};
+
+/** Refus eventuel, commun a GET et a HEAD : memes regles, memes statuts. */
+async function refus(): Promise<Response | null> {
   const session = await auth();
   if (!session?.user) {
     return new Response("unauthorized", { status: 401 });
   }
-  const role = session.user!.role;
+  const role = session.user.role;
   if (role !== "ADMIN" && role !== "MANAGER" && role !== "SUPERADMIN") {
     return new Response("forbidden", { status: 403 });
   }
+  return null;
+}
+
+export async function HEAD() {
+  const non = await refus();
+  if (non) return new Response(null, { status: non.status });
+
+  // Aucun flux n'est cree : ni minuteur, ni requete en base.
+  return new Response(null, { headers: ENTETES_FLUX });
+}
+
+export async function GET(req: NextRequest) {
+  const non = await refus();
+  if (non) return non;
   const tenantId = await getCurrentTenantId();
 
   const encoder = new TextEncoder();
 
   // Curseur : on pousse uniquement les events plus recents que ce timestamp
   let lastSeenAt = new Date(Date.now() - 60_000); // depart : 1 min en arriere
+
+  // Pose par `start`, appele par le signal de la requete et par `cancel`.
+  let arreter = () => {};
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -121,24 +154,26 @@ export async function GET(req: NextRequest) {
         }
       }, HEARTBEAT_INTERVAL_MS);
 
-      // Cleanup quand le client coupe la connexion
-      req.signal.addEventListener("abort", () => {
+      arreter = () => {
         closed = true;
         clearInterval(pollTimer);
         clearInterval(heartbeatTimer);
+      };
+
+      // Cleanup quand le client coupe la connexion
+      req.signal.addEventListener("abort", () => {
+        arreter();
         try {
           controller.close();
         } catch {}
       });
     },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache, no-transform",
-      connection: "keep-alive",
-      "x-accel-buffering": "no", // disable buffering pour Nginx/HAProxy si proxy
+    // Cleanup quand le lecteur abandonne le flux sans que la requete soit
+    // interrompue : les deux minuteurs s'arretent avec lui.
+    cancel() {
+      arreter();
     },
   });
+
+  return new Response(stream, { headers: ENTETES_FLUX });
 }
