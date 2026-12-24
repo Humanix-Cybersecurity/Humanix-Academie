@@ -42,7 +42,7 @@ souverain, intégrée nativement à CISO Assistant.
 - **Cookie consent CNIL-friendly** + Plausible Analytics (config self-host ou cloud)
 - **MCP Server** premier mover SAT/HRM (Claude Desktop / Mistral / GPT)
 - **Phishing simulé** + **Vishing** + **Smishing** + **Quishing** souverains, IA Mistral, anti-PII automatique
-- **Add-in Outlook + add-on Gmail** « Signaler un phishing » en 1 clic (même endpoint, RGPD-minimisant) + **protection des récidivistes** : réassignation ciblée du module anti-phishing par le RSSI
+- **Add-on Gmail** « Signaler un phishing » en 1 clic (RGPD-minimisant ; l'add-in Outlook n'est pas encore utilisable) + **protection des récidivistes** : réassignation ciblée du module anti-phishing par le RSSI
 - **Marque blanche & portail revendeur** (Enterprise) : déploiement sous votre marque (logo, couleurs, sous-domaine, emails, certificats) avec cascade, + gestion d'espaces clients multi-tenant pour ESN/MSSP/cabinets, avec gestion déléguée (le revendeur administre personnes, groupes et modules d'un client qui l'accepte, chaque action journalisée)
 - **Narration audio des modules** : cache MP3 pré-rendu Voxtral (`npm run tts:build`), streaming progressif natif `<audio>`, démarrage <100 ms en cache hit
 - **Connecteur natif CISO Assistant** : preuves de conformité exportées automatiquement
@@ -432,7 +432,7 @@ techniquement prêtes côté Humanix, libre à chaque éditeur de les utiliser) 
 | Outil                                                                  | Rôle                                  | Statut              |
 | ---------------------------------------------------------------------- | ------------------------------------- | ------------------- |
 | [CISO Assistant](https://github.com/intuitem/ciso-assistant-community) | GRC (gouvernance, risque, conformité) | Connecteur natif    |
-| Microsoft Outlook (add-in)                                             | Signalement phishing 1-clic           | Livré (manifest)    |
+| Microsoft Outlook (add-in)                                             | Signalement phishing 1-clic           | Roadmap             |
 | Gmail (Google Workspace Add-on)                                        | Signalement phishing 1-clic           | Livré (Apps Script) |
 | [OpenCTI](https://github.com/OpenCTI-Platform/opencti)                 | Threat intelligence                   | Roadmap Q3 2026     |
 | [Wazuh](https://github.com/wazuh/wazuh)                                | SIEM / détection                      | Format CEF          |

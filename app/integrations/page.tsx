@@ -115,12 +115,14 @@ const INTEGRATIONS: Integration[] = [
     slug: "outlook",
     name: "Add-in Outlook",
     category: "Email security",
-    status: "live",
+    // Roadmap : le volet du complement ne peut pas se charger dans Outlook
+    // tant que la politique de securite de l'instance le refuse (cf. sa
+    // page). annonces.test.ts garde ce choix. Sans date : rien n'est promis.
+    status: "roadmap",
     origin: "US",
     description:
-      "Bouton 'signaler ce phishing' dans Outlook. Notification temps réel à l'admin Humanix + log d'audit.",
+      "Bouton 'signaler ce phishing' dans Outlook. Pas encore utilisable : le volet du complément ne se charge pas dans Outlook. Le détail est sur sa page.",
     href: "/integrations/outlook",
-    releasedAt: "Avr 2026",
     emoji: "📨",
   },
   {

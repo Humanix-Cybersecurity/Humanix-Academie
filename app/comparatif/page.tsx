@@ -220,7 +220,7 @@ const ROWS: Row[] = [
   {
     category: "Simulation phishing & ingénierie sociale",
     feature: "Plugin Outlook / Gmail (bouton « Signaler »)",
-    humanix: eq("Add-in Outlook + add-on Gmail livrés"),
+    humanix: loss("Add-on Gmail livré, add-in Outlook pas encore utilisable"),
     knowbe4: win("Oui, mature + Gmail"),
     cyberGuru: win("Oui + Gmail"),
     hoxhunt: win("Oui, intégré + Gmail"),
@@ -1257,9 +1257,9 @@ export default function ComparatifPage() {
               déploiements à grande échelle. Ces écarts sont réels mais ne sont
               pas bloquants pour la majorité des structures (TPE, PME, ETI,
               associations, collectivités, particuliers). On comble
-              progressivement (add-ons Outlook et Gmail livrés, saison agents IA
-              livrée, vishing et smishing souverains FR MVP livrés, audit RGAA
-              cabinet à venir, Qualiopi en cours).
+              progressivement (add-on Gmail livré, saison agents IA livrée,
+              vishing et smishing souverains FR MVP livrés, audit RGAA cabinet à
+              venir, Qualiopi en cours).
             </p>
             <p>
               <strong className="text-primary-500 dark:text-accent-300">
