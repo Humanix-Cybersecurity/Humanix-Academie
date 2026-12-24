@@ -277,7 +277,20 @@ jobs:
           # Supply chain : provenance SLSA + SBOM SPDX inclus dans le manifest.
           provenance: mode=max
           sbom: true
-          # Args build : NEXT_PUBLIC_* vides (override au runtime via env).
+          # Arguments de construction. Next ecrit dans le code, a la
+          # construction, la valeur de toute variable NEXT_PUBLIC_* declaree
+          # a ce moment-la, meme vide : la regler ensuite dans le conteneur
+          # n'y change plus rien. Ce que cela donne ici :
+          #   - NEXT_PUBLIC_APP_URL et NEXT_PUBLIC_BASE_URL, vides : le
+          #     Dockerfile ne declare pas une adresse vide a `next build`. Le
+          #     serveur les lit donc dans l'environnement du conteneur, et
+          #     c'est la que l'adresse de l'instance se regle. Seuls
+          #     robots.txt et les pages rendues a la construction gardent
+          #     l'adresse par defaut (cf. docs/configuration.md) ;
+          #   - NEXT_PUBLIC_APP_NAME : figee a la valeur ci-dessous ;
+          #   - les cinq variables Plausible et Matomo, vides : figees vides.
+          #     La mesure d'audience reste coupee dans cette image, quoi que
+          #     dise le conteneur.
           build-args: |
             # Cette image est publiee en mode OSS PUR (cf. l'etape
             # "Verify OSS mode" ci-dessus, qui echoue si content-pro est

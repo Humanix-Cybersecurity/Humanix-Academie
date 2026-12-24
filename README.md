@@ -151,6 +151,13 @@ Tags disponibles :
 | `:edge`                  | HEAD de `main` (build continu)     | Béta      |
 | `:main-<sha7>`           | Commit précis sur `main`           | Béta      |
 
+> **Adresse de l'instance.** L'image est construite sans adresse : le serveur
+> lit `AUTH_URL` et `NEXT_PUBLIC_APP_URL` dans l'environnement du conteneur.
+> Donnez-leur la même valeur, l'adresse publique de votre instance. Seuls
+> `robots.txt` et les adresses absolues de six pages, écrits à la
+> construction, ne la suivent pas : voir
+> [docs/configuration.md](docs/configuration.md#next_public_app_url).
+
 > **Pourquoi GHCR ?** Pas de quota pull (Docker Hub en impose 100/6h aux
 > utilisateurs anonymes depuis 2020), gratuit illimité, intégré GitHub, et
 > alignement souverain UE (Microsoft Azure hébergement Europe).
