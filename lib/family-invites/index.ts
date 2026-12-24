@@ -19,6 +19,7 @@
 
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { z } from "zod";
 
 export const MAX_INVITES_PER_USER = 3;
@@ -151,8 +152,7 @@ export async function createFamilyInvite(args: {
     },
   });
 
-  const appUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+  const appUrl = getAppBaseUrl();
   const redeemUrl = `${appUrl}/famille/invitation/${token}`;
 
   return { ok: true, inviteId: invite.id, token, redeemUrl };

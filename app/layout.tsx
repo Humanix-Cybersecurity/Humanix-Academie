@@ -19,6 +19,7 @@ import {
   getBrandingForSubdomain,
 } from "@/lib/branding/tenant-branding";
 import { buildTenantThemeCss } from "@/lib/branding/theme-css";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import ScrollProgress from "@/components/ScrollProgress";
 import { isHexChatAvailable } from "@/lib/ai/provider";
 import { auth } from "@/lib/auth";
@@ -131,8 +132,7 @@ export const metadata: Metadata = {
 
 // Schema.org Organization - aide Google a comprendre que Humanix est une
 // app cybersecurite française. Permet rich snippets et knowledge panel.
-const SITE_URL_RUNTIME =
-  process.env.NEXT_PUBLIC_APP_URL || "https://humanix-cybersecurity.fr";
+const SITE_URL_RUNTIME = getAppBaseUrl();
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",

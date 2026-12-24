@@ -27,10 +27,10 @@ import {
   cheminMission,
   listMissions,
 } from "@/lib/missions/catalogue";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { INCIDENTS } from "@/lib/urgence-cyber/incidents";
 
-const PROD_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const PROD_URL = getAppBaseUrl();
 
 type SitemapEntry = {
   path: string;

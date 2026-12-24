@@ -13,9 +13,9 @@
 // Le contenu est serialise au render et expedie dans le HTML initial.
 
 import type { ReactElement } from "react";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const SITE_URL = getAppBaseUrl();
 
 function absUrl(path: string): string {
   if (path.startsWith("http")) return path;

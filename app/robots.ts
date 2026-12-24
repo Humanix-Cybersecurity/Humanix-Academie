@@ -11,9 +11,9 @@
 //   - Pointe vers le sitemap
 
 import type { MetadataRoute } from "next";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
-const PROD_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const PROD_URL = getAppBaseUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {

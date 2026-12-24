@@ -20,11 +20,11 @@ import TTSButton from "@/components/TTSButton";
 import ShareArticleButton from "@/components/ShareArticleButton";
 import { markdownToPlainText } from "@/lib/markdown";
 import { getCspNonce } from "@/lib/csp-nonce";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
 
-const PROD_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const PROD_URL = getAppBaseUrl();
 
 export async function generateMetadata({
   params,
