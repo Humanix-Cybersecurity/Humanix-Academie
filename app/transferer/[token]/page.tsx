@@ -12,6 +12,7 @@ import Link from "next/link";
 import { auth, getSignInPath } from "@/lib/auth";
 import BoutonDeconnexion from "@/components/BoutonDeconnexion";
 import { db } from "@/lib/db";
+import { libelleRole } from "@/lib/transfer-requests/role";
 import TransferConfirmClient from "./TransferConfirmClient";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function TransferPage({ params }: Props) {
       personalMessage: true,
       requestedByUserId: true,
       requestedByTenantId: true,
+      role: true,
     },
   });
 
@@ -186,6 +188,15 @@ export default async function TransferPage({ params }: Props) {
             <li>
               Vous accédez aux saisons et règles de l'espace{" "}
               <strong>{tenant?.name}</strong>
+            </li>
+            <li>
+              Votre rôle dans cet espace sera{" "}
+              <strong>{libelleRole(req.role)}</strong> : c'est le rôle choisi
+              par la personne qui vous invite
+            </li>
+            <li>
+              Vous quittez votre espace actuel : les rôles et les groupes que
+              vous y aviez ne sont pas conservés
             </li>
           </ul>
         </div>

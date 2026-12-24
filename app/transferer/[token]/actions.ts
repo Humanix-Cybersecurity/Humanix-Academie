@@ -7,12 +7,17 @@
 //    connecte avec son email = celui de la demande. On verifie cela
 //    cote serveur, jamais cote client.
 //  - Le token a 7 jours d'expiration et est invalide apres usage.
+//  - Le role du compte dans l'espace rejoint est celui que porte la
+//    demande, jamais celui que le compte avait ailleurs.
 //  - Audit log a chaque action.
 
 import { revalidatePath } from "next/cache";
+import type { Role } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { getEffectiveRole } from "@/lib/tenant-membership";
+import { peutEncoreAttribuer } from "@/lib/transfer-requests/role";
 
 export type TransferActionResult =
   | { ok: true; action: "accepted" | "rejected" }
@@ -23,7 +28,9 @@ export type TransferActionResult =
         | "expired"
         | "already_processed"
         | "unauthorized"
-        | "wrong_account";
+        | "wrong_account"
+        | "no_longer_valid"
+        | "not_transferable";
     };
 
 type LoadedRequest = {
@@ -31,6 +38,7 @@ type LoadedRequest = {
   requestedByUserId: string;
   requestedByTenantId: string;
   targetEmail: string;
+  role: Role;
   status: string;
   expiresAt: Date;
 };
@@ -47,6 +55,7 @@ async function loadAndCheckRequest(token: string): Promise<LoadCheckResult> {
       requestedByUserId: true,
       requestedByTenantId: true,
       targetEmail: true,
+      role: true,
       status: true,
       expiresAt: true,
     },
@@ -83,27 +92,71 @@ export async function acceptTransfer(
     return { ok: false, reason: "wrong_account" };
   }
 
-  // Migration du tenantId de l'utilisateur. Les progres, certificats,
-  // achievements restent attaches a son User.id donc tout suit.
-  // En revanche les memberships de groupes du PRECEDENT tenant
-  // deviennent caducs : on les retire.
   const userId = session.user.id as string;
-  const previousTenantId = session.user.tenantId as string;
 
-  await db.$transaction(async (tx) => {
+  // Le compte tel qu'il est en base, pas tel que la session le decrit : c'est
+  // de la que partent l'espace quitte et le role remplace.
+  const compte = await db.user.findUnique({
+    where: { id: userId },
+    select: { tenantId: true, role: true },
+  });
+  if (!compte) return { ok: false, reason: "unauthorized" };
+
+  // Un compte qui administre la plateforme n'appartient pas a un espace
+  // client : il ne se rattache pas par invitation, et son role ne se
+  // remplace pas ici. Il rejoint un espace par un acces externe.
+  if (compte.role === "SUPERADMIN") {
+    return { ok: false, reason: "not_transferable" };
+  }
+
+  // Le role de la demande a ete verifie le jour de l'invitation. On rejoue
+  // la regle aujourd'hui : si le compte qui a lance la demande a ete
+  // suspendu, retrograde ou a quitte l'espace, elle ne vaut plus.
+  const roleDemandeur = await getEffectiveRole(
+    req.requestedByUserId,
+    req.requestedByTenantId,
+  );
+  if (!peutEncoreAttribuer(roleDemandeur, req.role)) {
+    await db.tenantTransferRequest.updateMany({
+      where: { id: req.id, status: "PENDING" },
+      data: { status: "REVOKED" },
+    });
+    await auditLog({
+      action: AuditActions.TRANSFER_REQUEST_REVOKED,
+      actor: { userId, email: sessionEmail, role: compte.role },
+      tenantId: req.requestedByTenantId,
+      target: { type: "transfer_request", id: req.id, label: req.targetEmail },
+      message:
+        "Demande annulee a l'acceptation : le compte qui l'a lancee ne peut plus attribuer ce role",
+      metadata: { role: req.role, requestedByUserId: req.requestedByUserId },
+    });
+    return { ok: false, reason: "no_longer_valid" };
+  }
+
+  // Changement d'espace. Les progres, certificats, achievements restent
+  // attaches au User.id donc tout suit. En revanche ce que le compte tenait
+  // de l'espace quitte ne suit pas : ses groupes sont retires, et son role
+  // devient celui de la demande.
+  const previousTenantId = compte.tenantId;
+
+  const acceptee = await db.$transaction(async (tx) => {
+    // On prend la demande d'abord, et seulement si elle est encore en
+    // attente : une demande annulee ou deja traitee entre la lecture et
+    // l'ecriture ne s'applique pas, et deux acceptations simultanees n'en
+    // font qu'une.
+    const prise = await tx.tenantTransferRequest.updateMany({
+      where: { id: req.id, status: "PENDING" },
+      data: { status: "ACCEPTED", acceptedAt: new Date() },
+    });
+    if (prise.count !== 1) return false;
     // Retire les memberships de groupes de l'ancien tenant
     await tx.userGroup.deleteMany({
       where: { userId, group: { tenantId: previousTenantId } },
     });
-    // Bascule du tenantId
+    // Bascule de l'espace ET du role, dans la meme ecriture.
     await tx.user.update({
       where: { id: userId },
-      data: { tenantId: req.requestedByTenantId },
-    });
-    // Marque la demande comme acceptee
-    await tx.tenantTransferRequest.update({
-      where: { id: req.id },
-      data: { status: "ACCEPTED", acceptedAt: new Date() },
+      data: { tenantId: req.requestedByTenantId, role: req.role },
     });
     // Annule toutes les autres demandes en attente pour ce meme email
     // (un seul rattachement actif a la fois).
@@ -115,20 +168,23 @@ export async function acceptTransfer(
       },
       data: { status: "REVOKED" },
     });
+    return true;
   });
+  if (!acceptee) return { ok: false, reason: "already_processed" };
 
   await auditLog({
     action: AuditActions.TRANSFER_REQUEST_ACCEPTED,
-    actor: {
-      userId,
-      email: sessionEmail,
-      role: (session.user.role as string) || "LEARNER",
-    },
+    // Le role de l'acteur est celui qu'il a dans l'espace dont c'est le
+    // journal, c'est-a-dire celui de la demande.
+    actor: { userId, email: sessionEmail, role: req.role },
     tenantId: req.requestedByTenantId,
     target: { type: "transfer_request", id: req.id, label: req.targetEmail },
+    message: `Role dans l'espace : ${req.role}`,
     metadata: {
       previousTenantId,
       newTenantId: req.requestedByTenantId,
+      role: req.role,
+      requestedByUserId: req.requestedByUserId,
     },
   });
 

@@ -153,6 +153,10 @@ function errorMessage(reason: string): string {
       return "Vous êtes connecté avec un autre compte. Reconnectez-vous avec la bonne adresse pour traiter cette demande.";
     case "unauthorized":
       return "Connectez-vous pour confirmer cette action.";
+    case "no_longer_valid":
+      return "Cette demande n'est plus valable. Demandez à l'administration de l'espace de la renouveler. Votre compte actuel n'a pas été modifié.";
+    case "not_transferable":
+      return "Ce compte administre la plateforme : il ne se rattache pas à un espace par invitation. Votre compte n'a pas été modifié.";
     default:
       return "Une erreur est survenue. Réessayez plus tard ou contactez le support.";
   }
