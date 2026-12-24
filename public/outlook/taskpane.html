@@ -96,13 +96,13 @@
 <div id="result" class="result" role="status" aria-live="polite"></div>
 
 <p class="footer">
-  Humanix Académie · <a href="https://humanix-cybersecurity.fr" target="_blank" rel="noopener">humanix-cybersecurity.fr</a>
+  <a href="/" target="_blank" rel="noopener">Humanix Académie</a>
 </p>
 
 <script>
-  // Configuration : URL du backend Humanix qui recevra le signalement.
-  // À surcharger si auto-hébergement (env REPORT_ENDPOINT).
-  var REPORT_ENDPOINT = "https://humanix-cybersecurity.fr/api/phishing/report";
+  // Le signalement part vers l'instance qui sert ce volet. Une adresse
+  // relative : la même origine que la page, en SaaS comme en auto-hébergement.
+  var REPORT_ENDPOINT = "/api/phishing/report";
 
   Office.onReady(function (info) {
     if (info.host !== Office.HostType.Outlook) return;

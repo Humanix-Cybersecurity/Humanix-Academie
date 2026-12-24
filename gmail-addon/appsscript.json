@@ -11,7 +11,7 @@
   "addOns": {
     "common": {
       "name": "Humanix - Signaler un phishing",
-      "logoUrl": "https://humanix-cybersecurity.fr/outlook/icon-64.png",
+      "logoUrl": "https://humanix-academie.fr/outlook/icon-64.png",
       "useLocaleFromApp": true,
       "homepageTrigger": {
         "runFunction": "onHomepage",

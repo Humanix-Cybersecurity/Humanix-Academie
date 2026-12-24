@@ -13,7 +13,7 @@
 
 // === CONFIG ===
 // Domaine de votre instance Humanix. À adapter en self-host (Scaleway/OVH/on-prem).
-var HUMANIX_BASE_URL = "https://humanix-cybersecurity.fr";
+var HUMANIX_BASE_URL = "https://humanix-academie.fr";
 var REPORT_ENDPOINT = HUMANIX_BASE_URL + "/api/phishing/report";
 var ICON_URL = HUMANIX_BASE_URL + "/outlook/icon-64.png";
 

@@ -207,7 +207,7 @@ export const POSTER_THEMES: Record<number, PosterTheme> = {
     accentColor: "#00A3A1",
     hook: "Si votre PME est dans la santé, l'industrie, l'eau, l'énergie, le transport, ou la sous-traitance d'un acteur essentiel : vous êtes potentiellement concernée.",
     actions: [
-      "Faire l'audit flash NIS2 sur humanix-cybersecurity.fr/audit-flash",
+      "Faire l'audit flash NIS2 sur humanix-academie.fr/audit-flash",
       "Si concerné : nommer un référent cyber et documenter les mesures",
       "Préparer à froid l'alerte à l'ANSSI, prévue sous 24h en cas d'incident important",
     ],

@@ -106,7 +106,7 @@ Si tu veux héberger pour un client en marque blanche commercialement, c'est pos
 Humanix Cybersecurity SASU finance le développement via plusieurs sources
 complémentaires :
 
-- **Cloud managé** - instance SaaS sur `humanix-cybersecurity.fr/tarifs`
+- **Cloud managé** - instance SaaS sur `humanix-academie.fr/tarifs`
 - **Audit + formation** - RSSI externalisé, audit cyber, formation sur site
 - **Pack NIS2 turnkey** - service consulting + livraison documentaire
 - **Marketplace** - revenue share avec contributeurs experts
