@@ -199,8 +199,7 @@ export default function AuditsExternesPage() {
           >
             security@humanix-cybersecurity.fr
           </a>{" "}
-          (PGP key dispo, programme de divulgation responsable détaillé dans
-          notre{" "}
+          (programme de divulgation responsable détaillé dans notre{" "}
           <a
             href="/.well-known/security.txt"
             className="text-accent-600 dark:text-accent-300 font-semibold hover:underline"

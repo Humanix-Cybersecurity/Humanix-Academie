@@ -25,12 +25,12 @@ majeure suivante. Au-delà, elle ne reçoit plus de patches sécurité - la mise
 
 ### Canal principal (RFC 9116)
 
-Le fichier [/.well-known/security.txt](https://humanix-cybersecurity.fr/.well-known/security.txt)
+Le fichier [/.well-known/security.txt](https://humanix-academie.fr/.well-known/security.txt)
 publie nos coordonnées de divulgation responsable conformément au RFC 9116.
 
 ### Ce qu'il faut faire
 
-Envoie un email **chiffré si possible** à :
+Envoie un email à :
 
 **security@humanix-cybersecurity.fr**
 
@@ -52,13 +52,7 @@ Inclus dans ton rapport :
 
 ### Clé PGP
 
-Pour les rapports particulièrement sensibles, tu peux chiffrer avec notre clé
-PGP publique :
-
-- **Empreinte** : à publier après création de la clé (sprint 4)
-- **Téléchargement** : `https://humanix-cybersecurity.fr/security/pgp.asc`
-
-Si la clé n'est pas encore en ligne, envoie en clair à
+Nous ne publions pas encore de clé PGP : envoie ton rapport en clair à
 `security@humanix-cybersecurity.fr` - l'adresse est surveillée et restreinte.
 
 ---
@@ -128,7 +122,7 @@ responsable du patch.
 
 Humanix Cybersecurity réalise un **audit de sécurité interne** complet à
 chaque release majeure (cf. [docs/SECURITY_AUDIT.md](./docs/SECURITY_AUDIT.md)
-et la page publique [/securite/rapport-audit](https://humanix-cybersecurity.fr/securite/rapport-audit)) qui couvre :
+et la page publique [/securite/rapport-audit](https://humanix-academie.fr/securite/rapport-audit)) qui couvre :
 
 - OWASP Top 10 (2021)
 - ANSSI Recommandations Sécurité Web
@@ -150,7 +144,7 @@ brute-force, rate limit). Résultat :
   sqlmap/nikto/nmap → 403, source maps protégés, host header injection
   rejetée, X-Forwarded bypass impossible, timing oracle email indétectable…)
 
-Détails publics : [/securite/rapport-audit](https://humanix-cybersecurity.fr/securite/rapport-audit).
+Détails publics : [/securite/rapport-audit](https://humanix-academie.fr/securite/rapport-audit).
 
 ### Stack de défense en profondeur
 

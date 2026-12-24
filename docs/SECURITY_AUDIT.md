@@ -5,8 +5,8 @@
 > **Émetteur** : Humanix-Cybersecurity
 > **Statut** : public, mis à jour à chaque évolution majeure (cf. §12.4 historique)
 > **Licence du rapport** : CC BY-SA 4.0 (réutilisable avec attribution)
-> **Version résumée publique** : [/securite/rapport-audit](https://humanix-cybersecurity.fr/securite/rapport-audit)
-> **Programme divulgation responsable** : [/.well-known/security.txt](https://humanix-cybersecurity.fr/.well-known/security.txt) (RFC 9116)
+> **Version résumée publique** : [/securite/rapport-audit](https://humanix-academie.fr/securite/rapport-audit)
+> **Programme divulgation responsable** : [/.well-known/security.txt](https://humanix-academie.fr/.well-known/security.txt) (RFC 9116)
 
 ---
 
@@ -926,10 +926,10 @@ Email à **security@humanix-cybersecurity.fr** avec :
 ### 12.3 Documents complémentaires publics
 
 - [`README.md`](./README.md) - documentation technique complète
-- [`/comparatif`](https://humanix-cybersecurity.fr/comparatif) - comparatif honnête vs concurrents
-- [`/securite`](https://humanix-cybersecurity.fr/securite) - Trust Center
-- [`/accessibilite`](https://humanix-cybersecurity.fr/accessibilite) - déclaration d'accessibilité RGAA
-- [`/confidentialite`](https://humanix-cybersecurity.fr/confidentialite) - politique de confidentialité
+- [`/comparatif`](https://humanix-academie.fr/comparatif) - comparatif honnête vs concurrents
+- [`/securite`](https://humanix-academie.fr/securite) - Trust Center
+- [`/accessibilite`](https://humanix-academie.fr/accessibilite) - déclaration d'accessibilité RGAA
+- [`/confidentialite`](https://humanix-academie.fr/confidentialite) - politique de confidentialité
 
 ### 12.4 Historique des versions de ce rapport
 
