@@ -18,7 +18,7 @@ export default function RapportAuditPage() {
         <p className="text-xs uppercase tracking-widest text-accent-500 font-bold mb-2">
           🛡️ Trust Center · Transparence radicale
         </p>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-primary-500 leading-tight mb-4">
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-primary-500 dark:text-accent-300 leading-tight mb-4">
           Rapport d'audit de sécurité.
           <br />
           <span className="text-accent-500">Public, daté, signé.</span>
@@ -79,7 +79,7 @@ export default function RapportAuditPage() {
         <p className="text-xs uppercase tracking-widest text-accent-500 font-bold mb-2">
           🎯 Pentest interne · 7 mai 2026
         </p>
-        <h2 className="text-2xl font-bold text-primary-500 mb-3">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           Pentest box-grise interne - résultats v1.1
         </h2>
         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
@@ -121,7 +121,7 @@ export default function RapportAuditPage() {
         </div>
 
         <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-bold text-primary-500 hover:text-accent-500">
+          <summary className="cursor-pointer text-sm font-bold text-primary-500 dark:text-accent-300 hover:text-accent-500">
             Voir les contrôles validés en pentest (20+)
           </summary>
           <ul className="text-xs text-gray-700 dark:text-gray-300 mt-3 grid sm:grid-cols-2 gap-2 list-none">
@@ -154,7 +154,7 @@ export default function RapportAuditPage() {
         <p className="text-xs uppercase tracking-widest text-accent-500 font-bold mb-2">
           🔁 Évolutions · 8 → 12 mai 2026 (12 PRs)
         </p>
-        <h2 className="text-2xl font-bold text-primary-500 mb-3">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           Ce qui a changé depuis l'édition v1.3
         </h2>
         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
@@ -270,7 +270,7 @@ export default function RapportAuditPage() {
         <p className="text-xs uppercase tracking-widest text-emerald-700 dark:text-emerald-300 font-bold mb-2">
           🏆 Résultats audits externes · 17 mai 2026
         </p>
-        <h2 className="text-2xl font-bold text-primary-500 mb-3">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           Triple A+ - Mozilla, Security Headers, SSL Labs
         </h2>
         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
@@ -344,7 +344,7 @@ export default function RapportAuditPage() {
         <p className="text-xs uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold mb-2">
           🛡️ Évolutions · 13 → 17 mai 2026 (Sprints sécurité 1, 2, 4)
         </p>
-        <h2 className="text-2xl font-bold text-primary-500 mb-3">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           Ce qui a changé depuis l&apos;édition v1.4
         </h2>
         <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 leading-relaxed">
@@ -448,7 +448,7 @@ export default function RapportAuditPage() {
 
       {/* Synthèse niveaux */}
       <section className="card mb-10">
-        <h2 className="text-2xl font-bold text-primary-500 mb-4">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-4">
           Notre niveau de maturité par domaine
         </h2>
         <div className="space-y-2">
@@ -512,7 +512,7 @@ export default function RapportAuditPage() {
 
       {/* Ce qui est en place */}
       <section className="card mb-10">
-        <h2 className="text-2xl font-bold text-primary-500 mb-4">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-4">
           ✅ Ce qui est en place
         </h2>
         <div className="grid sm:grid-cols-2 gap-3 text-sm">
@@ -535,7 +535,7 @@ export default function RapportAuditPage() {
 
       {/* Ce qui est en backlog */}
       <section className="card mb-10">
-        <h2 className="text-2xl font-bold text-primary-500 mb-4">
+        <h2 className="text-2xl font-bold text-primary-500 dark:text-accent-300 mb-4">
           🔲 Ce qui est en backlog (et pourquoi)
         </h2>
         <div className="space-y-4 text-sm text-gray-700 dark:text-gray-300">
@@ -585,7 +585,7 @@ export default function RapportAuditPage() {
 
       {/* Limites assumées */}
       <section className="card mb-10 bg-gray-50 dark:bg-slate-800">
-        <h2 className="text-xl font-bold text-primary-500 mb-3">
+        <h2 className="text-xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           ❌ Limites assumées par design
         </h2>
         <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-2 list-disc pl-5">
@@ -612,7 +612,7 @@ export default function RapportAuditPage() {
 
       {/* Divulgation responsable */}
       <section className="card mb-10 bg-gradient-to-br from-primary-50 to-cyan-50 dark:from-primary-900/30 dark:to-cyan-900/30 border-l-4 border-accent-500">
-        <h2 className="text-xl font-bold text-primary-500 mb-3">
+        <h2 className="text-xl font-bold text-primary-500 dark:text-accent-300 mb-3">
           🛡️ Programme de divulgation responsable
         </h2>
         <p className="text-sm text-gray-700 dark:text-gray-300 mb-3">
@@ -647,7 +647,7 @@ export default function RapportAuditPage() {
 
       {/* Liens utiles */}
       <section className="card mb-10">
-        <h3 className="font-bold text-primary-500 mb-3">
+        <h3 className="font-bold text-primary-500 dark:text-accent-300 mb-3">
           Documents complémentaires
         </h3>
         <div className="grid sm:grid-cols-2 gap-2 text-sm">
@@ -673,7 +673,7 @@ export default function RapportAuditPage() {
       </section>
 
       {/* Footer signé */}
-      <p className="text-center text-sm text-gray-500 italic">
+      <p className="text-center text-sm text-gray-500 dark:text-gray-400 italic">
         « La cybersécurité n'est pas une destination, c'est une trajectoire.
         Nous vous tenons informés. »<br />- Florian DURANO, fondateur,
         Humanix-Cybersecurity.
@@ -771,7 +771,7 @@ function Backlog({
 }) {
   return (
     <div className="border-l-4 border-amber-400 pl-3">
-      <p className="font-bold text-primary-500">
+      <p className="font-bold text-primary-500 dark:text-accent-300">
         {title}{" "}
         <span className="text-xs font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded ml-2">
           {when}
