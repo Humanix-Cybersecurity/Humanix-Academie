@@ -6,6 +6,91 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.22.2] - 2026-12-24 🔒 Le rôle d'un compte rattaché se décide dans l'espace qui l'accueille
+
+Trois commits depuis la 1.22.1 (PR 1145, 1147 et 1148), aucune fonctionnalité.
+Le premier motif de cette version est un correctif de sécurité : quand un
+compte existant est rattaché à un autre espace, la demande porte désormais le
+rôle choisi à l'invitation, et l'acceptation l'applique. **Les instances qui
+hébergent plusieurs espaces sont concernées depuis la 1.0.0 : mise à jour
+recommandée sans attendre.** La version embarque aussi la version corrigée
+d'`es-toolkit`, pour un avis que l'analyse planifiée signale depuis le
+23 décembre, et répare les liens de `security.txt` et de la documentation, qui
+nommaient le mauvais domaine. **Le schéma gagne une colonne.**
+
+### Security
+
+- **Le rôle choisi à l'invitation s'applique au rattachement.** Quand
+  l'adresse invitée a déjà un compte dans un autre espace de l'instance, la
+  personne reçoit une demande de rattachement. Cette demande enregistre
+  désormais le rôle choisi dans le formulaire d'invitation, soumis à la
+  hiérarchie habituelle, et l'acceptation l'écrit en même temps que le
+  changement d'espace. La règle est celle d'un compte créé par invitation : le
+  rôle d'un compte se décide dans l'espace qui l'accueille, et ce qu'il tenait
+  de l'espace quitté, rôle et groupes, ne suit pas. Une demande créée avant la
+  mise à jour s'applique avec le rôle `LEARNER`. (#1147)
+- **La règle de l'invitation est rejouée à l'acceptation.** Si le compte qui a
+  lancé la demande a été suspendu, rétrogradé ou a quitté l'espace entre-temps,
+  la demande est annulée et le compte invité ne change pas. Une demande
+  annulée pendant que sa page de confirmation est ouverte ne s'applique plus,
+  et deux acceptations simultanées n'en font qu'une. Un compte `SUPERADMIN` ne
+  se rattache pas par invitation. (#1147)
+- **Le journal d'audit dit le rôle.** L'entrée de création d'une demande porte
+  le rôle demandé, l'entrée d'acceptation le rôle appliqué. La page de
+  confirmation et le courriel d'invitation le nomment aussi, et préviennent
+  que les rôles et les groupes de l'espace quitté ne sont pas conservés.
+  (#1147)
+- **`es-toolkit` 1.54.0.** L'analyse planifiée signale depuis le 23 décembre
+  l'avis GHSA-mc5p-3gj7-h877 (CVE-2026-144776, gravité haute) : la fonction
+  `template` d'`es-toolkit/compat` compile en code des options venues de
+  l'appelant. Le produit n'importe pas `es-toolkit` lui-même, et `recharts`,
+  seul paquet à le demander, n'en charge pas `template`. L'avis est corrigé
+  depuis la 1.53.1 ; la 1.54.0 est la plus récente qui ait plus de sept jours.
+  (#1145)
+
+### Fixed
+
+- **`security.txt` mène à des pages qui existent.** `Canonical` et `Policy`
+  nommaient le domaine de la vitrine, qui ne sert aucune page du produit : ils
+  passent sous `humanix-academie.fr`. `Acknowledgments` mène au tableau des
+  remerciements de `SECURITY.md`. `Encryption` disparaît, puisqu'aucune clé
+  PGP n'est publiée ; `SECURITY.md`, `CGU_SELFHOST.md` et la page
+  `/securite/audits-externes` ne la présentent plus comme disponible. (#1148)
+- **Dix-sept liens de la documentation portaient la même erreur de domaine**,
+  dans `README.md`, `SECURITY.md`, `CGU_SELFHOST.md`, `docs/SECURITY_AUDIT.md`,
+  `docs/faq.md`, `docs/installation.md` et `public/static/audits/README.md`.
+  Le test des liens internes compare désormais aussi les adresses complètes de
+  `security.txt` et de la documentation aux routes et aux fichiers du produit.
+  (#1148)
+
+### Exploitation
+
+- **Changement de schéma : une colonne.** `TenantTransferRequest.role`,
+  `LEARNER` par défaut. La mise à jour l'ajoute comme tout changement de
+  schéma, sans perte de données : les demandes existantes prennent la valeur
+  par défaut.
+- **Instance à plusieurs espaces : revoir les comptes déjà rattachés.** La
+  mise à jour ne modifie pas les comptes qui ont accepté un rattachement avant
+  elle. L'avis de sécurité publié avec cette version donne la requête de
+  contrôle.
+- Une instance qui n'héberge qu'un seul espace n'a rien d'autre à faire que
+  la mise à jour.
+
+### Connu
+
+- `next` reste en 16.5.0. La 16.5.2, version de sécurité du 15 décembre 2026,
+  a passé le 22 décembre les sept jours que le projet s'impose avant
+  d'installer une version : elle entrera dans la prochaine.
+- Le verrou du connecteur MCP garde `hono` 4.13.17. Un avis de gravité basse
+  (GHSA-fchq-xxfc-3c5m) touche ses adaptateurs AWS Lambda, que le connecteur
+  n'utilise pas : il ne parle qu'en stdio. La montée suivra.
+- `security.txt` reste un fichier statique : une instance auto-hébergée sert
+  celui du projet, avec le contact d'Humanix Cybersecurity et un `Canonical`
+  qui nomme le service en ligne.
+- La grille Sapin II des exports de conformité cite encore la saison « Fraude
+  au Président » pour la mesure de formation, jugée sur la complétion de tout
+  le catalogue.
+
 ## [1.22.1] - 2026-12-21 🔒 BusyBox à jour dans l'image, deux durcissements côté serveur, et quatorze liens internes réparés
 
 Huit commits depuis la 1.22.0 (PR 1131 à 1133 et 1138 à 1142). L'analyse
