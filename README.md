@@ -389,7 +389,7 @@ cloud managé ou via une licence commerciale.
 | SSO SAML                                                            | Cloud Enterprise       |
 | Marque blanche + portail revendeur multi-clients                    | Cloud Enterprise       |
 
-Tarifs cloud : voir [humanix-cybersecurity.fr/tarifs](https://humanix-cybersecurity.fr/tarifs).
+Tarifs cloud : voir [humanix-academie.fr/tarifs](https://humanix-academie.fr/tarifs).
 
 📖 **Document de référence détaillé** : [`docs/OPEN_CORE.md`](./docs/OPEN_CORE.md) liste exhaustivement ce qui est ouvert vs plan-gated en cloud.
 
@@ -452,7 +452,7 @@ pédagogiques, retours d'expérience, signalements de vulnérabilité.
 - Code de conduite : [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
 - Vulnérabilités : [SECURITY.md](./SECURITY.md) - disclosure responsable
 - Discussions : [GitHub Discussions](https://github.com/Humanix-Cybersecurity/Humanix-Academie/discussions)
-- Page communauté publique : [humanix-cybersecurity.fr/communaute](https://humanix-cybersecurity.fr/communaute)
+- Page communauté publique : [humanix-academie.fr/communaute](https://humanix-academie.fr/communaute)
 
 ### Ton premier PR - par où commencer
 

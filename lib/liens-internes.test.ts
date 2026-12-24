@@ -13,6 +13,15 @@
 //      correspondent a une route de app/ ou a un fichier de public/ ;
 //   2. /demo ne s'ecrit en dur que la ou l'instance a deja ete verifiee.
 //      Partout ailleurs, passer par lib/demo-mode/lien-demo.ts.
+//
+// Le 24 decembre 2026, le meme defaut sous une autre forme : quatre lignes de
+// public/.well-known/security.txt et dix-sept liens de la documentation
+// nommaient le domaine de la vitrine, qui ne sert aucune page du produit.
+// Deux regles de plus, sur les adresses completes :
+//   3. security.txt ne cite que des adresses que ce test sait verifier, et se
+//      dit servi la ou le produit le sert ;
+//   4. dans la documentation, une page du produit s'ecrit sous le domaine du
+//      produit, et elle existe.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -175,6 +184,174 @@ describe("les liens internes ecrits dans le code", () => {
       ["/nulle-part", false],
       [`/librairie/${CALCULE}`, true],
       ["/absente?x=1", false],
+    ]);
+  });
+});
+
+// --- Les adresses completes ------------------------------------------------
+
+const PRODUIT = "https://humanix-academie.fr";
+const VITRINE = "https://humanix-cybersecurity.fr";
+const DEPOT = "https://github.com/Humanix-Cybersecurity/Humanix-Academie";
+
+/** L'ancre que GitHub donne a un titre Markdown. */
+const ancre = (titre: string) =>
+  titre
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replaceAll(" ", "-");
+
+/** Un fichier du depot et, si une ancre est demandee, un titre qui la porte. */
+function existeAuDepot(fichier: string, fragment?: string): boolean {
+  let texte: string;
+  try {
+    texte = readFileSync(join(RACINE, fichier), "utf8");
+  } catch {
+    return false;
+  }
+  if (!fragment) return true;
+  return texte
+    .split("\n")
+    .some(
+      (l) => /^#{1,6} /.test(l) && ancre(l.replace(/^#+/, "")) === fragment,
+    );
+}
+
+/**
+ * Ce qui cloche dans une adresse complete, ou null.
+ *
+ * La vitrine n'est pas dans ce depot : ses propres pages ne se verifient pas
+ * d'ici. `stricte` refuse donc tout ce qui ne se verifie pas, et sert a
+ * security.txt ; sans elle, seules les erreurs certaines sont relevees.
+ */
+function defaut(adresse: string, stricte = false): string | null {
+  const sous = (origine: string) =>
+    adresse === origine || adresse.startsWith(`${origine}/`)
+      ? adresse.slice(origine.length) || "/"
+      : null;
+
+  const auProduit = sous(PRODUIT);
+  if (auProduit !== null)
+    return existe(auProduit) ? null : "page absente du produit";
+
+  const aLaVitrine = sous(VITRINE);
+  if (aLaVitrine !== null && aLaVitrine !== "/" && existe(aLaVitrine))
+    return "page du produit ecrite sous le domaine de la vitrine";
+
+  const auDepot = sous(`${DEPOT}/blob/main`);
+  if (auDepot !== null) {
+    const [fichier, fragment] = auDepot.slice(1).split("#");
+    return existeAuDepot(fichier, fragment)
+      ? null
+      : "fichier ou titre absent du depot";
+  }
+
+  return stricte ? "adresse que ce test ne sait pas verifier" : null;
+}
+
+// security.txt : `Champ: valeur`, une ligne par champ (RFC 9116).
+const SECURITY_TXT = "public/.well-known/security.txt";
+const CHAMPS = readFileSync(join(RACINE, SECURITY_TXT), "utf8")
+  .split("\n")
+  .filter((l) => l.trim() && !l.startsWith("#"))
+  .map((l) => {
+    const [, nom = "", valeur = ""] = /^([^:]+):\s*(.*)$/.exec(l) ?? [];
+    return { nom: nom.trim().toLowerCase(), valeur: valeur.trim() };
+  });
+const champ = (nom: string) =>
+  CHAMPS.filter((c) => c.nom === nom).map((c) => c.valeur);
+
+// La documentation : les fichiers Markdown de la racine, de docs/ et de
+// public/. Le journal des versions raconte le passe, il ne se reecrit pas.
+const DOCUMENTATION = [
+  ...readdirSync(RACINE).filter((n) => n !== "CHANGELOG.md"),
+  ...fichiers("docs"),
+  ...fichiers("public"),
+].filter((f) => f.endsWith(".md"));
+
+const ADRESSE = /https:\/\/[^\s<>"'`()[\]]+/g;
+
+function adresses(fichier: string, texte: string) {
+  return texte.split("\n").flatMap((ligne, i) =>
+    [...ligne.matchAll(ADRESSE)].map((m) => ({
+      // La ponctuation qui suit une adresse dans une phrase n'en fait pas partie.
+      adresse: m[0].replace(/[.,;:!?*]+$/, ""),
+      ou: `${fichier}:${i + 1}`,
+    })),
+  );
+}
+
+describe("les adresses completes", () => {
+  it("security.txt donne un contact et une seule echeance, lisibles", () => {
+    expect(champ("contact").length).toBeGreaterThan(0);
+    for (const contact of champ("contact"))
+      expect(contact).toMatch(/^(mailto:[^@\s]+@[^@\s]+|https:\/\/\S+)$/);
+    expect(champ("expires")).toHaveLength(1);
+    expect(Number.isNaN(Date.parse(champ("expires")[0]))).toBe(false);
+  });
+
+  it("security.txt se dit servi la ou le produit le sert", () => {
+    expect(champ("canonical")).toEqual([
+      `${PRODUIT}/${relative("public", SECURITY_TXT)}`,
+    ]);
+  });
+
+  it("security.txt ne cite que des adresses verifiees", () => {
+    const citees = CHAMPS.filter((c) => !c.valeur.startsWith("mailto:"))
+      .filter((c) => c.valeur.includes("://"))
+      .map((c) => ({ ...c, defaut: defaut(c.valeur, true) }));
+    expect(citees.length).toBeGreaterThan(1);
+    expect(
+      citees.filter((c) => c.defaut).map((c) => `${c.nom} : ${c.defaut}`),
+    ).toEqual([]);
+  });
+
+  it("la documentation ecrit les pages du produit sous son domaine", () => {
+    const lues = DOCUMENTATION.flatMap((f) =>
+      adresses(f, readFileSync(join(RACINE, f), "utf8")),
+    );
+    expect(lues.length).toBeGreaterThan(50);
+    expect(
+      lues
+        .map((a) => ({ ...a, defaut: defaut(a.adresse) }))
+        .filter((a) => a.defaut)
+        .map((a) => `${a.adresse}  (${a.ou}) : ${a.defaut}`),
+    ).toEqual([]);
+  });
+
+  it("sont bien jugees : les lignes du 24 decembre sont refusees", () => {
+    expect(
+      [
+        `${VITRINE}/.well-known/security.txt`,
+        `${VITRINE}/securite/rapport-audit`,
+        `${VITRINE}/securite`,
+        `${VITRINE}/.well-known/pgp-key.txt`,
+      ].map((a) => defaut(a, true)),
+    ).toEqual([
+      "page du produit ecrite sous le domaine de la vitrine",
+      "page du produit ecrite sous le domaine de la vitrine",
+      "page du produit ecrite sous le domaine de la vitrine",
+      "adresse que ce test ne sait pas verifier",
+    ]);
+    // Dans une phrase de la documentation, seules les erreurs certaines.
+    const essai = adresses(
+      "essai.md",
+      `Voir [les tarifs](${VITRINE}/tarifs), ${PRODUIT}/nulle-part.\n` +
+        `La vitrine : ${VITRINE}, ${VITRINE}/contact.php ; le produit : ${PRODUIT}/tarifs#pro.\n` +
+        `[politique](${DEPOT}/blob/main/SECURITY.md#hall-of-fame), ${DEPOT}/blob/main/ABSENT.md`,
+    );
+    expect(essai.map((a) => [a.adresse, defaut(a.adresse)])).toEqual([
+      [
+        `${VITRINE}/tarifs`,
+        "page du produit ecrite sous le domaine de la vitrine",
+      ],
+      [`${PRODUIT}/nulle-part`, "page absente du produit"],
+      [VITRINE, null],
+      [`${VITRINE}/contact.php`, null],
+      [`${PRODUIT}/tarifs#pro`, null],
+      [`${DEPOT}/blob/main/SECURITY.md#hall-of-fame`, null],
+      [`${DEPOT}/blob/main/ABSENT.md`, "fichier ou titre absent du depot"],
     ]);
   });
 });
