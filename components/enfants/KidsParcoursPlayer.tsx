@@ -242,7 +242,7 @@ p{font-size:18px;color:#334155}.pied{color:#64748b;font-size:13px;margin-top:24p
               <span
                 key={i}
                 className={`h-2.5 w-2.5 rounded-full ${
-                  i <= index ? "bg-white" : "bg-white/40"
+                  i <= index ? "bg-white dark:bg-white" : "bg-white/40"
                 }`}
                 aria-hidden="true"
               />

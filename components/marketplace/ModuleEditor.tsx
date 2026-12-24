@@ -520,7 +520,7 @@ function EpisodeBlock(props: {
     update({ quiz: ep.quiz.filter((_, idx) => idx !== i) });
 
   return (
-    <div className="border-2 border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/50">
+    <div className="border-2 border-gray-200 rounded-2xl p-4 space-y-3 bg-gray-50/50 dark:bg-slate-900/40">
       <div className="flex items-center justify-between">
         <h4 className="font-bold text-primary-500">
           Épisode {props.index + 1}

@@ -50,10 +50,13 @@ const VERDICT_TEXT_COLOR: Record<CodirModeProps["scoreVerdictColor"], string> =
   };
 
 const VERDICT_BG: Record<CodirModeProps["scoreVerdictColor"], string> = {
-  green: "bg-green-50 border-green-300",
-  amber: "bg-amber-50 border-amber-300",
-  orange: "bg-orange-50 border-orange-300",
-  red: "bg-red-50 border-red-300",
+  green:
+    "bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-900/50",
+  amber:
+    "bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900/50",
+  orange:
+    "bg-orange-50 dark:bg-orange-950/30 border-orange-300 dark:border-orange-900/50",
+  red: "bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-900/50",
 };
 
 export default function CodirMode(props: CodirModeProps) {
@@ -163,7 +166,7 @@ export default function CodirMode(props: CodirModeProps) {
               </div>
 
               {/* Cout attendu */}
-              <div className="rounded-3xl border-2 border-red-200 bg-red-50 p-8">
+              <div className="rounded-3xl border-2 border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-8">
                 <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">
                   Coût attendu sur 12 mois
                 </p>
@@ -181,7 +184,7 @@ export default function CodirMode(props: CodirModeProps) {
               </div>
 
               {/* Simulation economie / cout */}
-              <div className="rounded-3xl border-2 border-green-200 bg-green-50 p-8">
+              <div className="rounded-3xl border-2 border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-950/30 p-8">
                 <p className="text-xs uppercase tracking-widest text-gray-500 font-bold">
                   Simulation : économie ÷ coût
                 </p>

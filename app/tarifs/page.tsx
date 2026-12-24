@@ -277,7 +277,7 @@ export default async function TarifsPage({
           SIMULATEUR - gardé, branché sur la nouvelle grille
           ===================================================================== */}
         <section className="mb-16">
-          <div className="card bg-gradient-to-br from-primary-50 via-white to-cyan-50 border-2 border-accent-500/30">
+          <div className="card bg-gradient-to-br from-primary-50 via-white to-cyan-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/40 border-2 border-accent-500/30">
             <PricingSimulator />
           </div>
         </section>
@@ -411,8 +411,8 @@ export default async function TarifsPage({
                 <span
                   className={`ml-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                     billing === "annual"
-                      ? "bg-white text-primary-600"
-                      : "bg-success/10 text-success"
+                      ? "bg-white dark:bg-white text-primary-600"
+                      : "bg-success/10 text-success dark:text-emerald-400"
                   }`}
                 >
                   jusqu&apos;à −21 %
@@ -458,7 +458,7 @@ export default async function TarifsPage({
             {ADD_ONS.map((a) => (
               <div
                 key={a.id}
-                className="card border border-amber-200 bg-amber-50/30"
+                className="card border border-amber-200 dark:border-amber-900/50 bg-amber-50/30 dark:bg-amber-900/15"
               >
                 <div className="flex items-start gap-4 mb-3">
                   <span className="text-4xl shrink-0">{a.emoji}</span>
@@ -472,7 +472,7 @@ export default async function TarifsPage({
                   </div>
                 </div>
                 <p className="text-right">
-                  <span className="font-extrabold text-amber-700">
+                  <span className="font-extrabold text-amber-700 dark:text-amber-300">
                     {a.price.display}
                   </span>
                   <span className="block text-[10px] text-gray-500">

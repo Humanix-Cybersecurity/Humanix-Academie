@@ -66,7 +66,7 @@ const RARITY_STYLES: Record<
   legendary: {
     ring: "ring-2 ring-amber-300 dark:ring-amber-600",
     text: "text-amber-700 dark:text-amber-300",
-    bg: "bg-gradient-to-br from-amber-50 via-yellow-50 to-white dark:from-amber-950/30 dark:to-slate-900",
+    bg: "bg-gradient-to-br from-amber-50 via-yellow-50 to-white dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900",
     label: "Légendaire",
   },
 };

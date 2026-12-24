@@ -67,7 +67,7 @@ export default function ShareArticleButton({
   };
 
   return (
-    <div className="card bg-gradient-to-br from-pink-50 to-amber-50 border-pink-300 mt-8">
+    <div className="card bg-gradient-to-br from-pink-50 to-amber-50 dark:from-pink-950/30 dark:to-amber-950/20 border-pink-300 dark:border-pink-900/60 mt-8">
       <div className="flex items-start gap-3 mb-3">
         <span className="text-3xl">💌</span>
         <div className="flex-1">

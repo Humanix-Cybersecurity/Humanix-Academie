@@ -421,7 +421,7 @@ function PhishingPreview({ item }: { item: PersonalizedPhishing }) {
 
       {showHtml ? (
         <div
-          className="border border-gray-200 dark:border-slate-700 rounded-lg p-4 bg-white text-gray-900 text-sm"
+          className="border border-gray-200 dark:border-slate-700 rounded-lg p-4 bg-white dark:bg-white text-gray-900 text-sm"
           // eslint-disable-next-line react/no-danger -- contenu sanitize cote serveur
           dangerouslySetInnerHTML={{ __html: item.generated.bodyHtml }}
         />
