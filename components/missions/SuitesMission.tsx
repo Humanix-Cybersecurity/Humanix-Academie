@@ -10,7 +10,7 @@
 //     Starter, gratuite jusqu'a PLAN_FREE_SEATS.starter personnes.
 //
 // L'exercice de crise en direct n'est PAS cite ici : la console le range en
-// « Pro+ » (components/AdminSidebar.tsx) et la grille de lib/pricing.ts ne
+// « Pro+ » (lib/admin/menu.ts) et la grille de lib/pricing.ts ne
 // l'inclut pas dans Starter. La fiche d'animation est une discussion sur
 // papier, pas cet exercice : le texte le dit.
 import Link from "next/link";

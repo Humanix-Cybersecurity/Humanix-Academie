@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { PAGES_HORS_MENU } from "@/lib/admin/fil-ariane";
 
 const RACINE = process.cwd();
 const HORS_ASCII = /[^\x00-\x7f]/;
@@ -183,13 +184,8 @@ describe("les sommaires des pages legales menent a une section", () => {
 // --- 3. Le fil d'Ariane de la console ----------------------------------------
 
 describe("le fil d'Ariane de la console", () => {
-  const texte = lire("components/AdminTopBar.tsx");
-  const bloc = /const SEGMENT_LABELS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(texte);
-  const cles = [
-    ...(bloc?.[1] ?? "").matchAll(/^\s*(?:"([^"]+)"|([^\s":]+)):/gm),
-  ]
-    .map((m) => m[1] ?? m[2])
-    .filter((cle) => cle !== "admin");
+  // Les cles sont des routes : "/admin/incidents/[id]".
+  const cles = Object.keys(PAGES_HORS_MENU);
 
   const segments = new Set<string>();
   const descendre = (dossier: string) => {
@@ -203,15 +199,20 @@ describe("le fil d'Ariane de la console", () => {
   if (existsSync(join(RACINE, "app/admin")))
     descendre(join(RACINE, "app/admin"));
 
-  it("la table des libelles est lue", () => {
+  it("la table des noms est lue", () => {
     expect(cles.length).toBeGreaterThan(10);
-    expect(cles).toContain("conformite-nis2");
-    expect(cles).toContain("generer");
+    expect(cles).toContain("/admin/conformite-rgpd/aipd");
+    expect(cles).toContain("/admin/phishing/generer");
   });
 
-  it.each(cles)("la cle %s est un segment reel de /admin", (cle) => {
-    expect(cle).toMatch(/^[a-z0-9-]+$/);
-    expect(segments.has(cle), `aucun dossier ${cle} sous app/admin`).toBe(true);
+  it.each(cles)("la cle %s s'ecrit comme les dossiers de /admin", (cle) => {
+    expect(cle).toMatch(/^\/admin(\/(\[[A-Za-z]+\]|[a-z0-9-]+))+$/);
+    for (const segment of cle.split("/").slice(2)) {
+      expect(
+        segments.has(segment),
+        `aucun dossier ${segment} sous app/admin`,
+      ).toBe(true);
+    }
   });
 });
 
