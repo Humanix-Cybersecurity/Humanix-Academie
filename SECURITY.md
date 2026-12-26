@@ -108,13 +108,17 @@ sens de cette politique :
 
 ## Hall of Fame
 
-Nous remercions publiquement les chercheurs qui ont contribué à la sécurité
+Nous remercions publiquement les personnes qui ont contribué à la sécurité
 d'Humanix. Avec ton accord, ton nom sera ajouté ici après la divulgation
 responsable du patch.
 
-| Date                                                   | Chercheur | Vulnérabilité | Sévérité |
-| ------------------------------------------------------ | --------- | ------------- | -------- |
-| _En attente de la première contribution communautaire_ |           |               |          |
+| Date       | Signalé par           | Vulnérabilité                                                                                                                                                                                                    | Sévérité |
+| ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 2026-12-26 | Ahmad Mubarak Alanazi | Rôle de l'espace quitté conservé après le rattachement d'un compte, corrigé en 1.22.2 ([GHSA-3w49-4mmv-h797](https://github.com/Humanix-Cybersecurity/Humanix-Academie/security/advisories/GHSA-3w49-4mmv-h797)) | Élevée   |
+
+La même liste est affichée sur
+[/securite](https://humanix-academie.fr/securite#signalements) et sur
+[/securite/rapport-audit](https://humanix-academie.fr/securite/rapport-audit).
 
 ---
 

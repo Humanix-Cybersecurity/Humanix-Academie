@@ -3,6 +3,7 @@
 // Manifeste : "on va vers la cyber, on ne la subit pas".
 
 import Link from "next/link";
+import Remerciements from "@/components/securite/Remerciements";
 
 export const metadata = {
   title: "Rapport d'audit de sécurité - Humanix Académie",
@@ -643,6 +644,10 @@ export default function RapportAuditPage() {
         >
           security@humanix-cybersecurity.fr
         </a>
+        <h3 className="text-sm font-bold text-primary-500 dark:text-accent-300 mt-6 mb-2">
+          Personnes remerciées
+        </h3>
+        <Remerciements className="text-sm text-gray-700 dark:text-gray-300 space-y-1 list-disc pl-5" />
       </section>
 
       {/* Liens utiles */}

@@ -28,7 +28,8 @@ nommaient le mauvais domaine. **Le schéma gagne une colonne.**
   changement d'espace. La règle est celle d'un compte créé par invitation : le
   rôle d'un compte se décide dans l'espace qui l'accueille, et ce qu'il tenait
   de l'espace quitté, rôle et groupes, ne suit pas. Une demande créée avant la
-  mise à jour s'applique avec le rôle `LEARNER`. (#1147)
+  mise à jour s'applique avec le rôle `LEARNER`. Signalé par Ahmad Mubarak
+  Alanazi, avis GHSA-3w49-4mmv-h797. (#1147)
 - **La règle de l'invitation est rejouée à l'acceptation.** Si le compte qui a
   lancé la demande a été suspendu, rétrogradé ou a quitté l'espace entre-temps,
   la demande est annulée et le compte invité ne change pas. Une demande
