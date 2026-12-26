@@ -30,6 +30,13 @@ const lire = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 // L'alphabet des identifiants d'avis de GitHub : ni 0, ni 1, ni voyelle.
 const AVIS = /^GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/;
 
+// La page que la personne a donnee, en https et telle quelle. Une messagerie
+// enrobe les liens qu'elle affiche dans une adresse de redirection, qui porte
+// la vraie en parametre : copiee ainsi, elle ne mene plus chez la personne.
+const pageDirecte = (lien: string) =>
+  /^https:\/\/\S+$/.test(lien) &&
+  !/https?(:\/\/|%3a%2f%2f|-3a__)/i.test(lien.slice("https://".length));
+
 /** Ce qui manque a une entree pour etre publiee, ou rien. */
 function defauts(r: Remerciement): string[] {
   const jour = new Date(`${r.date}T00:00:00Z`);
@@ -42,7 +49,7 @@ function defauts(r: Remerciement): string[] {
     GRAVITES.includes(r.gravite) ? null : `gravite ${r.gravite}`,
     r.nom.trim() === r.nom && r.nom ? null : "nom vide ou mal borne",
     r.sujet && !/[.!?]$/.test(r.sujet) ? null : "sujet vide ou ponctue",
-    !r.lien || /^https:\/\/\S+$/.test(r.lien) ? null : `lien ${r.lien}`,
+    !r.lien || pageDirecte(r.lien) ? null : `lien ${r.lien}`,
   ].filter((d): d is string => d !== null);
 }
 
@@ -126,6 +133,14 @@ describe("les remerciements pour un signalement de securite", () => {
           `href="${lienAvis(r.avis)}"`,
         );
       }
+    // Le nom mene a la page que la personne a donnee, quand elle en a donne.
+    // Dans un attribut, React ecrit « & » sous sa forme echappee.
+    const attribut = (adresse = "") => adresse.replace(/&/g, "&amp;");
+    for (const [page, html] of Object.entries(pages))
+      for (const r of REMERCIEMENTS.filter((r) => r.lien))
+        expect(html, `la page de ${r.nom} sur ${page}`).toContain(
+          `<a href="${attribut(r.lien)}" rel="noopener noreferrer"`,
+        );
     // SECURITY.md renvoie a cette ancre, la page du rapport a cette page.
     expect(pages["/securite"]).toContain('id="signalements"');
     expect(lire("SECURITY.md")).toContain("/securite#signalements");
@@ -161,6 +176,18 @@ describe("les remerciements pour un signalement de securite", () => {
       "sujet vide ou ponctue",
       "lien http://exemple.example",
     ]);
+    // Le lien tel qu'une messagerie l'enrobe, en clair ou encode.
+    const enrobes = [
+      "https://www.google.com/url?q=https://exemple.example/camille&source=gmail",
+      "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexemple.example%2Fcamille",
+      "https://urldefense.proofpoint.com/v2/url?u=https-3A__exemple.example_camille",
+    ];
+    expect(enrobes.flatMap((lien) => defauts({ ...bonne, lien }))).toEqual(
+      enrobes.map((lien) => `lien ${lien}`),
+    );
+    expect(
+      defauts({ ...bonne, lien: "https://exemple.example/camille?page=1#moi" }),
+    ).toEqual([]);
     const html = renderToStaticMarkup(
       <Remerciements
         entrees={[{ ...bonne, lien: "https://exemple.example/camille" }]}

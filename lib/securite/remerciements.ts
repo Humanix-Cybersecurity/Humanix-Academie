@@ -44,6 +44,7 @@ export const REMERCIEMENTS: readonly Remerciement[] = [
   {
     date: "2026-12-26",
     nom: "Ahmad Mubarak Alanazi",
+    lien: "https://0x4161.github.io/",
     sujet: "Rôle de l'espace quitté conservé après le rattachement d'un compte",
     gravite: "élevée",
     avis: "GHSA-3w49-4mmv-h797",
