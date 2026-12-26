@@ -13,9 +13,6 @@ const base = vi.hoisted(() => ({
   expertProfile: { findMany: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ db: base }));
-vi.mock("next/headers", () => ({
-  headers: async () => new Headers({ host: "academie.example" }),
-}));
 
 const MODIFIEE = new Date("2026-12-07T06:00:00Z");
 
@@ -74,8 +71,8 @@ describe("plan du site", () => {
     alerte.mockRestore();
   });
 
-  it("sur la demo, n'annonce que la page qui lui est propre", async () => {
+  it("sur la demo, hors des moteurs de recherche, n'annonce rien", async () => {
     vi.stubEnv("DEMO_MODE", "true");
-    expect([...(await plan()).keys()]).toEqual(["/demo"]);
+    expect(await sitemap()).toEqual([]);
   });
 });
