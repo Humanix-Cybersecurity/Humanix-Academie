@@ -195,9 +195,11 @@ describe("upsertEvidence - les mesures Sapin II que Humanix ne juge plus", () =>
         active: true,
         targeted: true,
         people: 3,
-        episodes: 6,
-        completedEpisodes: 18,
+        episodes: 1,
+        completedEpisodes: 3,
         completionRate: 1,
+        everyone: 3,
+        modules: { "01-cadeaux": { prescribed: 3, everyone: 3 } },
       },
     },
   };

@@ -5,19 +5,24 @@
 
 import {
   chargerSuiviSaisons,
+  mesurerSaison,
   type SuiviSaison,
 } from "@/lib/conformite/saison-prescrite";
 import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
-import { FRAMEWORKS, type ArtifactSource } from "@/lib/mapping-grc";
+import {
+  estIndicateurDeSaison,
+  FRAMEWORKS,
+  type ArtifactSource,
+} from "@/lib/mapping-grc";
 
-/** Saisons qu'une mesure du mapping juge a part (source « saison_prescrite »). */
+/** Saisons qu'une mesure du mapping juge a part (cf. estIndicateurDeSaison). */
 const SAISONS_JUGEES = [
   ...new Set(
     Object.values(FRAMEWORKS).flatMap((f) =>
       f.controls.flatMap((c) =>
         c.artifacts.flatMap((a) =>
-          a.source === "saison_prescrite" ? [String(a.filter?.saison)] : [],
+          estIndicateurDeSaison(a) ? [String(a.filter?.saison)] : [],
         ),
       ),
     ),
@@ -38,9 +43,10 @@ export type GrcMetrics = {
   modulesBySlug: Record<string, number>;
   // Map category -> count
   modulesByCategory: Record<string, number>;
-  // Map slug -> completion par les personnes a qui la saison est prescrite.
-  // Seulement les saisons qu'une mesure juge a part, et qui sont au catalogue
-  // de l'organisation (cf. lib/conformite/saison-prescrite.ts).
+  // Map slug -> completion de la saison, par les personnes a qui elle est
+  // prescrite et par toute l'organisation. Seulement les saisons qu'une mesure
+  // juge a part, et qui sont au catalogue de l'organisation
+  // (cf. lib/conformite/saison-prescrite.ts).
   prescribedSeasons: Record<string, SuiviSaison>;
 };
 
@@ -201,10 +207,10 @@ export function resolveMetricValue(
     case "completion_rate":
       return metrics.completionRate;
     case "saison_prescrite":
-      return (
-        metrics.prescribedSeasons[String(artifact.filter?.saison)]
-          ?.completionRate ?? null
-      );
+    case "saison_tous": {
+      const suivi = metrics.prescribedSeasons[String(artifact.filter?.saison)];
+      return suivi ? mesurerSaison(artifact, suivi).rate : null;
+    }
     case "phishing_report_rate":
       return metrics.phishingReportRate;
     case "marketplace_modules": {
@@ -238,6 +244,9 @@ export function resolveArtifactUrl(
   switch (artifact.source) {
     case "user_certificates":
       return `${baseUrl}/admin/utilisateurs`;
+    // Le taux d'une saison se verifie sur la matrice groupes x saisons.
+    case "saison_prescrite":
+    case "saison_tous":
     case "suivi_par_groupe":
       return `${baseUrl}/admin/analytics/heatmap`;
     case "pack_nis2_pdf":

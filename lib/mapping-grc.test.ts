@@ -3,14 +3,27 @@
 // Critique : un mapping incorrect = surcote artificielle de la conformité
 // = audit raté quand le RSSI vérifie. Notre intégrité commerciale en dépend.
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
+import { SAISON_TAGS } from "../prisma/catalog-tags";
+import { modulesNommes } from "./conformite/saison-prescrite";
 import {
   FRAMEWORKS,
   SUPPORTED_FRAMEWORKS,
+  estIndicateurDeSaison,
   statusFromMetric,
   isDocumentaryOnly,
+  type ArtifactSource,
   type ControlMapping,
 } from "./mapping-grc";
+
+// Le vrai fichier, pas le lien prisma/catalog-saisons.ts : en CI le contenu
+// prive est absent et le lien mene a un catalogue vide.
+const catalogueCommercial = join(
+  __dirname,
+  "../content-pro/prisma/catalog-saisons.ts",
+);
 
 describe("FRAMEWORKS catalog", () => {
   it("expose les 7 référentiels supportés", () => {
@@ -101,6 +114,59 @@ describe("FRAMEWORKS catalog", () => {
     const hasArt21 = refs.some((r) => /art-21|21-2/.test(r.toLowerCase()));
     expect(hasArt21).toBe(true);
   });
+});
+
+describe("ce que mesurent les indicateurs", () => {
+  const INDICATEURS = Object.values(FRAMEWORKS).flatMap((f) =>
+    f.controls.flatMap((c) =>
+      c.artifacts
+        .filter((a) => a.type === "metric")
+        .map((a) => ({ ou: `${f.ref} ${c.ref} : ${a.label}`, a })),
+    ),
+  );
+  const DE_SAISON = INDICATEURS.filter(({ a }) => estIndicateurDeSaison(a));
+
+  it("aucun ne porte un filtre que le calcul ignore", () => {
+    // Avant : seize mesures ANSSI, RGPD et NIST annoncaient une saison ou un
+    // public precis, et affichaient la completion de tout le catalogue. Leur
+    // filtre (categorie, audience, role) n'etait lu nulle part.
+    const LUS: Partial<Record<ArtifactSource["source"], string[]>> = {
+      marketplace_modules: ["slug", "category"],
+      saison_prescrite: ["saison", "modules"],
+      saison_tous: ["saison", "modules"],
+    };
+    const ignores = INDICATEURS.flatMap(({ ou, a }) =>
+      Object.keys(a.filter ?? {})
+        .filter((cle) => !LUS[a.source]?.includes(cle))
+        .map((cle) => `${ou} (${cle})`),
+    );
+    expect(ignores).toEqual([]);
+  });
+
+  it("chaque saison citée existe", () => {
+    expect(DE_SAISON.length).toBeGreaterThan(0);
+    for (const { ou, a } of DE_SAISON)
+      expect(Object.keys(SAISON_TAGS), ou).toContain(a.filter?.saison);
+  });
+
+  it.skipIf(!existsSync(catalogueCommercial))(
+    "chaque module cité existe dans sa saison",
+    async () => {
+      // Chemin variable : tsc ne doit pas résoudre ce module, absent en CI.
+      const { CATALOG_SAISONS } = (await import(
+        /* @vite-ignore */ catalogueCommercial
+      )) as {
+        CATALOG_SAISONS: { slug: string; episodes: { slug: string }[] }[];
+      };
+      for (const { ou, a } of DE_SAISON) {
+        const saison = CATALOG_SAISONS.find((s) => s.slug === a.filter?.saison);
+        expect(
+          saison?.episodes.map((e) => e.slug),
+          ou,
+        ).toEqual(expect.arrayContaining(modulesNommes(a)));
+      }
+    },
+  );
 });
 
 describe("statusFromMetric", () => {

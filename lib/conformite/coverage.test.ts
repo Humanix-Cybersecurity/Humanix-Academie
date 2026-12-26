@@ -5,8 +5,14 @@
 import { describe, it, expect } from "vitest";
 import { frameworkCoverage } from "./coverage";
 import type { GrcMetrics } from "@/lib/grc-metrics";
+import {
+  estIndicateurDeSaison,
+  FRAMEWORKS,
+  type ControlMapping,
+  type FrameworkRef,
+} from "@/lib/mapping-grc";
 import type { PiecesOrganisation } from "./preuves";
-import type { SuiviSaison } from "./saison-prescrite";
+import { calculerSuiviSaison, modulesNommes } from "./saison-prescrite";
 
 function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
   return {
@@ -26,19 +32,45 @@ function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
   };
 }
 
+/**
+ * Le suivi d'une saison d'essai, compte par le vrai calcul. Les `prescrites`
+ * terminent leurs `faits` modules dans l'ordre, une personne apres l'autre ;
+ * les `autres` n'en terminent aucun.
+ */
+function suivi({
+  modules = ["1", "2", "3", "4", "5", "6"],
+  prescrites = 5,
+  autres = 0,
+  faits = 0,
+  ciblee = true,
+  desactivee = false,
+}: {
+  modules?: readonly string[];
+  prescrites?: number;
+  autres?: number;
+  faits?: number;
+  ciblee?: boolean;
+  desactivee?: boolean;
+} = {}) {
+  const liste = (nom: string, n: number, groupes: string[]) =>
+    Array.from({ length: n }, (_, i) => ({ id: `${nom}${i}`, groupes }));
+  return calculerSuiviSaison({
+    titre: "Saison d'essai",
+    episodes: modules.map((slug) => ({ id: slug, slug })),
+    desactivee,
+    groupes: ciblee ? ["vise"] : [],
+    personnes: [...liste("p", prescrites, ["vise"]), ...liste("a", autres, [])],
+    terminees: Array.from({ length: faits }, (_, i) => ({
+      userId: `p${Math.floor(i / modules.length)}`,
+      episodeId: modules[i % modules.length],
+    })),
+  });
+}
+
 describe("frameworkCoverage - Sapin II", () => {
-  const saison = (surcharge: Partial<SuiviSaison> = {}) => ({
+  const saison = (reglages: Parameters<typeof suivi>[0] = {}) => ({
     prescribedSeasons: {
-      "sapin2-conformite": {
-        title: "Anti-corruption (Sapin II)",
-        active: true,
-        targeted: true,
-        people: 5,
-        episodes: 6,
-        completedEpisodes: 27,
-        completionRate: 0.9,
-        ...surcharge,
-      },
+      "sapin2-conformite": suivi({ faits: 27, ...reglages }),
     },
   });
   const statuts = (m: GrcMetrics) =>
@@ -78,9 +110,10 @@ describe("frameworkCoverage - Sapin II", () => {
   });
 
   it("le statut suit le taux de la saison", () => {
-    const pour = (completionRate: number) =>
-      formation(metrics(saison({ completionRate }))).status;
-    expect([0.8, 0.79, 0.5, 0.49, 0].map(pour)).toEqual([
+    const pour = (faits: number) =>
+      formation(metrics(saison({ modules: ["1"], prescrites: 100, faits })))
+        .status;
+    expect([80, 79, 50, 49, 0].map(pour)).toEqual([
       "compliant",
       "partial",
       "partial",
@@ -91,26 +124,27 @@ describe("frameworkCoverage - Sapin II", () => {
 
   it("la note dit sur qui porte le taux", () => {
     expect(formation(metrics(saison())).scopeNote).toContain(
-      "prescrite aux groupes choisis par l'organisation (5 personnes, modules terminés : 27 sur 30).",
+      "Taux de complétion de la saison Anti-corruption (Sapin II), calculé sur les groupes à qui la saison est prescrite (5 personnes, modules terminés : 27 sur 30).",
     );
     expect(
-      formation(metrics(saison({ targeted: false, people: 1 }))).scopeNote,
-    ).toContain("toute l'organisation (1 personne, ");
+      formation(metrics(saison({ ciblee: false, prescrites: 1 }))).scopeNote,
+    ).toContain(
+      "toute l'organisation, car la saison n'est prescrite à aucun groupe (1 personne, ",
+    );
   });
 
   it("sans chiffre, la formation n'est pas évaluée et la note dit pourquoi", () => {
-    const rien = { completionRate: null, completedEpisodes: 0 };
     const cas: [GrcMetrics, string][] = [
-      [metrics(), "Saison absente du catalogue"],
-      [metrics(saison({ ...rien, active: false })), "Saison désactivée"],
-      [metrics(saison({ ...rien, episodes: 0 })), "Saison sans module publié"],
+      [metrics(), "saison absente du catalogue"],
+      [metrics(saison({ desactivee: true })), "saison désactivée"],
+      [metrics(saison({ modules: [], faits: 0 })), "saison sans module publié"],
       [
-        metrics(saison({ ...rien, people: 0 })),
+        metrics(saison({ prescrites: 0, faits: 0 })),
         "des groupes sans compte actif",
       ],
       [
-        metrics(saison({ ...rien, people: 0, targeted: false })),
-        "Aucun compte actif à former",
+        metrics(saison({ prescrites: 0, faits: 0, ciblee: false })),
+        "aucun compte actif à former",
       ],
     ];
     for (const [m, raison] of cas) {
@@ -125,6 +159,129 @@ describe("frameworkCoverage - Sapin II", () => {
     const refs = cov.outOfScope.map((o) => o.ref);
     expect(refs).toContain("art-17-II-1"); // code de conduite
     expect(refs).toContain("art-17-II-2"); // alerte interne
+  });
+});
+
+describe("frameworkCoverage - les mesures jugées sur une saison", () => {
+  const indicateur = (c: ControlMapping) =>
+    c.artifacts.find((a) => a.type === "metric");
+  const JUGEES = Object.values(FRAMEWORKS).flatMap((f) =>
+    f.controls.flatMap((controle) => {
+      const decide = indicateur(controle);
+      return decide && estIndicateurDeSaison(decide)
+        ? [{ referentiel: f.ref, controle, decide }]
+        : [];
+    }),
+  );
+  const refs = (source: string) =>
+    JUGEES.filter((j) => j.decide.source === source).map((j) => j.controle.ref);
+  const lire = (referentiel: FrameworkRef, ref: string, m: GrcMetrics) =>
+    frameworkCoverage(referentiel, m).controls.find((c) => c.ref === ref)!;
+  /** La mesure, quand seule SA saison a ete suivie, sur les reglages donnes. */
+  const avecSaSaison = (
+    { referentiel, controle, decide }: (typeof JUGEES)[number],
+    reglages: Parameters<typeof suivi>[0],
+  ) =>
+    lire(
+      referentiel,
+      controle.ref,
+      metrics({
+        prescribedSeasons: {
+          [String(decide.filter?.saison)]: suivi({
+            modules: [...modulesNommes(decide), "un-autre-module"],
+            ...reglages,
+          }),
+        },
+      }),
+    );
+
+  it("lesquelles, et pour quel public", () => {
+    // Prescrire une saison a un groupe reduit le public d'une mesure de la
+    // premiere liste, pas d'une mesure de la seconde. Une mesure qui vise tous
+    // les utilisateurs n'a rien a faire dans la premiere.
+    expect(refs("saison_prescrite")).toEqual([
+      "art-21-2-i",
+      "M1",
+      "M8",
+      "M27",
+      "M28",
+      "M29",
+      "PR.AT-02",
+      "art-17-II-6",
+    ]);
+    expect(refs("saison_tous")).toEqual([
+      "art-39",
+      "M10",
+      "M13",
+      "M17",
+      "M18",
+      "M21",
+      "M23",
+      "M30",
+      "M32",
+      "M33",
+    ]);
+  });
+
+  it("un catalogue terminé à 100 % ne dit rien d'une saison absente", () => {
+    // Avant : quatorze mesures ANSSI conformes sans leur saison au catalogue.
+    const m = metrics({ completionRate: 1, tenantScore: 1 });
+    for (const { referentiel, controle, decide } of JUGEES) {
+      const vue = lire(referentiel, controle.ref, m);
+      expect([vue.status, vue.score], controle.ref).toEqual([
+        "not_assessed",
+        null,
+      ]);
+      // La console montre la note sans les artefacts : elle nomme la saison.
+      expect(vue.scopeNote, controle.ref).toContain(
+        `${decide.label} : non évalué, saison absente du catalogue`,
+      );
+    }
+  });
+
+  it("leur saison suivie par toutes les personnes visées les couvre", () => {
+    for (const j of JUGEES) {
+      const modules = modulesNommes(j.decide).length + 1;
+      const vue = avecSaSaison(j, { prescrites: 2, faits: 2 * modules });
+      expect(vue.score, j.controle.ref).toBe(1);
+      // Sans seuil, le taux s'affiche et le statut reste « non évalué ».
+      expect(vue.status, j.controle.ref).toBe(
+        j.controle.thresholdCompliant ? "compliant" : "not_assessed",
+      );
+    }
+  });
+
+  it("la prescrire à deux personnes sur vingt ne couvre que les mesures à public précis", () => {
+    for (const j of JUGEES) {
+      const modules = modulesNommes(j.decide).length + 1;
+      const vue = avecSaSaison(j, {
+        prescrites: 2,
+        autres: 18,
+        faits: 2 * modules,
+      });
+      const precis = j.decide.source === "saison_prescrite";
+      expect(vue.score, j.controle.ref).toBe(precis ? 1 : 0.1);
+      expect(vue.scopeNote, j.controle.ref).toContain(
+        precis
+          ? `${j.decide.label}, calculé sur les groupes à qui la saison est prescrite (2 personnes, `
+          : `${j.decide.label}, calculé sur toute l'organisation, même si la saison n'est prescrite qu'à certains groupes (20 personnes, `,
+      );
+    }
+  });
+
+  it("un module nommé mais retiré de la saison : non évaluée, et la note le dit", () => {
+    const nommant = JUGEES.filter((j) => modulesNommes(j.decide).length > 0);
+    expect(nommant.length).toBeGreaterThan(0);
+    for (const j of nommant) {
+      const vue = avecSaSaison(j, { modules: ["un-autre-module"], faits: 5 });
+      expect(vue.status, j.controle.ref).toBe("not_assessed");
+      expect(vue.scopeNote).toContain("module absent de la saison");
+    }
+  });
+
+  it("la note suit l'indicateur qui décide, pas celui qui est seulement affiché", () => {
+    // M4 : la saison n'est qu'affichée, son absence ne change pas le statut.
+    expect(lire("ANSSI-HG", "M4", metrics()).scopeNote).toBeUndefined();
   });
 });
 

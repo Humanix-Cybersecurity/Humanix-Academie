@@ -873,7 +873,7 @@ describe("reponses reelles des routes", () => {
         scope_note?: string;
       }[];
     };
-    expect(corps.metrics.prescribedSeasons).toEqual({
+    expect(corps.metrics.prescribedSeasons).toMatchObject({
       "sapin2-conformite": {
         title: "Anti-corruption (Sapin II)",
         active: true,
@@ -882,6 +882,8 @@ describe("reponses reelles des routes", () => {
         episodes: 1,
         completedEpisodes: 1,
         completionRate: 0.5,
+        everyone: 2,
+        modules: { "01-cadeaux": { prescribed: 1, everyone: 1 } },
       },
     });
     expect(

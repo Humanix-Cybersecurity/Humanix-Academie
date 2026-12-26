@@ -51,7 +51,10 @@ Chaque contrôle est associé à un seuil de conformité explicite et à des art
 
 Une seule règle, dans [`lib/conformite/preuves.ts`](../lib/conformite/preuves.ts), que lisent la route d'export, la synchronisation vers CISO Assistant et la console `/admin/conformite` :
 
-1. **Un indicateur** (taux de complétion, score…), s'il y en a un, décide par rapport au seuil du contrôle.
+1. **Un indicateur** (taux de complétion, score…), s'il y en a un, décide par rapport au seuil du contrôle. S'il y en a plusieurs, le premier décide et les autres sont affichés. Un contrôle qui porte sur un sujet précis est jugé sur la saison ou les modules qui en traitent, pas sur tout le catalogue :
+   - s'il vise **tous les utilisateurs** (mots de passe, Wi-Fi, supports amovibles), toute l'organisation compte, même si la saison n'est prescrite qu'à certains groupes ;
+   - s'il vise **un public précis** (administration du SI, ressources humaines, personnes exposées à la corruption), seules comptent les personnes à qui la saison est prescrite. Sans prescription, c'est toute l'organisation ;
+   - sans cette saison au catalogue, ou si l'organisation l'a désactivée, il est `not_assessed`.
 2. **Un contrôle purement documentaire** prend le meilleur statut de ses pièces :
    - une pièce que Humanix produit lui-même pour chaque organisation (journal d'audit, Pack NIS2, procédure d'incident, certificats) existe par construction ;
    - le **contrat de sous-traitance (DPA)** ne vaut preuve que si l'organisation a accepté les conditions générales en ligne, qui l'emportent. Un contrat signé à part (Enterprise, revendeurs) ne laisse pas de trace dans le produit : la pièce est à joindre par l'organisation ;

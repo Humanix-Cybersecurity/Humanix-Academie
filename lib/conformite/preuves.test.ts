@@ -66,6 +66,7 @@ import {
   statutDeLaPiece,
   type PiecesOrganisation,
 } from "./preuves";
+import { calculerSuiviSaison } from "./saison-prescrite";
 
 const BASE = "https://essai.example";
 
@@ -305,15 +306,25 @@ describe("statut d'un controle", () => {
   });
 
   it("un controle a indicateur ne depend pas des pieces", () => {
-    // NIS2 art-21-2-i cite le registre ET un taux de completion.
+    // NIS2 art-21-2-i cite le registre ET la completion d'un module.
     const c = FRAMEWORKS.NIS2.controls.find((x) => x.ref === "art-21-2-i")!;
-    for (const pieces of [AUCUNE_PIECE, TOUTES]) {
-      const r = evaluerControle(c, metriques({ completionRate: 0.9 }), pieces);
-      expect(r.status).toBe(
-        ancienneRegle(c, metriques({ completionRate: 0.9 })),
-      );
-      expect(r.score).toBe(0.9);
-    }
+    const m = metriques({
+      prescribedSeasons: {
+        "cyber-rh": calculerSuiviSaison({
+          titre: "Cyber pour les RH",
+          episodes: [{ id: "e1", slug: "01-onboarding-cyber" }],
+          desactivee: false,
+          groupes: [],
+          personnes: ["u1", "u2"].map((id) => ({ id, groupes: [] })),
+          terminees: [{ userId: "u1", episodeId: "e1" }],
+        }),
+      },
+    });
+    for (const pieces of [AUCUNE_PIECE, TOUTES])
+      expect(evaluerControle(c, m, pieces)).toEqual({
+        status: ancienneRegle(c, m),
+        score: 0.5,
+      });
   });
 
   it("un controle sans aucun artefact n'est pas « conforme par construction »", () => {
@@ -428,6 +439,13 @@ describe("adresses des preuves", () => {
         resolveArtifactUrl(piece(source), BASE, "t1"),
         source,
       ).not.toBeNull();
+  });
+
+  it("le taux d'une saison mene a la matrice ou il se verifie", () => {
+    for (const source of ["saison_prescrite", "saison_tous"] as const)
+      expect(resolveArtifactUrl(piece(source), BASE, "t1")).toBe(
+        `${BASE}/admin/analytics/heatmap`,
+      );
   });
 
   it("toute adresse mene a une page ou une route du service, ancre comprise", () => {
