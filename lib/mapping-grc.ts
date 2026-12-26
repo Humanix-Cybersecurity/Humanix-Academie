@@ -40,9 +40,14 @@ export type ArtifactSource = {
   source:
     | "tenant_score" // score de maturite tenant calcule en live
     | "completion_rate" // taux de completion de TOUT le catalogue
-    // Completion d'UNE saison (filter.saison) par les personnes a qui elle est
-    // prescrite (cf. lib/conformite/saison-prescrite.ts)
+    // Completion d'UNE saison (filter.saison), ou de quelques-uns de ses
+    // modules (filter.modules, slugs separes par une virgule) :
+    // - par les personnes a qui elle est prescrite, si le controle vise un
+    //   public precis ;
+    // - par toute l'organisation, s'il vise tous les utilisateurs.
+    // Cf. lib/conformite/saison-prescrite.ts.
     | "saison_prescrite"
+    | "saison_tous"
     | "suivi_par_groupe" // matrice groupes x saisons, export nominatif CSV
     | "phishing_report_rate" // taux de signalement phishing
     | "user_certificates" // certificats individuels (lien bulk)
@@ -57,7 +62,9 @@ export type ArtifactSource = {
     | "compliance_report"; // rapport conformite genere a la demande (Sapin II / NIS2 / etc.)
   // Description humaine pour l'auditeur
   label: string;
-  // Filtres optionnels (ex : module slug, type d'evenement)
+  // Filtres optionnels (ex : module slug, type d'evenement). Celui d'un
+  // indicateur doit etre lu par resolveMetricValue (lib/grc-metrics.ts) : un
+  // filtre ignore donne un chiffre qui n'est pas celui du libelle.
   filter?: Record<string, string | number | boolean>;
 };
 
@@ -317,8 +324,10 @@ const NIS2: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion onboarding RH",
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Construire un onboarding cyber (saison Cyber pour les RH)",
+          filter: { saison: "cyber-rh", modules: "01-onboarding-cyber" },
         },
       ],
     },
@@ -455,9 +464,10 @@ const RGPD: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module RGPD",
-          filter: { category: "rgpd" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Données sensibles & RGPD au quotidien",
+          filter: { saison: "donnees-sensibles" },
         },
       ],
     },
@@ -479,8 +489,10 @@ const RGPD: FrameworkMapping = {
 //
 // COUVERTURE DOUBLE pour Humanix :
 //   1. PEDAGOGIQUE (axe principal) : modules MDX qui sensibilisent les utilisateurs
-//      aux mesures qui concernent leur poste de travail. Mesure par
-//      `completion_rate` / `marketplace_modules`.
+//      aux mesures qui concernent leur poste de travail. Mesure par la
+//      completion de la saison ou des modules qui en traitent : `saison_tous`
+//      si la mesure vise tous les utilisateurs, `saison_prescrite` si elle vise
+//      l'equipe qui administre le SI ou les ressources humaines.
 //   2. PLATEFORME (axe complementaire) : conformite de la plateforme Humanix
 //      elle-meme aux mesures (ex: M7 inventaire prives via /superadmin/admins-by-tenant,
 //      M16 MFA, M14 hash scrypt, M36 audit_trail, M37 backup self-host age, etc.).
@@ -507,22 +519,22 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion modules admin/dev/SOC",
-          filter: { audience: "admin_or_dev" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion de la saison Sécuriser l'administration du SI",
+          filter: { saison: "securiser-administration-si" },
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label:
-            "Saisons techniques déployées (cyber-dev, securiser-administration-si)",
-          filter: { audience: "operationnel" },
+          source: "saison_prescrite",
+          label: "Taux de complétion de la saison Cyber pour les développeurs",
+          filter: { saison: "cyber-dev" },
         },
       ],
       thresholdCompliant: 0.7,
       thresholdPartial: 0.4,
       scopeNote:
-        "Couvre saisons cyber-dev (6 ep), cyber-dirigeants (6 ep), securiser-administration-si (6 ep). Cible le personnel opérationnel SI.",
+        "La saison Cyber pour les développeurs est mesurée à part, pour information.",
     },
     {
       ref: "M2",
@@ -537,7 +549,7 @@ const ANSSI_HG: FrameworkMapping = {
         {
           type: "metric",
           source: "completion_rate",
-          label: "Taux de complétion saisons fondamentales",
+          label: "Taux de complétion de tout le catalogue",
         },
         {
           type: "document",
@@ -585,8 +597,9 @@ const ANSSI_HG: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison donnees-sensibles",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Données sensibles & RGPD au quotidien",
           filter: { saison: "donnees-sensibles" },
         },
       ],
@@ -653,15 +666,23 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison cyber-rh (onboarding/offboarding)",
-          filter: { saison: "cyber-rh" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion des modules sur l'arrivée et le départ (saison Cyber pour les RH)",
+          filter: {
+            saison: "cyber-rh",
+            modules: "01-onboarding-cyber,02-offboarding",
+          },
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module depart-entreprise-donnees déployé",
-          filter: { slug: "06-depart-entreprise-donnees" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le départ de l'entreprise : que faire des données ? (saison BYOD)",
+          filter: {
+            saison: "byod-perso-pro",
+            modules: "06-depart-entreprise-donnees",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -682,8 +703,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison byod-perso-pro",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison BYOD : la frontière vie pro / vie perso",
           filter: { saison: "byod-perso-pro" },
         },
       ],
@@ -738,9 +760,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules mots de passe / phrases passe",
-          filter: { category: "auth" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Mots de passe & double authentification",
+          filter: { saison: "mots-de-passe" },
         },
         {
           type: "document",
@@ -752,7 +775,7 @@ const ANSSI_HG: FrameworkMapping = {
       thresholdCompliant: 0.7,
       thresholdPartial: 0.4,
       scopeNote:
-        "Plateforme : lib/password.ts impose min 12 caractères, dérivation scrypt. Pédagogique : modules dédiés dans plusieurs saisons.",
+        "Plateforme : lib/password.ts impose min 12 caractères, dérivation scrypt.",
     },
     {
       ref: "M14",
@@ -802,9 +825,13 @@ const ANSSI_HG: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison mfa / clefs-securite",
-          filter: { saison: "mfa" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules La double authentification et Les passkeys (saison Mots de passe)",
+          filter: {
+            saison: "mots-de-passe",
+            modules: "02-double-auth,06-passkeys",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -823,9 +850,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules hygiène poste",
-          filter: { category: "hygiene-poste" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Postes & mises à jour (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "03-postes-maj" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -840,9 +868,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison cles-usb / supports amovibles",
-          filter: { category: "supports-amovibles" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module La clé USB trouvée sur le parking (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "01-cle-usb-trouvee" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -876,10 +905,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
+          source: "saison_tous",
           label:
-            "Taux complétion modules chiffrement disque / FileVault / BitLocker",
-          filter: { category: "chiffrement" },
+            "Taux de complétion du module Chiffrer un fichier sensible (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "04-chiffrer-fichiers" },
         },
       ],
       thresholdCompliant: 0.5,
@@ -904,9 +933,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules Wi-Fi public + quishing",
-          filter: { category: "wifi" },
+          source: "saison_tous",
+          label: "Taux de complétion de la saison Wi-Fi & connexions douteuses",
+          filter: { saison: "wifi-reseaux" },
         },
         {
           type: "event_log",
@@ -974,10 +1003,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
+          source: "saison_prescrite",
           label:
-            "Taux complétion module poste-admin-dedie (saison securiser-administration-si)",
-          filter: { slug: "01-poste-admin-dedie" },
+            "Taux de complétion du module Le poste dédié à l'administration (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "01-poste-admin-dedie",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -990,9 +1022,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module cloisonnement-reseau-admin",
-          filter: { slug: "04-cloisonnement-reseau-admin" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Cloisonner le réseau d'administration (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "04-cloisonnement-reseau-admin",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1005,9 +1041,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module audit-comptes-privilegies",
-          filter: { slug: "06-audit-comptes-privilegies" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Revue trimestrielle des comptes privilégiés (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "06-audit-comptes-privilegies",
+          },
         },
         {
           type: "event_log",
@@ -1019,8 +1059,7 @@ const ANSSI_HG: FrameworkMapping = {
       ],
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
-      scopeNote:
-        "Plateforme : hiérarchie RBAC stricte (cf. M12). Pédagogique : module dédié.",
+      scopeNote: "Plateforme : hiérarchie RBAC stricte (cf. M12).",
     },
 
     // -------------------------------------------------------------------------
@@ -1033,9 +1072,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison nomadisme / mobilité",
-          filter: { category: "mobilite" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules Mon laptop oublié dans le train et Le voisin de TGV qui regarde l'écran (saison Télétravail & nomadisme)",
+          filter: {
+            saison: "teletravail",
+            modules: "02-laptop-train,06-shoulder-surfing",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1061,9 +1104,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules VPN / Wi-Fi public",
-          filter: { category: "teletravail" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules Le Wi-Fi de la gare et VPN d'entreprise (saison Télétravail & nomadisme)",
+          filter: { saison: "teletravail", modules: "01-wifi-gare,04-vpn" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1076,8 +1120,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison byod-perso-pro",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison BYOD : la frontière vie pro / vie perso",
           filter: { saison: "byod-perso-pro" },
         },
       ],
@@ -1308,9 +1353,10 @@ const NIST_CSF: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Complétion - admins/managers",
-          filter: { role: "ADMIN_OR_MANAGER" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion de la saison Sécuriser l'administration du SI",
+          filter: { saison: "securiser-administration-si" },
         },
       ],
     },
@@ -1987,6 +2033,13 @@ export function statusFromMetric(
   )
     return "partial";
   return "non_compliant";
+}
+
+/** Vrai si l'indicateur porte sur une saison, et non sur tout le catalogue. */
+export function estIndicateurDeSaison(artifact: ArtifactSource): boolean {
+  return (
+    artifact.source === "saison_prescrite" || artifact.source === "saison_tous"
+  );
 }
 
 /**

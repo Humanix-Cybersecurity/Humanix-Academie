@@ -280,7 +280,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
           scope_note: {
             type: "string",
             description:
-              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements) ou sur une saison prescrite.",
+              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements) ou sur une saison.",
           },
           artifacts: liste(ref("EvidenceArtifact")),
         },
@@ -337,7 +337,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
           prescribedSeasons: {
             type: "object",
             description:
-              "Par slug, les saisons qu'un contrôle juge à part, sur les personnes à qui elles sont prescrites. Une saison absente du catalogue de l'organisation n'y figure pas.",
+              "Par slug, les saisons qu'un contrôle juge à part, sur les personnes à qui elles sont prescrites ou sur toute l'organisation. Une saison absente du catalogue de l'organisation n'y figure pas.",
             additionalProperties: objet({
               title: chaine,
               active: { type: "boolean" },
@@ -346,14 +346,34 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
                 description:
                   "Vrai si la saison est prescrite à des groupes, faux si elle l'est à toute l'organisation.",
               },
-              people: entier,
+              people: {
+                type: "integer",
+                description: "Personnes à qui la saison est prescrite.",
+              },
               episodes: entier,
-              completedEpisodes: entier,
+              completedEpisodes: {
+                type: "integer",
+                description: "Modules terminés par ces personnes.",
+              },
               completionRate: {
                 type: "number",
                 nullable: true,
                 description:
-                  "De 0 à 1. Null quand il n'y a rien à mesurer : saison désactivée ou sans module publié, ou personne à former.",
+                  "Pour ces personnes, de 0 à 1. Null quand il n'y a rien à mesurer : saison désactivée ou sans module publié, ou personne à former.",
+              },
+              everyone: {
+                type: "integer",
+                description:
+                  "Personnes à former de toute l'organisation, que la saison leur soit prescrite ou non.",
+              },
+              modules: {
+                type: "object",
+                description:
+                  "Par slug de module publié, combien de personnes l'ont terminé.",
+                additionalProperties: objet({
+                  prescribed: entier,
+                  everyone: entier,
+                }),
               },
             }),
           },

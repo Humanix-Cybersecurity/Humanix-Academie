@@ -29,13 +29,19 @@ vi.mock("@/lib/db", () => {
   const catalogue = {
     episodes: ["e1", "e2", "e3", "e4"].map((id) => ({ id })),
   };
-  const corruption = {
-    slug: "sapin2-conformite",
-    title: "Anti-corruption (Sapin II)",
-    episodes: ["c1", "c2"].map((id) => ({ id })),
+  const saison = (slug: string, modules: string[], ...groupes: string[]) => ({
+    slug,
+    title: slug,
+    episodes: modules.map((m) => ({ id: `${slug}/${m}`, slug: m })),
     tenantConfigs: [],
-    tenantGroupes: [{ groupId: "direction" }],
-  };
+    tenantGroupes: groupes.map((groupId) => ({ groupId })),
+  });
+  // Les saisons qu'une mesure juge a part : la premiere sur les personnes a
+  // qui elle est prescrite, la seconde sur tout le monde.
+  const aPart = [
+    saison("sapin2-conformite", ["c1", "c2"], "direction"),
+    saison("teletravail", ["01-wifi-gare", "02-laptop-train", "04-vpn"]),
+  ];
   return {
     db: {
       user: {
@@ -47,7 +53,8 @@ vi.mock("@/lib/db", () => {
       saison: {
         findMany: async (a?: { where?: Ligne }) => {
           if (a?.where && "sourceModuleId" in a.where) return [];
-          return a?.where && "slug" in a.where ? [corruption] : [catalogue];
+          if (!a?.where || !("slug" in a.where)) return [catalogue];
+          return aPart.filter((s) => egal(s, { slug: a.where!.slug }));
         },
       },
       progress: {
@@ -62,7 +69,8 @@ vi.mock("@/lib/db", () => {
   };
 });
 
-import { computeGrcMetrics } from "./grc-metrics";
+import { computeGrcMetrics, resolveMetricValue } from "./grc-metrics";
+import { FRAMEWORKS } from "./mapping-grc";
 
 const compte = (
   id: string,
@@ -174,10 +182,32 @@ describe("computeGrcMetrics", () => {
     };
     expect(await lire()).toMatchObject({ people: 1, completionRate: 0 });
     base.progress.push(...TOUS.map((e) => prog("cadre", e)));
-    base.progress.push(prog("u1", "c1"), prog("u1", "c2"));
+    base.progress.push(
+      prog("u1", "sapin2-conformite/c1"),
+      prog("u1", "sapin2-conformite/c2"),
+    );
     expect((await lire()).completionRate).toBe(0);
-    base.progress.push(prog("cadre", "c1"));
+    base.progress.push(prog("cadre", "sapin2-conformite/c1"));
     expect((await lire()).completionRate).toBe(0.5);
+  });
+
+  it("une mesure du nomadisme se juge sur ses deux modules, par tout le monde", async () => {
+    // ANSSI M32 : le Wi-Fi public et le VPN. Ni le reste du catalogue, ni les
+    // autres modules de la meme saison ne doivent la faire monter.
+    const m32 = FRAMEWORKS["ANSSI-HG"].controls.find((c) => c.ref === "M32")!;
+    const lire = async () =>
+      resolveMetricValue(m32.artifacts[0], await computeGrcMetrics("t1"));
+    base.progress = [
+      ...TOUS.flatMap((e) => [prog("u1", e), prog("u2", e)]),
+      prog("u1", "teletravail/02-laptop-train"),
+    ];
+    expect(await lire()).toBe(0);
+    base.progress.push(
+      prog("u1", "teletravail/01-wifi-gare"),
+      prog("u1", "teletravail/04-vpn"),
+      prog("u2", "teletravail/04-vpn"),
+    );
+    expect(await lire()).toBe(0.75);
   });
 
   it("ne lit que l'organisation demandee", async () => {
