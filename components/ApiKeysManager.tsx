@@ -121,15 +121,17 @@ export default function ApiKeysManager({
             placeholder="Ex: Tableau de bord MSP"
             className="rounded-xl border-2 border-gray-200 p-3 focus:border-accent-500 focus:outline-none text-sm"
           />
+          {/* Le choix par défaut se déclare sur la liste, pas sur l'option :
+              c'est ainsi qu'il revient après chaque remise à zéro du
+              formulaire, donc après chaque clé créée. */}
           <select
             name="expiresInDays"
+            defaultValue="90"
             className="rounded-xl border-2 border-gray-200 p-3 text-sm bg-white"
           >
             <option value="0">Sans expiration</option>
             <option value="30">Expire dans 30 jours</option>
-            <option value="90" selected>
-              Expire dans 90 jours
-            </option>
+            <option value="90">Expire dans 90 jours</option>
             <option value="365">Expire dans 1 an</option>
           </select>
           <button
