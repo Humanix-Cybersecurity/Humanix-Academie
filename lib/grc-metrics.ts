@@ -3,9 +3,26 @@
 // Centralise les requetes Prisma pour eviter de les dupliquer dans l'endpoint
 // /api/v1/evidence-export et dans la page /integrations/ciso-assistant (preview).
 
+import {
+  chargerSuiviSaisons,
+  type SuiviSaison,
+} from "@/lib/conformite/saison-prescrite";
 import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
-import type { ArtifactSource } from "@/lib/mapping-grc";
+import { FRAMEWORKS, type ArtifactSource } from "@/lib/mapping-grc";
+
+/** Saisons qu'une mesure du mapping juge a part (source « saison_prescrite »). */
+const SAISONS_JUGEES = [
+  ...new Set(
+    Object.values(FRAMEWORKS).flatMap((f) =>
+      f.controls.flatMap((c) =>
+        c.artifacts.flatMap((a) =>
+          a.source === "saison_prescrite" ? [String(a.filter?.saison)] : [],
+        ),
+      ),
+    ),
+  ),
+];
 
 export type GrcMetrics = {
   tenantScore: number; // 0-1, score de maturite cyber humaine
@@ -21,39 +38,45 @@ export type GrcMetrics = {
   modulesBySlug: Record<string, number>;
   // Map category -> count
   modulesByCategory: Record<string, number>;
+  // Map slug -> completion par les personnes a qui la saison est prescrite.
+  // Seulement les saisons qu'une mesure juge a part, et qui sont au catalogue
+  // de l'organisation (cf. lib/conformite/saison-prescrite.ts).
+  prescribedSeasons: Record<string, SuiviSaison>;
 };
 
 /**
  * Calcule en une seule passe l'ensemble des metriques GRC d'un tenant.
- * Optimise : 4 requetes Prisma en parallele.
+ * Optimise : les requetes Prisma partent en parallele.
  */
 export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
-  const [users, saisons, allProgress, customSaisons] = await Promise.all([
-    db.user.findMany({
-      where: { tenantId, isActive: true, role: "LEARNER" },
-      select: { id: true, role: true },
-    }),
-    db.saison.findMany({
-      where: {
-        isPublished: true,
-        OR: [{ tenantId: null }, { tenantId }],
-      },
-      include: { episodes: { select: { id: true } } },
-    }),
-    db.progress.findMany({
-      where: { tenantId },
-      select: {
-        userId: true,
-        episodeId: true,
-        status: true,
-        quizScorePct: true,
-      },
-    }),
-    db.saison.findMany({
-      where: { tenantId, sourceModuleId: { not: null } },
-      select: { sourceModuleId: true },
-    }),
-  ]);
+  const [users, saisons, allProgress, customSaisons, prescribedSeasons] =
+    await Promise.all([
+      db.user.findMany({
+        where: { tenantId, isActive: true, role: "LEARNER" },
+        select: { id: true, role: true },
+      }),
+      db.saison.findMany({
+        where: {
+          isPublished: true,
+          OR: [{ tenantId: null }, { tenantId }],
+        },
+        include: { episodes: { select: { id: true } } },
+      }),
+      db.progress.findMany({
+        where: { tenantId },
+        select: {
+          userId: true,
+          episodeId: true,
+          status: true,
+          quizScorePct: true,
+        },
+      }),
+      db.saison.findMany({
+        where: { tenantId, sourceModuleId: { not: null } },
+        select: { sourceModuleId: true },
+      }),
+      chargerSuiviSaisons(tenantId, SAISONS_JUGEES),
+    ]);
 
   const totalUsers = users.length;
   const totalEpisodes = saisons.reduce(
@@ -161,6 +184,7 @@ export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
     marketplaceModulesActive,
     modulesBySlug,
     modulesByCategory,
+    prescribedSeasons,
   };
 }
 
@@ -176,6 +200,11 @@ export function resolveMetricValue(
       return metrics.tenantScore;
     case "completion_rate":
       return metrics.completionRate;
+    case "saison_prescrite":
+      return (
+        metrics.prescribedSeasons[String(artifact.filter?.saison)]
+          ?.completionRate ?? null
+      );
     case "phishing_report_rate":
       return metrics.phishingReportRate;
     case "marketplace_modules": {
@@ -209,6 +238,8 @@ export function resolveArtifactUrl(
   switch (artifact.source) {
     case "user_certificates":
       return `${baseUrl}/admin/utilisateurs`;
+    case "suivi_par_groupe":
+      return `${baseUrl}/admin/analytics/heatmap`;
     case "pack_nis2_pdf":
       return `${baseUrl}/admin/conformite-nis2`;
     // Ces deux pieces ne sont pas produites par Humanix. Leurs adresses

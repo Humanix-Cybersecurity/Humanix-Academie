@@ -39,7 +39,11 @@ export type ArtifactSource = {
   // Cle logique (resolue par l'endpoint en URL ou valeur)
   source:
     | "tenant_score" // score de maturite tenant calcule en live
-    | "completion_rate" // taux de completion par saison
+    | "completion_rate" // taux de completion de TOUT le catalogue
+    // Completion d'UNE saison (filter.saison) par les personnes a qui elle est
+    // prescrite (cf. lib/conformite/saison-prescrite.ts)
+    | "saison_prescrite"
+    | "suivi_par_groupe" // matrice groupes x saisons, export nominatif CSV
     | "phishing_report_rate" // taux de signalement phishing
     | "user_certificates" // certificats individuels (lien bulk)
     | "pack_nis2_pdf" // export Pack NIS2 du tenant
@@ -1323,13 +1327,31 @@ const NIST_CSF: FrameworkMapping = {
 // ---------------------------------------------------------------------------
 // SAPIN II - Loi 2016-1691 du 9 decembre 2016 (anti-corruption)
 // Article 17 : 8 mesures obligatoires a partir de 500 salaries ET au-dela de
-// 100 M€ de CA, seul ou en groupe (les deux seuils se cumulent).
-// Humanix couvre le pilier formation/sensibilisation (mesure 6)
-// ainsi que tout l'aspect "fraude au president" / "faux fournisseur" / vishing
-// qui sont les vecteurs typiques de la corruption ciblee par la loi.
+// 100 M€ de CA, seul ou en groupe (les deux seuils se cumulent). Depuis juin
+// 2025, aussi les exploitants de terminaux a conteneurs, sans seuil (loi
+// 2025-532, article 54).
 //
-// Sanctions personne morale : jusqu'a 1 M€. Controles AFA (Agence francaise
-// anticorruption). Differenciant ENORME en France vs concurrents US.
+// Humanix n'en apporte qu'UNE : la formation (mesure 6), par la saison
+// Anti-corruption, jugee sur les personnes a qui elle est prescrite.
+//
+// Jusqu'en decembre 2026 la grille en jugeait quatre, avec des donnees de
+// cybersecurite : la maturite cyber pour la cartographie (3), la completion de
+// tout le catalogue pour la formation (6), les certificats pour le regime
+// disciplinaire (7), le signalement d'hameconnage pour le controle interne
+// (8). Aucune ne dit rien de la corruption. La fraude au president, qu'elle
+// citait comme preuve, est une escroquerie dont l'entreprise est victime.
+//
+// Les mesures 3, 7 et 8 restent dans `controls`, sans artefact, au lieu de
+// passer dans `outOfScope` : une preuve deja poussee vers CISO Assistant n'est
+// corrigee que si sa mesure est encore poussee. Sortie de la grille, elle
+// resterait « approuvee » chez le client.
+//
+// Ne pas renommer ces mesures : leur nom est celui des preuves chez le client
+// (cf. cleDeNom dans lib/ciso-assistant/client.ts).
+//
+// Sources : texte de la loi, et recommandations de l'Agence francaise
+// anticorruption (avis NOR ECOZ2035293V) : public a former (180, 189),
+// programme (193), indicateurs (199), controle interne (317 et suivants).
 // ---------------------------------------------------------------------------
 const SAPIN2: FrameworkMapping = {
   ref: "SAPIN2",
@@ -1340,97 +1362,55 @@ const SAPIN2: FrameworkMapping = {
     {
       ref: "art-17-II-3",
       name: "Cartographie des risques de corruption (volet humain)",
-      category: "Mesure 3 - Cartographie risques",
-      artifacts: [
-        {
-          type: "metric",
-          source: "tenant_score",
-          label: "Score de risque humain - exposition fraude/corruption",
-        },
-        {
-          type: "report",
-          source: "compliance_report",
-          label: "Rapport conformité (cas fraude-president, vishing exec)",
-        },
-      ],
-      thresholdCompliant: 0.7,
-      thresholdPartial: 0.4,
+      category: "Mesure 3 - Cartographie des risques",
+      artifacts: [],
       scopeNote:
-        "Humanix mappe le volet humain (manipulation, ingénierie sociale, fraude au président). " +
-        "Le volet financier/comptable reste à la charge des outils GRC dédiés (CISO Assistant, Eramba).",
+        "La cartographie des risques de corruption est propre à chaque entreprise (activités, pays, " +
+        "tiers) et Humanix ne l'établit pas. C'est elle qui désigne les personnes exposées, donc les " +
+        "groupes à qui prescrire la saison Anti-corruption.",
     },
     {
       ref: "art-17-II-6",
       name: "Dispositif de formation des cadres et personnels exposés",
-      category: "Mesure 6 - Formation (PILIER HUMANIX)",
+      category: "Mesure 6 - Formation",
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion saison fraude-president",
+          source: "saison_prescrite",
+          label: "Taux de complétion de la saison Anti-corruption (Sapin II)",
+          filter: { saison: "sapin2-conformite" },
         },
         {
-          type: "metric",
-          source: "completion_rate",
-          label:
-            "Taux de complétion modules ingénierie sociale (phishing/vishing)",
-        },
-        {
-          type: "document",
-          source: "user_certificates",
-          label: "Certificats individuels de formation (preuve AFA)",
-        },
-        {
-          type: "event_log",
-          source: "audit_trail",
-          label: "Journal des complétions par utilisateur exposé",
-          filter: { type: "module.completed" },
+          type: "report",
+          source: "suivi_par_groupe",
+          label: "Suivi par groupe, avec la liste nominative en CSV",
         },
       ],
       thresholdCompliant: 0.8,
       thresholdPartial: 0.5,
       scopeNote:
-        "ARTICLE CENTRAL POUR HUMANIX. La saison 'fraude-president' (6 modules : " +
-        "mécanisme, faux virement, changement RIB, deepfake vocal, double validation, " +
-        "cas Pathé) est le coeur du dispositif Sapin II côté sensibilisation. " +
-        "Modules complémentaires : phishing ciblé exec, vishing 'fake CFO'.",
+        "Mesuré sur la saison Anti-corruption : cadeaux, conflits d'intérêts, paiements de " +
+        "facilitation, tiers, alerte interne, corruption visant les accès et les données. Reste à " +
+        "l'entreprise de présenter son propre code de conduite et son dispositif d'alerte, que " +
+        "l'Agence française anticorruption place aussi au programme.",
     },
     {
       ref: "art-17-II-7",
       name: "Régime disciplinaire (preuve de connaissance du régime)",
       category: "Mesure 7 - Sanction disciplinaire",
-      artifacts: [
-        {
-          type: "document",
-          source: "user_certificates",
-          label:
-            "Acceptation traçable de la charte cyber + fraude (timestamp + signature électronique)",
-        },
-      ],
+      artifacts: [],
       scopeNote:
-        "Humanix fournit la trace tamper-proof que l'utilisateur a complété la formation et " +
-        "accepte le code de conduite. Élément de preuve devant l'AFA en cas de contestation " +
-        "de sanction disciplinaire pour fraude.",
+        "Le régime disciplinaire relève de l'entreprise. Humanix n'enregistre ni son code de " +
+        "conduite ni l'acceptation de ce code.",
     },
     {
       ref: "art-17-II-8",
       name: "Dispositif de contrôle et évaluation interne des mesures",
       category: "Mesure 8 - Contrôle interne",
-      artifacts: [
-        {
-          type: "metric",
-          source: "phishing_report_rate",
-          label: "Taux de signalement phishing (= efficacité de la formation)",
-        },
-        {
-          type: "report",
-          source: "compliance_report",
-          label:
-            "Rapport tendance trimestriel (évolution du score d'exposition)",
-        },
-      ],
-      thresholdCompliant: 0.6,
-      thresholdPartial: 0.3,
+      artifacts: [],
+      scopeNote:
+        "Ce contrôle porte sur l'ensemble des mesures et revient à l'entreprise. Humanix n'y " +
+        "apporte que le suivi de la formation (mesure 6).",
     },
   ],
   outOfScope: [

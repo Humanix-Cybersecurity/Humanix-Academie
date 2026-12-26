@@ -32,6 +32,7 @@ vi.mock("@/lib/grc-metrics", async (original) => ({
     marketplaceModulesActive: 0,
     modulesBySlug: {},
     modulesByCategory: {},
+    prescribedSeasons: {},
   }),
 }));
 

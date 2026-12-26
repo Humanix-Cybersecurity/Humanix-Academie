@@ -158,6 +158,41 @@ describe("statusFromMetric", () => {
   });
 });
 
+describe("Sapin II - article 17", () => {
+  const { controls, outOfScope } = FRAMEWORKS.SAPIN2;
+
+  it("une seule mesure est jugée : la formation, sur la saison Anti-corruption", () => {
+    // Avant : la maturité cyber, le catalogue entier, les certificats et le
+    // signalement d'hameçonnage faisaient passer quatre mesures pour couvertes.
+    const jugees = controls.filter((c) => c.artifacts.length > 0);
+    expect(jugees.map((c) => c.ref)).toEqual(["art-17-II-6"]);
+    expect(jugees[0].artifacts.map((a) => [a.type, a.source])).toEqual([
+      ["metric", "saison_prescrite"],
+      ["report", "suivi_par_groupe"],
+    ]);
+    expect(jugees[0].artifacts[0].filter).toEqual({
+      saison: "sapin2-conformite",
+    });
+  });
+
+  it("les huit mesures de la loi ont chacune leur réponse", () => {
+    expect(
+      [...controls, ...outOfScope].map((c) => c.ref.slice(-1)).sort(),
+    ).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+  });
+
+  it("les noms des preuves déjà poussées ne changent pas", () => {
+    // CISO Assistant retrouve une preuve par son nom. Renommée ou sortie de
+    // `controls`, l'ancienne resterait « approuvée » chez le client.
+    expect(controls.map((c) => `${c.ref} · ${c.name}`)).toEqual([
+      "art-17-II-3 · Cartographie des risques de corruption (volet humain)",
+      "art-17-II-6 · Dispositif de formation des cadres et personnels exposés",
+      "art-17-II-7 · Régime disciplinaire (preuve de connaissance du régime)",
+      "art-17-II-8 · Dispositif de contrôle et évaluation interne des mesures",
+    ]);
+  });
+});
+
 describe("isDocumentaryOnly", () => {
   it("retourne true si TOUS les artifacts sont policy ou document", () => {
     const c: ControlMapping = {

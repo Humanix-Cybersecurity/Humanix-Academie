@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FRAMEWORKS } from "@/lib/mapping-grc";
 
 const lire = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 
@@ -95,6 +96,25 @@ describe("attributions exactes des chiffres gardes", () => {
     ]) {
       expect(lire(f), f).not.toMatch(/500\s+salariés\s+ou\b/i);
     }
+  });
+
+  it("Sapin II : on couvre la formation, on ne rend pas conforme", () => {
+    const manifeste = lire("app/manifeste/page.tsx").replace(/\s+/g, " ");
+    expect(manifeste).toContain("la loi Sapin II");
+    expect(manifeste).not.toMatch(/Conforme[^."]*Sapin II/);
+    expect(manifeste).not.toMatch(/1 M€ d'amende/);
+    // Le document dit « Oui » pour les mesures que la grille juge, et elles
+    // seules.
+    const oui = [
+      ...lire("docs/COMPLIANCE_SAPIN2.md").matchAll(
+        /^\| (\d)\s+\|[^|]*\| \*\*Oui\*\*/gm,
+      ),
+    ].map((m) => `art-17-II-${m[1]}`);
+    expect(oui).toEqual(
+      FRAMEWORKS.SAPIN2.controls
+        .filter((c) => c.artifacts.length > 0)
+        .map((c) => c.ref),
+    );
   });
 
   it("NIS 2 : entites essentielles, plafond d'au moins 10 M€", () => {
