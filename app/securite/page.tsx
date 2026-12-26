@@ -24,6 +24,7 @@
 
 import Link from "next/link";
 import HexBackdrop from "@/components/HexBackdrop";
+import Remerciements from "@/components/securite/Remerciements";
 import { ServiceJsonLd, BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 
 const SEC_TITLE =
@@ -278,6 +279,9 @@ export default function SecuritePage() {
               </TocItem>
               <TocItem n="11" href="#architecture-link">
                 Architecture technique publique
+              </TocItem>
+              <TocItem n="12" href="#signalements">
+                Signalements et remerciements
               </TocItem>
             </ol>
           </div>
@@ -717,6 +721,44 @@ export default function SecuritePage() {
               Voir le schéma d'architecture →
             </Link>
           </p>
+        </Section>
+
+        <Section
+          n="12"
+          emoji="🤝"
+          title="Signalements et remerciements"
+          id="signalements"
+        >
+          <p>
+            Une faille se signale à{" "}
+            <a
+              href="mailto:security@humanix-cybersecurity.fr"
+              className="font-bold text-accent-500 underline-offset-4 hover:underline"
+            >
+              security@humanix-cybersecurity.fr
+            </a>
+            . La politique de divulgation et son périmètre sont publiés dans{" "}
+            <Link
+              href="https://github.com/Humanix-Cybersecurity/Humanix-Academie/blob/main/SECURITY.md"
+              className="font-mono text-accent-500 underline-offset-4 hover:underline"
+            >
+              SECURITY.md
+            </Link>
+            , et le programme est rappelé dans le{" "}
+            <Link
+              href="/securite/rapport-audit"
+              className="font-bold text-accent-500 underline-offset-4 hover:underline"
+            >
+              rapport d'audit
+            </Link>
+            .
+          </p>
+          <p className="mt-3">
+            Merci aux personnes dont le signalement a rendu la plateforme plus
+            sûre. Elles sont citées avec leur accord, une fois l'avis de
+            sécurité publié.
+          </p>
+          <Remerciements className="mt-3" />
         </Section>
 
         {/* ============================================================
