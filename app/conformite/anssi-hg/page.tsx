@@ -178,8 +178,8 @@ export default function ConformiteAnssiHgPage() {
             <strong>{stats.platform_native + stats.covered}</strong> mesures
             couvertes nativement ou par sensibilisation sur{" "}
             <strong>{inScope}</strong> mesures applicables à un SaaS de
-            sensibilisation (4 mesures sont assumées hors scope car elles
-            concernent l'architecture réseau du client).
+            sensibilisation ({stats.out_of_scope} mesures sont assumées hors
+            scope car elles concernent le réseau et les postes du client).
           </p>
         </section>
 

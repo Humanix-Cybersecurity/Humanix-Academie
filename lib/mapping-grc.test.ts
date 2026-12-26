@@ -131,7 +131,6 @@ describe("ce que mesurent les indicateurs", () => {
     // public precis, et affichaient la completion de tout le catalogue. Leur
     // filtre (categorie, audience, role) n'etait lu nulle part.
     const LUS: Partial<Record<ArtifactSource["source"], string[]>> = {
-      marketplace_modules: ["slug", "category"],
       saison_prescrite: ["saison", "modules"],
       saison_tous: ["saison", "modules"],
     };
@@ -141,6 +140,21 @@ describe("ce que mesurent les indicateurs", () => {
         .map((cle) => `${ou} (${cle})`),
     );
     expect(ignores).toEqual([]);
+  });
+
+  it("le libellé dit ce que l'indicateur mesure", () => {
+    // Avant : le score de maturité s'affichait comme un « taux d'utilisateurs
+    // MFA actif » ou des « comptes nominatifs », et décidait du statut.
+    const DIT: Partial<Record<ArtifactSource["source"], RegExp>> = {
+      tenant_score: /maturit/i,
+      completion_rate: /^Taux de complétion /,
+      saison_prescrite: /^Taux de complétion .*saison/,
+      saison_tous: /^Taux de complétion .*saison/,
+      phishing_report_rate: /^Taux de signalement /,
+      strong_auth_rate: /^Taux de comptes .*authentification forte/,
+    };
+    for (const { ou, a } of INDICATEURS)
+      expect(a.label, ou).toMatch(DIT[a.source] ?? "source à décrire ici");
   });
 
   it("chaque saison citée existe", () => {
@@ -221,6 +235,19 @@ describe("statusFromMetric", () => {
     expect(statusFromMetric(null, sampleControl)).toBe("not_assessed");
     expect(statusFromMetric(undefined, sampleControl)).toBe("not_assessed");
     // ne jamais retourner compliant sans valeur
+  });
+});
+
+describe("ANSSI - guide d'hygiène", () => {
+  const { controls, outOfScope } = FRAMEWORKS["ANSSI-HG"];
+
+  it("une mesure hors périmètre garde sa ligne dans la grille, sans artefact", () => {
+    // Sortie de `controls`, une preuve déjà poussée vers CISO Assistant n'y
+    // serait plus jamais corrigée.
+    const sansArtefact = controls.filter((c) => c.artifacts.length === 0);
+    expect(sansArtefact.map((c) => c.ref)).toEqual(
+      outOfScope.map((c) => c.ref),
+    );
   });
 });
 

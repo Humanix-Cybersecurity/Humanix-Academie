@@ -84,6 +84,7 @@ function metriques(surcharge: Partial<GrcMetrics> = {}): GrcMetrics {
     modulesBySlug: {},
     modulesByCategory: {},
     prescribedSeasons: {},
+    strongAuth: { activeAccounts: 10, strongAccounts: 5, rate: 0.5 },
     ...surcharge,
   };
 }
@@ -115,7 +116,7 @@ function ancienneRegle(c: ControlMapping, m: GrcMetrics): EvidenceStatus {
   return isDocumentaryOnly(c) ? "compliant" : "not_assessed";
 }
 
-// Huit controles n'ont AUCUN artefact : leur propre note les dit hors du
+// Neuf controles n'ont AUCUN artefact : leur propre note les dit hors du
 // perimetre de Humanix (acces Internet, segmentation du reseau, regime
 // disciplinaire...). Comme `[].every(...)` vaut vrai, la regle d'avant les
 // dirait « conformes par construction » dans tous les exports. Ils ne sont pas
@@ -123,6 +124,7 @@ function ancienneRegle(c: ControlMapping, m: GrcMetrics): EvidenceStatus {
 const SANS_ARTEFACT = [
   { cle: "ANSSI-HG M9", statut: "not_assessed" },
   { cle: "ANSSI-HG M19", statut: "not_assessed" },
+  { cle: "ANSSI-HG M20", statut: "not_assessed" },
   { cle: "ANSSI-HG M22", statut: "not_assessed" },
   { cle: "ANSSI-HG M25", statut: "not_assessed" },
   { cle: "SAPIN2 art-17-II-3", statut: "not_assessed" },
@@ -225,7 +227,7 @@ describe("statut d'un controle", () => {
     }
   });
 
-  it("avec toutes les traces, seuls ces huit controles changent", () => {
+  it("avec toutes les traces, seuls ces neuf controles changent", () => {
     expect(CONTROLES.length).toBeGreaterThan(90);
     expect(changements(TOUTES)).toEqual(attendus());
   });
@@ -446,6 +448,12 @@ describe("adresses des preuves", () => {
       expect(resolveArtifactUrl(piece(source), BASE, "t1")).toBe(
         `${BASE}/admin/analytics/heatmap`,
       );
+  });
+
+  it("le taux d'authentification forte mene a la liste des comptes", () => {
+    expect(resolveArtifactUrl(piece("strong_auth_rate"), BASE, "t1")).toBe(
+      `${BASE}/admin/utilisateurs`,
+    );
   });
 
   it("toute adresse mene a une page ou une route du service, ancre comprise", () => {

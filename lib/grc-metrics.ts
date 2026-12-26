@@ -4,6 +4,10 @@
 // /api/v1/evidence-export et dans la page /integrations/ciso-assistant (preview).
 
 import {
+  chargerAuthentificationForte,
+  type SuiviAuthentificationForte,
+} from "@/lib/conformite/authentification-forte";
+import {
   chargerSuiviSaisons,
   mesurerSaison,
   type SuiviSaison,
@@ -38,8 +42,10 @@ export type GrcMetrics = {
   totalEpisodes: number;
   completedEpisodes: number;
   certificatesCount: number;
+  // Modules marketplace deployes. Donnes dans l'export brut, mais aucun
+  // controle ne s'en sert : un module deploye n'a pas forcement ete suivi.
   marketplaceModulesActive: number;
-  // Map slug -> 0/1 pour les filtres specifiques
+  // Map slug -> 0/1
   modulesBySlug: Record<string, number>;
   // Map category -> count
   modulesByCategory: Record<string, number>;
@@ -48,6 +54,7 @@ export type GrcMetrics = {
   // juge a part, et qui sont au catalogue de l'organisation
   // (cf. lib/conformite/saison-prescrite.ts).
   prescribedSeasons: Record<string, SuiviSaison>;
+  strongAuth: SuiviAuthentificationForte;
 };
 
 /**
@@ -191,6 +198,7 @@ export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
     modulesBySlug,
     modulesByCategory,
     prescribedSeasons,
+    strongAuth: await chargerAuthentificationForte(tenantId),
   };
 }
 
@@ -213,14 +221,8 @@ export function resolveMetricValue(
     }
     case "phishing_report_rate":
       return metrics.phishingReportRate;
-    case "marketplace_modules": {
-      const slug = artifact.filter?.slug as string | undefined;
-      const category = artifact.filter?.category as string | undefined;
-      if (slug) return metrics.modulesBySlug[slug] ?? 0;
-      if (category)
-        return (metrics.modulesByCategory[category] ?? 0) > 0 ? 1 : 0;
-      return metrics.marketplaceModulesActive > 0 ? 1 : 0;
-    }
+    case "strong_auth_rate":
+      return metrics.strongAuth.rate;
     default:
       return null;
   }
@@ -243,6 +245,7 @@ export function resolveArtifactUrl(
   // app/api/me/certificate, app/api/admin/pack-nis2/download).
   switch (artifact.source) {
     case "user_certificates":
+    case "strong_auth_rate":
       return `${baseUrl}/admin/utilisateurs`;
     // Le taux d'une saison se verifie sur la matrice groupes x saisons.
     case "saison_prescrite":

@@ -57,7 +57,9 @@ export type ArtifactSource = {
     | "registre_traitements_pdf" // registre RGPD art. 30, tenu par l'organisation
     | "dpa_pdf" // contrat de sous-traitance art. 28, accepte avec les CGV
     | "audit_trail" // logs Event filtres
-    | "marketplace_modules" // modules deployes sur ce thème
+    // Comptes actifs qui ont une authentification forte
+    // (lib/conformite/authentification-forte.ts).
+    | "strong_auth_rate"
     | "incident_procedure" // procedure incident du Pack NIS2
     | "compliance_report"; // rapport conformite genere a la demande (Sapin II / NIS2 / etc.)
   // Description humaine pour l'auditeur
@@ -202,16 +204,18 @@ const ISO_27001_2022: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation Bureau propre déployé",
-          filter: { slug: "bureau-propre" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le bureau vide (saison Accès physiques & cartes)",
+          filter: { saison: "acces-physiques", modules: "04-bureau-vide" },
         },
       ],
-      // Metric binaire : 0 = module non deploye, 1 = deploye. Seuil 0.5 :
-      // un seul module suffit a satisfaire le controle "sensibilisation
-      // bureau et ecran propres" cote couverture Humanix. Le controle
-      // technique (verrouillage ecran, etc.) reste hors scope.
-      thresholdCompliant: 0.5,
+      // Memes seuils que A.6.3. L'ancien (0.5, sans palier) valait pour un
+      // indicateur binaire : module deploye ou non.
+      thresholdCompliant: 0.7,
+      thresholdPartial: 0.4,
+      scopeNote:
+        "Humanix couvre uniquement le volet sensibilisation. Les règles de bureau et d'écran propres et le verrouillage automatique des postes restent à la charge de l'organisation.",
     },
     {
       ref: "A.8.7",
@@ -220,9 +224,9 @@ const ISO_27001_2022: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules malware/ransomware déployés",
-          filter: { category: "malware" },
+          source: "saison_tous",
+          label: "Taux de complétion de la saison Ransomware & extorsion",
+          filter: { saison: "ransomware" },
         },
       ],
       scopeNote:
@@ -495,14 +499,21 @@ const RGPD: FrameworkMapping = {
 //      l'equipe qui administre le SI ou les ressources humaines.
 //   2. PLATEFORME (axe complementaire) : conformite de la plateforme Humanix
 //      elle-meme aux mesures (ex: M7 inventaire prives via /superadmin/admins-by-tenant,
-//      M16 MFA, M14 hash scrypt, M36 audit_trail, M37 backup self-host age, etc.).
+//      M14 hash scrypt, M36 audit_trail, M37 backup self-host age, etc.).
 //      Mesure par presence d'artifacts internes (audit_trail filtre, policy interne).
+//      Ce que la plateforme permet ne dit pas ce que l'organisation en fait :
+//      M11 (comptes nominatifs) et M12 (bons droits) restent « non evalues »,
+//      et M16 compte les comptes qui ont vraiment une authentification forte.
+//
+// Jusqu'en decembre 2026, six de ces mesures cherchaient un module marketplace
+// qui n'existe pas, et M11, M12 et M16 affichaient le score de maturite sous un
+// autre libelle.
 //
 // HORS SCOPE assume : mesures qui ne dependent QUE de la config reseau / postes
-// du client (M9 limiter Internet, M25 passerelle Internet, M26 cloisonnement DMZ,
-// M19 outil gestion centralisee parc). Pour celles-la, Humanix fournit la
-// sensibilisation des utilisateurs / admins mais la mise en oeuvre technique
-// reste du cote client.
+// du client (M9 limiter Internet, M19 outil gestion centralisee parc, M20
+// pare-feu local, M22 segmentation, M25 passerelle Internet). Elles gardent leur
+// ligne dans `controls`, sans artefact : sortie de la grille, une preuve deja
+// poussee vers CISO Assistant n'y serait plus jamais corrigee.
 const ANSSI_HG: FrameworkMapping = {
   ref: "ANSSI-HG",
   title: "ANSSI - Guide d'hygiène informatique (v2, 42 mesures)",
@@ -591,9 +602,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules classification données sensibles déployés",
-          filter: { slug: "classification-donnees" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Connaître son SI (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "01-connaitre-si" },
         },
         {
           type: "metric",
@@ -605,6 +617,8 @@ const ANSSI_HG: FrameworkMapping = {
       ],
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
+      scopeNote:
+        "Côté sensibilisation : pourquoi et comment tenir l'inventaire du SI. La liste des informations et des serveurs sensibles et le schéma du réseau restent à établir par l'organisation.",
     },
     {
       ref: "M5",
@@ -722,15 +736,13 @@ const ANSSI_HG: FrameworkMapping = {
       category: "III. Authentifier et contrôler les accès",
       artifacts: [
         {
-          type: "metric",
-          source: "tenant_score",
-          label:
-            "Comptes nominatifs (User.email unique, pas de comptes partagés)",
+          type: "event_log",
+          source: "audit_trail",
+          label: "Journal d'audit, avec le compte qui agit",
         },
       ],
-      thresholdCompliant: 1.0,
       scopeNote:
-        "★ COUVERT NATIVEMENT. Schéma Prisma : User.email @unique = pas de doublon, pas de compte partagé techniquement possible. Chaque action est tracée à un user nominatif (Event.userId).",
+        "★ Côté plateforme : une adresse e-mail n'ouvre qu'un seul compte, et le journal d'audit enregistre le compte qui agit. Humanix ne voit pas si plusieurs personnes se partagent un compte ou une adresse générique : c'est à vérifier dans la liste des utilisateurs.",
     },
     {
       ref: "M12",
@@ -738,20 +750,14 @@ const ANSSI_HG: FrameworkMapping = {
       category: "III. Authentifier et contrôler les accès",
       artifacts: [
         {
-          type: "metric",
-          source: "tenant_score",
-          label: "Hiérarchie RBAC respectée (canActOn, role-hierarchy.ts)",
-        },
-        {
           type: "event_log",
           source: "audit_trail",
-          label: "Journal des changements de droits",
+          label: "Journal des changements de rôle",
           filter: { type: "USER_ROLE_CHANGED" },
         },
       ],
-      thresholdCompliant: 1.0,
       scopeNote:
-        "★ COUVERT NATIVEMENT. lib/role-hierarchy.ts impose : LEARNER < MANAGER < RSSI < ADMIN < SUPERADMIN. Un MANAGER ne peut pas modifier un ADMIN ni un SUPERADMIN. Toute escalade refusée est auditée.",
+        "★ Côté plateforme : cinq rôles (LEARNER < MANAGER < RSSI < ADMIN < SUPERADMIN). Un rôle ne modifie que les comptes de rang inférieur au sien, et chaque changement de rôle est inscrit au journal d'audit. Humanix ne voit pas les droits accordés sur les autres ressources sensibles de l'organisation.",
     },
     {
       ref: "M13",
@@ -799,9 +805,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation mots de passe par défaut déployé",
-          filter: { slug: "credentials-default" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le mot de passe d'usine (saison Objets connectés & maison)",
+          filter: { saison: "iot-maison", modules: "03-mdp-par-defaut" },
         },
         {
           type: "document",
@@ -811,7 +818,7 @@ const ANSSI_HG: FrameworkMapping = {
         },
       ],
       scopeNote:
-        "Plateforme : rotation AUTH_SECRET / clés signature / DB credentials via procédure interne. Pédagogique : modules dédiés.",
+        "Plateforme : rotation AUTH_SECRET / clés signature / DB credentials via procédure interne. Pédagogique : le module porte sur les objets connectés ; changer les mots de passe d'usine des équipements et services de l'organisation reste à sa charge.",
     },
     {
       ref: "M16",
@@ -820,8 +827,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "tenant_score",
-          label: "Taux d'utilisateurs MFA actif (TOTP + WebAuthn)",
+          source: "strong_auth_rate",
+          label:
+            "Taux de comptes actifs avec une authentification forte (mot de passe et code TOTP, ou clé d'accès)",
         },
         {
           type: "metric",
@@ -837,7 +845,7 @@ const ANSSI_HG: FrameworkMapping = {
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
       scopeNote:
-        "★ COUVERT NATIVEMENT. Plateforme Humanix supporte TOTP (RFC 6238) + WebAuthn FIDO2 (lib/webauthn.ts). Step-up obligatoire pour /superadmin (clé hardware exigée).",
+        "★ Côté plateforme : code TOTP (RFC 6238) et clés d'accès WebAuthn FIDO2 proposés à tous les comptes, clé exigée pour la console super-admin de Humanix.",
     },
 
     // -------------------------------------------------------------------------
@@ -889,14 +897,9 @@ const ANSSI_HG: FrameworkMapping = {
       ref: "M20",
       name: "Activer et configurer le pare-feu local des postes de travail",
       category: "IV. Sécuriser les postes",
-      artifacts: [
-        {
-          type: "metric",
-          source: "marketplace_modules",
-          label: "Module pare-feu local déployé",
-          filter: { slug: "pare-feu-local" },
-        },
-      ],
+      artifacts: [],
+      scopeNote:
+        "Hors scope Humanix : le pare-feu des postes se règle avec l'outillage du client (GPO, MDM, etc.), et aucun module n'en traite.",
     },
     {
       ref: "M21",
@@ -954,9 +957,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules sensibilisation HTTPS/TLS/SSH déployés",
-          filter: { category: "protocoles" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le cadenas qui rassure à tort (saison Naviguer sans se faire avoir)",
+          filter: { saison: "navigation-web", modules: "01-https-cadenas" },
         },
         {
           type: "document",
@@ -1091,9 +1095,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules sensibilisation chiffrement transit / TLS",
-          filter: { category: "chiffrement-transit" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Chiffrer un fichier sensible (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "04-chiffrer-fichiers" },
         },
       ],
     },
@@ -1147,9 +1152,10 @@ const ANSSI_HG: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation mises à jour utilisateurs",
-          filter: { slug: "mises-a-jour-poste" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Postes & mises à jour (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "03-postes-maj" },
         },
       ],
       scopeNote:
@@ -1308,6 +1314,10 @@ const ANSSI_HG: FrameworkMapping = {
       ref: "M19",
       reason:
         "Outil de gestion centralisée du parc : MDM/GPO/Ansible/Jamf côté client",
+    },
+    {
+      ref: "M20",
+      reason: "Pare-feu local des postes : GPO/MDM côté client",
     },
     {
       ref: "M22",
@@ -1583,7 +1593,7 @@ const SOC2: FrameworkMapping = {
         {
           type: "metric",
           source: "completion_rate",
-          label: "Taux d'engagement sensibilisation",
+          label: "Taux de complétion de tout le catalogue",
         },
       ],
       thresholdCompliant: 0.7,
@@ -1727,13 +1737,13 @@ const SOC2: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "MFA TOTP + WebAuthn FIDO2 + step-up auth admin",
-          filter: { category: "auth" },
+          source: "strong_auth_rate",
+          label:
+            "Taux de comptes actifs avec une authentification forte (mot de passe et code TOTP, ou clé d'accès)",
         },
       ],
       scopeNote:
-        "★ COUVERT NATIVEMENT. Auth.js v5, MFA obligatoire admins, WebAuthn pour SUPERADMIN, scrypt RFC 7914 pour les MDP.",
+        "★ Côté plateforme : Auth.js v5, code TOTP et clés d'accès WebAuthn proposés à tous les comptes, clé exigée pour la console super-admin de Humanix, mots de passe dérivés par scrypt (RFC 7914).",
     },
     {
       ref: "CC6.2",

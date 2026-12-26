@@ -280,7 +280,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
           scope_note: {
             type: "string",
             description:
-              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements) ou sur une saison.",
+              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements), sur une saison ou sur l'authentification forte des comptes.",
           },
           artifacts: liste(ref("EvidenceArtifact")),
         },
@@ -377,6 +377,23 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
               },
             }),
           },
+          strongAuth: objet({
+            activeAccounts: {
+              type: "integer",
+              description:
+                "Comptes actifs de l'organisation, administration comprise.",
+            },
+            strongAccounts: {
+              type: "integer",
+              description:
+                "Parmi eux, ceux qui ont une authentification forte : un mot de passe et un code TOTP, ou une clé d'accès qui vérifie la personne.",
+            },
+            rate: {
+              type: "number",
+              nullable: true,
+              description: "De 0 à 1. Null sans compte actif.",
+            },
+          }),
         }),
         evidences: liste(ref("Evidence")),
       }),
