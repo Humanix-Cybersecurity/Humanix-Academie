@@ -16,9 +16,9 @@
 //     prend tout l'ecran en mobile
 //
 // L'index des cibles vit dans ce fichier (statique). C'est volontairement
-// duplique avec AdminSidebar pour pouvoir y ajouter des cibles "non-nav"
-// (raccourcis vers des actions, vers des pages de profil, etc.) sans
-// polluer la sidebar.
+// duplique avec le menu (lib/admin/menu.ts) pour pouvoir y ajouter des
+// cibles "non-nav" (raccourcis vers des actions, vers des pages de profil,
+// etc.) sans polluer la sidebar.
 // =============================================================================
 
 import { useEffect, useMemo, useRef, useState } from "react";

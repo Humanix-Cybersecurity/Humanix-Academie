@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Le fil d'Ariane de la console : chaque maillon a sa propre cle.
+// Le fil d'Ariane de la console, tel que la barre superieure le rend : chaque
+// maillon a sa propre cle, et seule la page courante n'est pas un lien.
 //
 // Sur /admin, le fil affiche « Console / Tableau de bord » et ses deux
 // maillons menent a la meme adresse. Avec le href pour seule cle, React
@@ -8,7 +9,8 @@
 //
 // Le rendu serveur ne signale pas une cle en double, seul le navigateur le
 // fait : ce test lit donc les cles dans l'arbre que rend le composant, et
-// verifie a part que le fil affiche est reste le meme.
+// verifie a part ce que le fil affiche. Le choix des maillons et de leurs
+// noms, lui, est tenu par lib/admin/fil-ariane.test.ts.
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -88,8 +90,10 @@ const CHEMINS = [
   "/admin/phishing/personalize",
   // Une fiche : le dernier segment est un identifiant.
   "/admin/incidents/3f2b6c1e-8a4d-4f0e-9b7a-1c2d3e4f5a6b",
-  // Deux maillons de meme libelle : une cle tiree du libelle se repeterait.
-  "/admin/admin",
+  // Une page sous un dossier sans page : le dossier ne donne pas de maillon.
+  "/admin/analytics/heatmap",
+  // Une adresse qu'aucune page ne sert.
+  "/admin/inconnue",
 ];
 
 describe("le fil d'Ariane de la console", () => {
@@ -117,17 +121,28 @@ describe("le fil d'Ariane de la console", () => {
     ]);
   });
 
-  it("abrege un identifiant long et nomme un segment inconnu", () => {
+  it("nomme une fiche et une page du menu, sans morceau d'adresse", () => {
     expect(
       filAffiche("/admin/incidents/3f2b6c1e-8a4d-4f0e-9b7a-1c2d3e4f5a6b"),
     ).toEqual([
       { texte: "Console", href: "/admin" },
       { texte: "Cyber-Réflexe", href: "/admin/incidents" },
-      { texte: "3f2b6c1e…", href: null },
+      { texte: "Incident", href: null },
     ]);
     expect(filAffiche("/admin/exposition")).toEqual([
       { texte: "Console", href: "/admin" },
-      { texte: "Exposition", href: null },
+      { texte: "Veille exposition", href: null },
+    ]);
+  });
+
+  it("ne lie pas un dossier sans page", () => {
+    expect(filAffiche("/admin/analytics/heatmap")).toEqual([
+      { texte: "Console", href: "/admin" },
+      { texte: "Heatmap métier", href: null },
+    ]);
+    expect(filAffiche("/admin/users/at-risk")).toEqual([
+      { texte: "Console", href: "/admin" },
+      { texte: "Collaborateurs à accompagner", href: null },
     ]);
   });
 });
