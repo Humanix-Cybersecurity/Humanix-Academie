@@ -126,8 +126,13 @@ function Breadcrumb({ items }: { items: { label: string; href: string }[] }) {
     >
       {items.map((item, i) => {
         const isLast = i === items.length - 1;
+        // Le rang entre dans la clé : sur /admin, « Console » et « Tableau de
+        // bord » mènent à la même adresse, le href seul ne les distingue pas.
         return (
-          <span key={item.href} className="flex items-center gap-1.5 min-w-0">
+          <span
+            key={`${i}:${item.href}`}
+            className="flex items-center gap-1.5 min-w-0"
+          >
             {i > 0 && (
               <span
                 aria-hidden="true"
