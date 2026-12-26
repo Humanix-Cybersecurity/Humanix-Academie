@@ -86,7 +86,7 @@ export default async function ExpertProfilePage({
                 {tags.map((t) => (
                   <span
                     key={t}
-                    className="text-xs font-bold uppercase bg-accent-50 text-accent-700 px-2 py-1 rounded-full"
+                    className="text-xs font-bold uppercase bg-accent-50 text-accent-700 dark:text-accent-300 px-2 py-1 rounded-full"
                   >
                     {t}
                   </span>

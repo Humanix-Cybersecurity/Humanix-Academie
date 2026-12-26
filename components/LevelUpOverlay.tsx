@@ -80,7 +80,7 @@ export default function LevelUpOverlay({
           aria-hidden="true"
         />
         <div
-          className={`relative max-w-lg w-full rounded-3xl p-10 text-center bg-gradient-to-br ${level.bgGradient} border-4 ${level.ringColor.replace("ring-", "border-")} shadow-2xl ${reduced ? "" : "animate-bounce-once"}`}
+          className={`relative max-w-lg w-full rounded-3xl p-10 text-center bg-gradient-to-br ${level.bgGradient} dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border-4 ${level.ringColor.replace("ring-", "border-")} shadow-2xl ${reduced ? "" : "animate-bounce-once"}`}
         >
           <p
             className="text-xs uppercase tracking-widest text-gray-600 font-bold mb-2"
@@ -109,7 +109,7 @@ export default function LevelUpOverlay({
             "{level.description}"
           </p>
 
-          <div className="bg-white/70 rounded-2xl p-4 mb-6">
+          <div className="bg-white/70 dark:bg-slate-900/60 rounded-2xl p-4 mb-6">
             <p className="text-sm font-bold text-primary-500 mb-2">
               🎁 Tu débloques
             </p>

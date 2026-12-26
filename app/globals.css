@@ -390,21 +390,52 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
+}
 
-  /* ============================================================
-   * RGAA 3.2 / WCAG 1.4.3 - Contrastes minima
-   * -----------------------------------------------------------
-   * Tailwind text-gray-500 (#6B7280) sur fond blanc donne un
-   * ratio ~3.7:1, en dessous du seuil AA 4.5:1 pour le texte
-   * normal. Plutot que de remplacer 375 occurrences une par une,
-   * on remappe text-gray-500 / text-gray-400 vers des nuances
-   * plus contrastees globalement. Pas de diff dans les .tsx.
+/* ============================================================
+ * COULEURS DE REMPLACEMENT - a garder dans la couche utilities
+ * -----------------------------------------------------------
+ * Ces regles redonnent une couleur a des classes utilitaires de
+ * Tailwind (text-gray-500, bg-white...) : un gris plus contraste
+ * en mode clair, les surfaces Material Design 2 en mode sombre.
+ *
+ * Elles vivent dans la couche `utilities`, apres les utilitaires
+ * que genere l'import du haut du fichier, et nulle part ailleurs.
+ * Sous Tailwind 4, une couche passe devant la precedente quelle
+ * que soit la specificite : ecrites dans `components`, ces regles
+ * ne s'appliquaient plus du tout, et rien ne le signalait.
+ *
+ * `:where(.dark)` ne pese rien : chaque regle vaut exactement une
+ * classe utilitaire. Elle l'emporte sur la classe nue, ecrite plus
+ * haut, et elle cede devant toute variante ecrite a la main
+ * (`dark:text-accent-300`, `hover:...`), qui pese davantage.
+ * Ecrire `.dark .x` ici ferait l'inverse : le remplacement
+ * ecraserait les variantes ecrites a la main.
+ *
+ * Ecrite en fin de couche, une regle d'ici passe aussi devant une
+ * autre classe de meme poids posee sur le meme element pour la meme
+ * propriete, y compris sous une variante qui ne pese rien (md:,
+ * print:) : `text-gray-500 md:text-white` resterait gris. Ne pas
+ * empiler deux couleurs sur un element, ecrire l'une ou l'autre.
+ *
+ * Un bloc qui doit garder sa couleur dans les deux modes l'ecrit
+ * donc lui-meme : `bg-white dark:bg-white` pour l'apercu d'un mail
+ * ou le curseur d'un interrupteur, par exemple. Et un bloc clair
+ * qui n'ecrit pas de variante sombre (bg-amber-50, un degrade
+ * pastel) garde son fond clair alors que ses textes s'eclaircissent :
+ * il lui faut sa variante `dark:`.
+ * ============================================================ */
+@layer utilities {
+  /* RGAA 3.2 / WCAG 1.4.3 - contraste des textes secondaires.
+   * Sur le fond teinte des pages (#eaf3f8), le gris 500 de Tailwind
+   * donne 4,3 pour 1, sous le seuil AA de 4,5 pour un texte normal ;
+   * le gris 400 donne 2,3. Plutot que de reprendre chaque page, les
+   * deux classes prennent une nuance plus foncee :
    *
-   * - text-gray-500 -> #4F5763 : ratio ~6.4:1 (AAA pour texte normal)
-   * - text-gray-400 -> #6B7280 : ratio ~3.7:1 (AA pour gros texte)
+   * - text-gray-500 -> #4f5763 : 6,5 pour 1 sur ce fond
+   * - text-gray-400 -> #6b7280 : 4,3 pour 1, a reserver aux grands textes
    *
-   * On garde la hierarchie visuelle : gray-400 < gray-500 < gray-600.
-   * ============================================================ */
+   * La hierarchie visuelle reste : gray-400 < gray-500 < gray-600. */
   .text-gray-500 {
     color: #4f5763;
   }
@@ -412,118 +443,142 @@
     color: #6b7280;
   }
 
-  /* ============================================================
-   * DARK MODE - Mappage Tailwind sur surfaces Material Design 2
-   * -----------------------------------------------------------
-   * Les classes Tailwind utilisees dans tout le codebase (bg-white,
-   * bg-slate-800, text-gray-300, etc.) sont remappees vers les
-   * tokens MD2 pour cohérence systémique.
-   * ============================================================ */
+  /* MODE SOMBRE - les classes employees dans tout le produit (bg-white,
+   * text-gray-600...) prennent les surfaces et les emphases Material
+   * Design 2, pour une page ecrite sans variante `dark:`. */
 
-  /* Text - emphasis Material (87 / 60 / 38 % white) */
-  .dark .text-primary-500 {
-    color: var(--md-primary);
+  /* Textes. Le bleu marine devient le turquoise clair que les pages
+   * ecrivent deja a la main (text-primary-500 dark:text-accent-300). */
+  :where(.dark) .text-primary-500 {
+    @apply text-accent-300;
   }
-  .dark .text-accent-500 {
+  :where(.dark) .text-accent-500 {
     color: var(--md-secondary);
   }
-  .dark .text-gray-100 {
+  :where(.dark) .text-gray-100 {
     color: var(--md-on-surface-high);
   }
-  .dark .text-gray-200 {
+  :where(.dark) .text-gray-200 {
     color: var(--md-on-surface-high);
   }
-  .dark .text-gray-300 {
+  :where(.dark) .text-gray-300 {
     color: rgba(255, 255, 255, 0.78);
   }
-  .dark .text-gray-400 {
+  :where(.dark) .text-gray-400 {
     color: var(--md-on-surface-medium);
   }
-  .dark .text-gray-500 {
+  :where(.dark) .text-gray-500 {
     color: rgba(255, 255, 255, 0.7);
   }
-  .dark .text-gray-600 {
+  :where(.dark) .text-gray-600 {
     color: rgba(255, 255, 255, 0.55);
   }
-  .dark .text-gray-700 {
+  :where(.dark) .text-gray-700 {
     color: var(--md-on-surface-high);
   }
-  .dark .text-gray-800 {
+  :where(.dark) .text-gray-800 {
     color: var(--md-on-surface-high);
   }
 
-  /* Backgrounds - elevation MD2 :
-   *   page bg  = surface-0 (#121212)
-   *   card     = surface-1 (#1E1E1E, +5% white overlay)
-   *   card hover / nested = surface-2 (#232323)
-   *   modal / drawer / hero = surface-8 (#2F2F2F)
+  /* Au survol aussi : le marine redevient turquoise, et un fond clair
+   * de survol devient la surface d'une carte survolee (surface-2) ou une
+   * teinte un cran plus marquee qu'au repos. Meme garde que Tailwind :
+   * rien sur un ecran tactile. */
+  @media (hover: hover) {
+    :where(.dark) .hover\:text-primary-500:hover {
+      @apply text-accent-300;
+    }
+    :where(.dark) .hover\:bg-white:hover,
+    :where(.dark) .hover\:bg-gray-50:hover,
+    :where(.dark) .hover\:bg-gray-100:hover {
+      background-color: var(--md-surface-2);
+    }
+    :where(.dark) .hover\:bg-primary-50:hover {
+      background-color: rgba(144, 202, 249, 0.16);
+    }
+    :where(.dark) .hover\:bg-accent-50:hover {
+      background-color: rgba(128, 222, 234, 0.16);
+    }
+  }
+
+  /* Fonds - elevation MD2 :
+   *   fond de page      = surface-0 (#121212)
+   *   carte             = surface-1 (#1E1E1E)
+   *   carte survolee    = surface-2 (#232323)
+   *   modale, tiroir    = surface-8 (#2F2F2F)
    *
-   * Tailwind slate-* utilise dans le codebase est remappe :
-   *   slate-950 = page (surface-0)
-   *   slate-900 = card basique (surface-1)
-   *   slate-800 = card elevated (surface-2)
-   *   slate-700 = card haute (surface-4)
-   */
-  .dark .bg-white {
-    background: var(--md-surface-1);
+   * Les slate-* employes dans le produit suivent la meme echelle :
+   *   slate-950 = page, slate-900 = carte, slate-800 = carte elevee,
+   *   slate-700 = carte haute.
+   *
+   * Une image, un cadre ou un dessin garde son fond blanc : c'est la
+   * plaque qui rend lisible un logo, un QR code ou l'apercu d'un mail.
+   *
+   * Toujours background-color, jamais le raccourci background : il
+   * effacerait le motif ou le degrade pose sur le meme element. */
+  :where(.dark) .bg-white:where(:not(img, iframe, canvas, video)) {
+    background-color: var(--md-surface-1);
   }
-  .dark .bg-gray-50 {
-    background: var(--md-surface-0);
+  :where(.dark) .bg-gray-50 {
+    background-color: var(--md-surface-0);
   }
-  .dark .bg-gray-100 {
-    background: var(--md-surface-1);
+  :where(.dark) .bg-gray-100 {
+    background-color: var(--md-surface-1);
   }
-  .dark .bg-slate-950 {
-    background: var(--md-surface-0);
+  :where(.dark) .bg-slate-950 {
+    background-color: var(--md-surface-0);
   }
-  .dark .bg-slate-900 {
-    background: var(--md-surface-1);
+  :where(.dark) .bg-slate-900 {
+    background-color: var(--md-surface-1);
   }
-  .dark .bg-slate-800 {
-    background: var(--md-surface-2);
+  :where(.dark) .bg-slate-800 {
+    background-color: var(--md-surface-2);
   }
-  .dark .bg-slate-700 {
-    background: var(--md-surface-4);
+  :where(.dark) .bg-slate-700 {
+    background-color: var(--md-surface-4);
   }
-  .dark .bg-primary-50 {
-    background: rgba(144, 202, 249, 0.08);
+  :where(.dark) .bg-primary-50 {
+    background-color: rgba(144, 202, 249, 0.08);
   }
-  .dark .bg-accent-50 {
-    background: rgba(128, 222, 234, 0.08);
+  :where(.dark) .bg-accent-50 {
+    background-color: rgba(128, 222, 234, 0.08);
   }
 
-  /* Borders / dividers - white opacity (lisible sur toutes les surfaces) */
-  .dark .border-gray-100 {
+  /* Bordures et separateurs - blanc en transparence, lisible sur toutes
+   * les surfaces. */
+  :where(.dark) .border-gray-100 {
     border-color: var(--md-divider);
   }
-  .dark .border-gray-200 {
+  :where(.dark) .border-gray-200 {
     border-color: var(--md-divider);
   }
-  .dark .border-gray-300 {
+  :where(.dark) .border-gray-300 {
     border-color: var(--md-outline);
   }
-  .dark .border-slate-700 {
+  :where(.dark) .border-slate-700 {
     border-color: var(--md-divider);
   }
-  .dark .border-slate-800 {
+  :where(.dark) .border-slate-800 {
     border-color: var(--md-divider);
   }
-  .dark .border-slate-900 {
+  :where(.dark) .border-slate-900 {
     border-color: var(--md-divider);
   }
 
-  /* Pas de box-shadow visible en dark : on retire les shadow utilities
-     classiques. Les composants conservent leurs borders pour la separation. */
-  .dark .shadow-sm,
-  .dark .shadow,
-  .dark .shadow-md,
-  .dark .shadow-lg,
-  .dark .shadow-xl {
-    box-shadow: none;
+  /* Pas d'ombre portee visible en mode sombre : les composants gardent
+   * leurs bordures pour se detacher. Seule l'ombre est retiree
+   * (--tw-shadow), pas la propriete entiere : un anneau (ring-*) pose sur
+   * le meme element passe par box-shadow lui aussi, et doit rester. */
+  :where(.dark) .shadow-sm,
+  :where(.dark) .shadow,
+  :where(.dark) .shadow-md,
+  :where(.dark) .shadow-lg,
+  :where(.dark) .shadow-xl {
+    --tw-shadow: 0 0 #0000;
   }
-  /* Sauf pour les surfaces elevees explicites (modal, dialog) qui re-ajoutent
-     une shadow legere pour souligner leur place dans l'arborescence. */
-  .dark [role="dialog"].shadow-2xl {
+  /* Sauf pour une modale, qui retrouve une ombre legere pour marquer sa
+   * place au-dessus de la page. */
+  :where(.dark) [role="dialog"].shadow-2xl {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
   }
 }

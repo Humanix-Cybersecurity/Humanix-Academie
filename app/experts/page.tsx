@@ -146,7 +146,7 @@ export default async function ExpertsPage() {
                     {e.expertiseTags.slice(0, 4).map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] font-bold uppercase bg-accent-50 text-accent-700 px-1.5 py-0.5 rounded"
+                        className="text-[10px] font-bold uppercase bg-accent-50 text-accent-700 dark:text-accent-300 px-1.5 py-0.5 rounded"
                       >
                         {t}
                       </span>

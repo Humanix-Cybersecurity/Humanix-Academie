@@ -206,7 +206,7 @@ export default function ApiKeysManager({
                         ACTIVE
                       </span>
                     ) : (
-                      <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded-full">
+                      <span className="text-xs bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded-full">
                         RÉVOQUÉE
                       </span>
                     )}

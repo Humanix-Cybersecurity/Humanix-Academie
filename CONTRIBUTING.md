@@ -300,6 +300,9 @@ git push origin main
 - Classes utilitaires uniquement (pas de CSS custom sauf cas limite)
 - Utiliser les composants design-system de `app/globals.css` (`card`, `btn-primary`, `card-hero`, etc.)
 - Dark mode obligatoire pour tout nouveau composant (classes `dark:...`)
+  - Les classes les plus courantes (`bg-white`, `bg-gray-50`, `text-gray-600`, `text-primary-500`...) prennent une couleur sombre par défaut : c'est le bloc « couleurs de remplacement » de `app/globals.css`. Une variante `dark:` écrite à la main passe toujours devant.
+  - Tout autre fond clair (`bg-amber-50`, un dégradé pastel) garde sa couleur en mode sombre : lui écrire sa variante `dark:`, sans quoi ses textes s'éclaircissent sur un fond resté clair.
+  - Ce qui doit rester blanc dans les deux modes l'écrit : `bg-white dark:bg-white` (aperçu d'un mail, curseur d'un interrupteur).
 
 ### Tests
 
