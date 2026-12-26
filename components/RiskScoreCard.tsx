@@ -4,10 +4,13 @@ import type { RiskFactors } from "@/lib/risk-score";
 import { RISK_VERDICT_LABEL } from "@/lib/risk-score";
 
 const VERDICT_BG: Record<string, string> = {
-  excellent: "from-emerald-50 to-green-50 border-emerald-300",
-  bon: "from-cyan-50 to-blue-50 border-cyan-300",
-  a_surveiller: "from-amber-50 to-orange-50 border-amber-300",
-  a_risque: "from-red-50 to-rose-50 border-red-300",
+  excellent:
+    "from-emerald-50 to-green-50 border-emerald-300 dark:from-emerald-950/40 dark:to-green-950/30 dark:border-emerald-800",
+  bon: "from-cyan-50 to-blue-50 border-cyan-300 dark:from-cyan-950/40 dark:to-blue-950/30 dark:border-cyan-800",
+  a_surveiller:
+    "from-amber-50 to-orange-50 border-amber-300 dark:from-amber-950/40 dark:to-orange-950/30 dark:border-amber-800",
+  a_risque:
+    "from-red-50 to-rose-50 border-red-300 dark:from-red-950/40 dark:to-rose-950/30 dark:border-red-800",
 };
 
 export default function RiskScoreCard({ risk }: { risk: RiskFactors }) {
@@ -43,7 +46,7 @@ export default function RiskScoreCard({ risk }: { risk: RiskFactors }) {
                 <span
                   className={`text-xs font-bold px-1.5 py-0.5 rounded min-w-[40px] text-center ${
                     c.delta > 0
-                      ? "bg-success/20 text-success"
+                      ? "bg-success/20 text-success dark:text-emerald-400"
                       : c.delta < 0
                         ? "bg-red-100 text-warn"
                         : "bg-gray-100 text-gray-600"
@@ -81,7 +84,7 @@ function ScoreGauge({ value }: { value: number }) {
         cy="40"
         r={r}
         fill="none"
-        stroke="rgba(0,0,0,0.06)"
+        className="stroke-black/6 dark:stroke-white/10"
         strokeWidth="8"
       />
       <circle

@@ -444,7 +444,7 @@ export default function TTSButton({
               : "Lire ce texte à voix haute"
           }
           aria-pressed={false}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600 px-3 py-1.5 rounded-xl bg-accent-50 hover:bg-accent-100 transition"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-500 hover:text-accent-600 dark:hover:text-accent-300 px-3 py-1.5 rounded-xl bg-accent-50 hover:bg-accent-100 dark:hover:bg-accent-950/60 transition"
         >
           <span aria-hidden="true">🔊</span> {label}
           {serverTtsAvailable && (

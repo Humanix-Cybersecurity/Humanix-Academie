@@ -161,7 +161,7 @@ export default async function FamillePage() {
                 className="inline-flex h-3 w-[18px] overflow-hidden rounded-[2px] border border-black/10 align-[-1px]"
               >
                 <span className="flex-1 bg-blue-700" />
-                <span className="flex-1 bg-white" />
+                <span className="flex-1 bg-white dark:bg-white" />
                 <span className="flex-1 bg-red-600" />
               </span>{" "}
               Made in France
@@ -201,7 +201,7 @@ export default async function FamillePage() {
                 donnée enregistrée.
               </p>
             </div>
-            <span className="shrink-0 rounded-2xl bg-white text-sky-600 font-bold px-5 py-3 group-hover:scale-105 transition-transform">
+            <span className="shrink-0 rounded-2xl bg-white text-sky-600 dark:text-sky-300 font-bold px-5 py-3 group-hover:scale-105 transition-transform">
               Jouer ▶
             </span>
           </Link>
@@ -239,7 +239,7 @@ export default async function FamillePage() {
                 </div>
                 <Link
                   href="/famille/inviter"
-                  className="inline-flex items-center gap-2 bg-white text-rose-700 font-bold px-6 py-4 rounded-2xl shadow-md hover:scale-105 transition-transform"
+                  className="inline-flex items-center gap-2 bg-white text-rose-700 dark:text-rose-300 font-bold px-6 py-4 rounded-2xl shadow-md hover:scale-105 transition-transform"
                 >
                   Offrir maintenant <span aria-hidden="true">→</span>
                 </Link>

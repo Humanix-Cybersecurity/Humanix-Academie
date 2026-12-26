@@ -309,7 +309,10 @@ export const RISK_VERDICT_LABEL: Record<
   RiskFactors["verdict"],
   { label: string; color: string }
 > = {
-  excellent: { label: "Excellent", color: "text-success" },
+  excellent: {
+    label: "Excellent",
+    color: "text-success dark:text-emerald-400",
+  },
   bon: { label: "Bon", color: "text-accent-500" },
   a_surveiller: { label: "À surveiller", color: "text-amber-600" },
   // « Sensibilisation à renforcer » et non « Vulnérable » : le libellé
@@ -320,5 +323,8 @@ export const RISK_VERDICT_LABEL: Record<
   // supposé de l'individu la ou seul son comportement a été mesuré.
   // Changer coûte une ligne ; ne pas changer se defend mal le jour ou un
   // salarie découvre comment il est classé. Cf. docs/AIPD-SCORING-COLLABORATEURS.md
-  a_risque: { label: "Sensibilisation à renforcer", color: "text-warn" },
+  a_risque: {
+    label: "Sensibilisation à renforcer",
+    color: "text-warn dark:text-red-400",
+  },
 };

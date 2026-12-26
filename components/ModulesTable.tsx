@@ -842,7 +842,7 @@ function FamilySection({
           aria-expanded={!collapsed}
         >
           <span
-            className={`text-gray-500 group-hover:text-primary-500 transition-transform text-xs ${
+            className={`text-gray-500 group-hover:text-primary-500 dark:group-hover:text-accent-300 transition-transform text-xs ${
               collapsed ? "" : "rotate-90"
             }`}
             aria-hidden="true"
@@ -904,7 +904,7 @@ function Toggle({
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${
+          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white dark:bg-white shadow transition-all ${
             checked ? "translate-x-4" : ""
           }`}
         />

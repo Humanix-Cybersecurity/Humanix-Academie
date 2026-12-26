@@ -401,7 +401,7 @@ export default function LaunchCampaignForm({
       <details
         className={`text-sm ${selectedListId ? "opacity-40 pointer-events-none" : ""}`}
       >
-        <summary className="cursor-pointer text-gray-600 hover:text-gray-800">
+        <summary className="cursor-pointer text-gray-600 hover:text-gray-800 dark:hover:text-gray-200">
           {selectedListId
             ? "Ou cibler par service (ignoré si une liste est sélectionnée)"
             : selectedGroups.size > 0

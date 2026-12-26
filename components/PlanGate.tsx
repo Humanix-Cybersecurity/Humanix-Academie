@@ -151,7 +151,7 @@ export default async function PlanGate({
   const pitch = FEATURE_PITCH[feature];
   const demo = lienDemo(await estInstanceDemo());
   return (
-    <div className="card max-w-2xl mx-auto bg-gradient-to-br from-primary-50 via-white to-cyan-50 dark:from-slate-800 dark:to-slate-700 border-2 border-accent-500/30">
+    <div className="card max-w-2xl mx-auto bg-gradient-to-br from-primary-50 via-white to-cyan-50 dark:from-slate-800 dark:via-slate-800 dark:to-slate-700 border-2 border-accent-500/30">
       <div className="text-center mb-6">
         <div className="text-6xl mb-3">{pitch.emoji}</div>
         <p className="text-xs uppercase tracking-widest text-accent-500 font-bold mb-2">

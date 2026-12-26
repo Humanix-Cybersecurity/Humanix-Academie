@@ -96,7 +96,7 @@ export default async function BoutiquePage() {
       </p>
 
       {/* Hero : aperçu de Hex avec les items équipés */}
-      <div className="card mb-8 bg-gradient-to-br from-primary-50 to-cyan-50 border-2 border-accent-500/30">
+      <div className="card mb-8 bg-gradient-to-br from-primary-50 to-cyan-50 dark:from-slate-800 dark:to-slate-900 border-2 border-accent-500/30">
         <div className="grid sm:grid-cols-[auto_1fr] gap-6 items-center">
           <div className="flex justify-center">
             <HexMascotEvolved

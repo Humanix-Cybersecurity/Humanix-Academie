@@ -22,11 +22,13 @@ export const dynamic = "force-dynamic";
 const PHASES = ["h0", "h24", "h72", "w1", "retex"] as const;
 
 const STATUS_COLORS: Record<string, string> = {
-  OPEN: "bg-blue-100 text-blue-700",
-  IN_PROGRESS: "bg-amber-100 text-amber-700",
-  CONTAINED: "bg-teal-100 text-teal-700",
-  RESOLVED: "bg-green-100 text-green-700",
-  CLOSED: "bg-gray-200 text-gray-700",
+  OPEN: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+  IN_PROGRESS:
+    "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+  CONTAINED: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300",
+  RESOLVED:
+    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
+  CLOSED: "bg-gray-200 text-gray-700 dark:bg-slate-700 dark:text-slate-300",
 };
 
 export default async function IncidentDetailPage({

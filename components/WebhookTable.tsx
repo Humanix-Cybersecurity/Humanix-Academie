@@ -151,7 +151,7 @@ export default function WebhookTable({
                     <input type="hidden" name="id" value={w.id} />
                     <button
                       type="submit"
-                      className="text-xs px-2 py-1 rounded bg-accent-50 text-accent-700 hover:bg-accent-100"
+                      className="text-xs px-2 py-1 rounded bg-accent-50 text-accent-700 dark:text-accent-300 hover:bg-accent-100 dark:hover:bg-accent-950/60"
                       aria-label={`Tester le webhook ${w.label}`}
                     >
                       Tester
