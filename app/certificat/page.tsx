@@ -207,7 +207,7 @@ export default function CertificatPage() {
           aria-labelledby="nis2-title"
           className="scroll-mt-24"
         >
-          <p className="text-xs uppercase tracking-[0.25em] font-bold text-primary-600 mb-3">
+          <p className="text-xs uppercase tracking-[0.25em] font-bold text-primary-600 dark:text-accent-300 mb-3">
             📋 Levier #2 · Conformité NIS2
           </p>
           <h2
