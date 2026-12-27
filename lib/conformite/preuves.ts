@@ -247,6 +247,22 @@ export function noteDeLaSaison(
 }
 
 /**
+ * La phrase qui dit combien de comptes ont une authentification forte, et ce
+ * que ce compte ne dit pas. Null si ce n'est pas elle qui decide du statut.
+ */
+export function noteDeLAuthentificationForte(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+): string | null {
+  const indicateur = indicateurQuiDecide(control);
+  if (indicateur?.source !== "strong_auth_rate") return null;
+  const { activeAccounts, strongAccounts } = metrics.strongAuth;
+  if (activeAccounts === 0)
+    return `${indicateur.label} : non évalué, aucun compte actif.`;
+  return `${indicateur.label}, calculé sur tous les comptes actifs, administration comprise : ${strongAccounts} sur ${activeAccounts}. Un code TOTP sans mot de passe n'est pas compté : il vient après un lien reçu par e-mail ou un compte externe, et le lien comme le code sont des choses que l'on possède, pas deux facteurs différents. Reste la protection de la messagerie ou du compte externe par lequel on entre, que Humanix ne voit pas.`;
+}
+
+/**
  * La note de portee d'un controle, suivie de ce qui dit d'ou vient son
  * statut. L'ecran, l'export et CISO Assistant racontent la meme chose.
  */
@@ -260,6 +276,7 @@ export function noteDuControle(
       control.scopeNote,
       noteDesPieces(control, pieces),
       noteDeLaSaison(control, metrics),
+      noteDeLAuthentificationForte(control, metrics),
     ]
       .filter(Boolean)
       .join(" ") || undefined

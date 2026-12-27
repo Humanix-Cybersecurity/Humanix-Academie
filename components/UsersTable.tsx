@@ -61,11 +61,45 @@ type U = {
   lastActivity: string | null;
   mfaEnabled: boolean;
   mfaForced: boolean;
+  strongAuth: boolean;
   isLocked: boolean;
   hasPassword: boolean;
   groupIds: string[];
   groupBadges: GroupOpt[];
 };
+
+const VERT =
+  "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300";
+const AMBRE =
+  "bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
+const GRIS = "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300";
+
+/**
+ * Vert : le compte a une authentification forte, au sens de la grille de
+ * conformité (lib/conformite/authentification-forte.ts). L'auditeur qui vérifie
+ * la mesure compte les badges verts des comptes actifs.
+ */
+function BadgeSecurite({ u }: { u: U }) {
+  const [ton, texte, aide] = u.strongAuth
+    ? [VERT, u.mfaEnabled && u.hasPassword ? "🛡️ 2FA" : "🔑 clé d'accès"]
+    : u.mfaEnabled
+      ? [
+          AMBRE,
+          "🛡️ 2FA",
+          "Sans mot de passe, ce compte entre par un lien reçu par e-mail ou par un compte externe : avec le code, la grille n'y compte pas deux facteurs différents.",
+        ]
+      : u.mfaForced
+        ? [AMBRE, "⏳ 2FA forcée"]
+        : [GRIS, "🛡️ off"];
+  return (
+    <span
+      title={aide}
+      className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap w-fit ${ton}`}
+    >
+      {texte}
+    </span>
+  );
+}
 
 const ROLE_LABEL: Record<string, { label: string; emoji: string }> = {
   LEARNER: { label: "Apprenant", emoji: "🎓" },
@@ -391,21 +425,7 @@ export default function UsersTable({
 
                   <td className="py-3 pr-3">
                     <div className="flex flex-col gap-0.5">
-                      <span
-                        className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold w-fit ${
-                          u.mfaEnabled
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                            : u.mfaForced
-                              ? "bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
-                              : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300"
-                        }`}
-                      >
-                        {u.mfaEnabled
-                          ? "🛡️ 2FA"
-                          : u.mfaForced
-                            ? "⏳ 2FA forcée"
-                            : "🛡️ off"}
-                      </span>
+                      <BadgeSecurite u={u} />
                       {u.isLocked && (
                         <span className="text-[10px] text-rose-700 font-bold">
                           🔒 verrouillé

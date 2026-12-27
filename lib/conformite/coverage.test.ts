@@ -28,6 +28,7 @@ function metrics(overrides: Partial<GrcMetrics> = {}): GrcMetrics {
     modulesBySlug: {},
     modulesByCategory: {},
     prescribedSeasons: {},
+    strongAuth: { activeAccounts: 0, strongAccounts: 0, rate: null },
     ...overrides,
   };
 }
@@ -202,6 +203,7 @@ describe("frameworkCoverage - les mesures jugées sur une saison", () => {
     expect(refs("saison_prescrite")).toEqual([
       "art-21-2-i",
       "M1",
+      "M4",
       "M8",
       "M27",
       "M28",
@@ -210,16 +212,22 @@ describe("frameworkCoverage - les mesures jugées sur une saison", () => {
       "art-17-II-6",
     ]);
     expect(refs("saison_tous")).toEqual([
+      "A.7.7",
+      "A.8.7",
       "art-39",
       "M10",
       "M13",
+      "M15",
       "M17",
       "M18",
       "M21",
       "M23",
+      "M24",
       "M30",
+      "M31",
       "M32",
       "M33",
+      "M34",
     ]);
   });
 
@@ -280,8 +288,61 @@ describe("frameworkCoverage - les mesures jugées sur une saison", () => {
   });
 
   it("la note suit l'indicateur qui décide, pas celui qui est seulement affiché", () => {
-    // M4 : la saison n'est qu'affichée, son absence ne change pas le statut.
-    expect(lire("ANSSI-HG", "M4", metrics()).scopeNote).toBeUndefined();
+    // M16 : la saison n'est qu'affichée, son absence ne change pas le statut.
+    const { scopeNote } = lire("ANSSI-HG", "M16", metrics());
+    expect(scopeNote).not.toContain("saison");
+  });
+});
+
+describe("frameworkCoverage - ce que fait l'organisation, ou ce que Humanix permet", () => {
+  const anssi = (ref: string, m: GrcMetrics) =>
+    frameworkCoverage("ANSSI-HG", m).controls.find((c) => c.ref === ref)!;
+  const forts = (strongAccounts: number, activeAccounts = 10) =>
+    metrics({
+      strongAuth: {
+        activeAccounts,
+        strongAccounts,
+        rate: strongAccounts / activeAccounts,
+      },
+    });
+
+  it("comptes nominatifs, bons droits, pare-feu : jamais évalués", () => {
+    // Avant : le score de maturité décidait de M11 et M12. Une organisation à
+    // 100 % les voyait conformes, toutes les autres insuffisantes.
+    const m = metrics({ ...forts(10), tenantScore: 1, completionRate: 1 });
+    for (const ref of ["M11", "M12", "M20"]) {
+      expect([anssi(ref, m).status, anssi(ref, m).score], ref).toEqual([
+        "not_assessed",
+        null,
+      ]);
+      expect(anssi(ref, m).scopeNote, ref).toBeTruthy();
+    }
+  });
+
+  it("l'authentification forte suit les comptes, pas la maturité", () => {
+    expect([6, 5, 3, 2, 0].map((n) => anssi("M16", forts(n)).status)).toEqual([
+      "compliant",
+      "partial",
+      "partial",
+      "non_compliant",
+      "non_compliant",
+    ]);
+    const sansCompte = anssi("M16", metrics({ tenantScore: 1 }));
+    expect(sansCompte.status).toBe("not_assessed");
+    expect(sansCompte.scopeNote).toContain("non évalué, aucun compte actif");
+  });
+
+  it("la note donne les nombres, et dit ce que Humanix ne voit pas", () => {
+    for (const note of [
+      anssi("M16", forts(3)).scopeNote,
+      frameworkCoverage("SOC2", forts(3)).controls.find(
+        (c) => c.ref === "CC6.1",
+      )!.scopeNote,
+    ]) {
+      expect(note).toContain("administration comprise : 3 sur 10.");
+      expect(note).toContain("sans mot de passe n'est pas compté");
+      expect(note).toContain("que Humanix ne voit pas");
+    }
   });
 });
 

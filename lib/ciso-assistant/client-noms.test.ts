@@ -202,6 +202,7 @@ describe("upsertEvidence - les mesures Sapin II que Humanix ne juge plus", () =>
         modules: { "01-cadeaux": { prescribed: 3, everyone: 3 } },
       },
     },
+    strongAuth: { activeAccounts: 3, strongAccounts: 3, rate: 1 },
   };
 
   it("repassent en brouillon a la synchronisation suivante, sans doublon", async () => {
