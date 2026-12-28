@@ -15,7 +15,7 @@ import { Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
-import { humanizeAuthError } from "@/lib/auth-errors";
+import { codeErreurConnexion, humanizeAuthError } from "@/lib/auth-errors";
 import HexBackdrop from "@/components/HexBackdrop";
 import HexMascot from "@/components/HexMascot";
 
@@ -150,10 +150,11 @@ function ConnexionInner() {
       router.push(res.url ?? "/apprendre");
       return;
     }
-    // Auth.js v5 retourne l'erreur dans res.error.
-    // Le mapping anglais -> français est centralise dans lib/auth-errors.
-    const code = (res.error ?? "").toString();
-    if (/MfaRequired/.test(code)) {
+    // Auth.js v5 ne rend que le type de l'erreur dans res.error : nos codes
+    // metier (code du second facteur attendu, compte verrouille...) arrivent
+    // dans res.code. Le mapping vers le français est dans lib/auth-errors.
+    const code = codeErreurConnexion(res);
+    if (code === "MfaRequired") {
       setShowMfa(true);
     }
     setError(humanizeAuthError(code));
