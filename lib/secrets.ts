@@ -53,6 +53,8 @@
 //     return process.env[name]; // fallback env
 //   });
 
+import { etatDuProcessus } from "./etat-processus";
+
 /**
  * Resolver de secrets : signature standard.
  *
@@ -69,15 +71,23 @@ export type SecretResolver = (
 
 const DEFAULT_RESOLVER: SecretResolver = (name) => process.env[name];
 
-let currentResolver: SecretResolver = DEFAULT_RESOLVER;
-const cache = new Map<string, string | undefined>();
+// Le resolver et le cache valent pour tout le processus (cf.
+// lib/etat-processus.ts). Next compile l'instrumentation, les routes et les
+// pages separement, chacune avec sa copie de ce module : dans une variable
+// du module, un resolver enregistre depuis instrumentation.ts ne serait lu
+// par aucune autre copie, et une invalidation ne viderait qu'un cache.
+const etat = etatDuProcessus("secrets", () => ({
+  resolver: DEFAULT_RESOLVER,
+  cache: new Map<string, string | undefined>(),
+}));
+const cache = etat.cache;
 
 /**
  * Enregistre un resolver custom (appele en chargement de boot, typiquement
  * depuis `instrumentation.ts`). Reset le cache pour forcer une re-lecture.
  */
 export function setSecretResolver(resolver: SecretResolver): void {
-  currentResolver = resolver;
+  etat.resolver = resolver;
   cache.clear();
 }
 
@@ -118,7 +128,7 @@ export function getSecret(
     }
     return cached;
   }
-  const result = currentResolver(name);
+  const result = etat.resolver(name);
   if (result instanceof Promise) {
     // Async resolver : on declenche, on cache au resolve, on retourne
     // undefined pour ce premier appel (le suivant aura la valeur).
@@ -152,7 +162,7 @@ export async function getSecretAsync(
     }
     return cached;
   }
-  const result = await Promise.resolve(currentResolver(name));
+  const result = await Promise.resolve(etat.resolver(name));
   cache.set(name, result);
   if (options?.required && !result) {
     throw new Error(`secret_missing:${name}`);
@@ -173,6 +183,6 @@ export function hasSecret(name: string): boolean {
  * Permet aux tests d'isoler leur etat. Restaure le resolver par defaut.
  */
 export function __resetForTests(): void {
-  currentResolver = DEFAULT_RESOLVER;
+  etat.resolver = DEFAULT_RESOLVER;
   cache.clear();
 }
