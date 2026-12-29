@@ -33,6 +33,7 @@ import {
   checkMagicLinkRateLimit,
   checkPasswordRateLimit,
 } from "@/lib/auth-rate-limit";
+import { ErreurConnexion } from "@/lib/auth-erreur-connexion";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
 import { versPageDeConfirmation } from "@/lib/magic-link/confirmation";
 import {
@@ -236,7 +237,7 @@ if (!isDemoMode) {
         // pas un spray distribué sur plusieurs comptes depuis une même IP.
         const ip = readIpFromHeaders(request?.headers ?? new Headers());
         if (!checkPasswordRateLimit(ip, email)) {
-          throw new Error("RateLimited");
+          throw new ErreurConnexion("RateLimited");
         }
 
         const user = await db.user.findUnique({ where: { email } });
@@ -247,7 +248,7 @@ if (!isDemoMode) {
         // Lockout
         const now = new Date();
         if (user.lockedUntil && user.lockedUntil > now) {
-          throw new Error("AccountLocked");
+          throw new ErreurConnexion("AccountLocked");
         }
 
         const passwordOk = verifyPassword(password, user.passwordHash);
@@ -259,10 +260,11 @@ if (!isDemoMode) {
         // Mot de passe OK. Maintenant la 2FA si activee.
         if (user.mfaEnabled && user.mfaSecret) {
           if (!mfaCode) {
-            // Premier passage : on signale au front qu'il faut un code 2FA.
-            // Auth.js retourne null = echec generique, on utilise une erreur
-            // dediee que l'UI saura interpreter.
-            throw new Error("MfaRequired");
+            // Premier passage : on signale a l'ecran qu'il faut un code.
+            // Une erreur ordinaire arriverait au navigateur sous le nom
+            // « Configuration » : seule ErreurConnexion porte son code
+            // jusqu'a lui (cf. lib/auth-erreur-connexion.ts).
+            throw new ErreurConnexion("MfaRequired");
           }
           const totpOk = verifyTotpCode(user.mfaSecret, mfaCode);
           if (!totpOk) {
@@ -275,7 +277,7 @@ if (!isDemoMode) {
               );
               if (!consumed) {
                 await registerFailedLogin(user.id, user.failedLoginAttempts);
-                throw new Error("MfaInvalid");
+                throw new ErreurConnexion("MfaInvalid");
               }
               await db.user.update({
                 where: { id: user.id },
@@ -283,7 +285,7 @@ if (!isDemoMode) {
               });
             } else {
               await registerFailedLogin(user.id, user.failedLoginAttempts);
-              throw new Error("MfaInvalid");
+              throw new ErreurConnexion("MfaInvalid");
             }
           }
         }
