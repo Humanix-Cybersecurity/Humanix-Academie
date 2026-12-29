@@ -20,7 +20,7 @@
 //
 // Fonctions pures et deterministes, testees sans reseau ni base.
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { lirePourUsage, signerPourUsage } from "@/lib/signature-par-usage";
 
 export const MFA_FRESH_COOKIE = "mfa_fresh";
 // Aligne sur session.maxAge (12 h) : une session JWT ne vit pas plus
@@ -98,29 +98,21 @@ export function nettoyerNext(next: string | null | undefined): string {
 
 // ---------------------------------------------------------------------------
 // Cookie `mfa_fresh` : preuve signee qu'un second facteur a ete verifie.
-// Meme schema HMAC que le cookie de fraicheur WebAuthn (lib/webauthn.ts) :
-// payload base64url « { userId, expiresAt } » puis HMAC-SHA256 avec
-// AUTH_SECRET. Inforgeable sans le secret, donc un client ne peut pas se
-// declarer « a jour » tout seul.
+// Charge base64url « { userId, expiresAt } » signee HMAC-SHA256 avec une cle
+// propre a cet usage, derivee de AUTH_SECRET (lib/signature-par-usage.ts).
+// Inforgeable sans le secret, donc un client ne peut pas se declarer « a
+// jour » tout seul. Et propre a son usage : la preuve d'une cle de securite
+// ou un defi WebAuthn ne peuvent pas en tenir lieu, ni elle tenir lieu des
+// leurs.
 // ---------------------------------------------------------------------------
 
 type FreshEnvelope = { userId: string; expiresAt: number };
 
-function getSecret(): Buffer {
-  const s = process.env.AUTH_SECRET;
-  if (!s) throw new Error("AUTH_SECRET non defini");
-  return Buffer.from(s, "utf-8");
-}
-
 export function signMfaFresh(userId: string, now: number = Date.now()): string {
-  const env: FreshEnvelope = { userId, expiresAt: now + MFA_FRESH_TTL_MS };
-  const payload = Buffer.from(JSON.stringify(env), "utf-8").toString(
-    "base64url",
-  );
-  const mac = createHmac("sha256", getSecret())
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${mac}`;
+  return signerPourUsage<FreshEnvelope>("second-facteur", {
+    userId,
+    expiresAt: now + MFA_FRESH_TTL_MS,
+  });
 }
 
 export function verifyMfaFresh(
@@ -128,29 +120,8 @@ export function verifyMfaFresh(
   expectedUserId: string,
   now: number = Date.now(),
 ): boolean {
-  if (!token) return false;
-  const parts = token.split(".");
-  if (parts.length !== 2) return false;
-  const expected = createHmac("sha256", getSecret()).update(parts[0]).digest();
-  let received: Buffer;
-  try {
-    received = Buffer.from(parts[1], "base64url");
-  } catch {
-    return false;
-  }
-  if (
-    expected.length !== received.length ||
-    !timingSafeEqual(expected, received)
-  ) {
-    return false;
-  }
-  let env: FreshEnvelope;
-  try {
-    env = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf-8"));
-  } catch {
-    return false;
-  }
-  if (typeof env.expiresAt !== "number" || env.expiresAt < now) return false;
+  const env = lirePourUsage<FreshEnvelope>("second-facteur", token, now);
+  if (!env) return false;
   return env.userId === expectedUserId;
 }
 
