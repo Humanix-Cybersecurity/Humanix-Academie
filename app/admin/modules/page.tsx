@@ -13,10 +13,12 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import { tagsForSaison } from "@/prisma/catalog-tags";
 import { groupesParSaison } from "@/lib/catalogue/prescription";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminModulesPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth déjà appliquée).
   const tenantId = await getCurrentTenantId();
 

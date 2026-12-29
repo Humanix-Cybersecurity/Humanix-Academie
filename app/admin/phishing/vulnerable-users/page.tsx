@@ -24,10 +24,12 @@ import AdminSection from "@/components/admin/AdminSection";
 import { getTenantPlan, planHasFeature, FEATURE_MIN_PLAN } from "@/lib/plans";
 import PlanGate from "@/components/PlanGate";
 import VulnerabilityRow from "./VulnerabilityRow";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function VulnerableUsersPage() {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
   const plan = await getTenantPlan(tenantId);

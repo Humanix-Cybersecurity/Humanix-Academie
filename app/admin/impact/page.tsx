@@ -22,10 +22,12 @@ import { computeImpactKpis } from "@/lib/impact-kpis";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import ImpactKpisView from "@/components/admin/ImpactKpisView";
 import RiskTimeseriesChart from "@/components/admin/RiskTimeseriesChart";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminImpactPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

@@ -16,6 +16,7 @@ import {
   groupByTenant,
   detectDormantAccounts,
 } from "@/lib/anssi/admins-inventory";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ const ROLE_BADGE: Record<string, string> = {
 };
 
 export default async function SuperadminAdminsByTenantPage() {
+  await exigerSuperAdmin();
   const accounts = await listPrivilegedAccounts();
   const byTenant = groupByTenant(accounts);
   const dormant = detectDormantAccounts(accounts);

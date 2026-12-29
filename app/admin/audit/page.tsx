@@ -8,6 +8,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { listAuditLogs } from "@/lib/audit-query";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ const OUTCOME_CLASS: Record<string, string> = {
 };
 
 export default async function AdminAuditPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

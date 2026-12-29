@@ -7,10 +7,12 @@ import { db } from "@/lib/db";
 import ModerationActions from "@/components/marketplace/ModerationActions";
 import { shortHash } from "@/lib/marketplace/integrity";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function ModerationPage() {
+  await exigerAdministration();
   const session = await auth();
   const role = session!.user.role;
   if (role !== "SUPERADMIN") redirect("/admin");

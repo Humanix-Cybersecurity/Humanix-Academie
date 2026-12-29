@@ -20,6 +20,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import MaturiteIAClient from "./MaturiteIAClient";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function MaturiteIAPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

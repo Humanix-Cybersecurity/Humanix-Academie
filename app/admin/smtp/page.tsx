@@ -25,6 +25,7 @@ import { db } from "@/lib/db";
 import SmtpConfigForm from "./SmtpConfigForm";
 import DeliverabilityCheck from "./DeliverabilityCheck";
 import { extractDomainFromEmail } from "@/lib/smtp/dns-auth-check";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export const metadata = {
 };
 
 export default async function SmtpConfigPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

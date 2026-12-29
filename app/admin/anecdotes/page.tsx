@@ -11,10 +11,12 @@ import { db } from "@/lib/db";
 import AnecdoteAdminTable from "@/components/AnecdoteAdminTable";
 import { seedAnecdotesFormAction } from "./actions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminAnecdotesPage() {
+  await exigerAdministration();
   // Auth garantie par layout, mais SUPERADMIN-only -> check spécifique
   const session = await auth();
   const role = session!.user.role;
