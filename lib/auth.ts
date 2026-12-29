@@ -42,6 +42,7 @@ import {
 import { readInscriptionIntent } from "@/lib/inscription-intent";
 import { isDevMode } from "@/lib/dev-mode";
 import { needsMfaStepUp } from "@/lib/mfa/step-up";
+import { jetonDeSession } from "@/lib/session-jeton";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
 
@@ -602,8 +603,8 @@ const adapter: typeof baseAdapter = {
 // est deactive). Pour invalider une session compromise, deux options :
 //   - rotation AUTH_SECRET : invalide TOUTES les sessions de l'instance
 //   - reduire la duree de vie des JWT (cf. session.maxAge ci-dessous, defaut 30j)
-// Une amelioration future serait d'ajouter un check `isActive` dans le jwt
-// callback a chaque requete (cout : 1 query DB par request).
+// Le rappel jwt relit le compte a chaque requete : la session d'un compte
+// suspendu ou supprime se ferme d'elle-meme (cf. lib/session-jeton.ts).
 const useJwtSessions = true;
 
 /**
@@ -917,7 +918,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // ouvre l'acces (cf. le garde du layout racine), pas ce drapeau.
         }
       }
-      return token;
+      // Un jeton sans identifiant n'est pas une session : compte suspendu
+      // ou supprimé depuis la connexion (cf. lib/session-jeton.ts).
+      return jetonDeSession(token);
     },
     async session(params: any) {
       const { session, user, token } = params;
