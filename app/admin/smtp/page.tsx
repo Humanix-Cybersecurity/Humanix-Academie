@@ -132,7 +132,7 @@ export default async function SmtpConfigPage() {
             >
               OPSEC du phishing simulé →
             </Link>{" "}
-            (8 chantiers, 5 min de lecture). Tu sauras si tu es prêt à assumer
+            (8 chantiers, 5 min de lecture). Tu sauras si tu peux l&apos;assumer
             ou s&apos;il vaut mieux nous déléguer ça.
           </p>
         </div>

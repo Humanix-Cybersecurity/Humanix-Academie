@@ -213,7 +213,7 @@ export default function OutlookIntegrationPage() {
             />
             <Step
               n={3}
-              title="Vous êtes notifié"
+              title="Vous recevez l'alerte"
               text="Webhook Slack/Teams + dashboard Live Attack Map. L'employé gagne +5 coins."
             />
           </div>

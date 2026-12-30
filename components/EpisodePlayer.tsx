@@ -41,7 +41,7 @@ type Step = "scenario" | "debrief" | "quiz" | "recap";
 // le niveau de maitrise atteint. Toutes chaleureuses, jamais jugeantes.
 const RECAP_CITATIONS = {
   perfect:
-    "« Tu n'as pas à être expert. Tu as juste à être averti une seconde avant le clic. C'est exactement ce que tu viens de faire. »",
+    "« Tu n'as pas à être spécialiste. Tu as juste à te méfier une seconde avant le clic. C'est exactement ce que tu viens de faire. »",
   good: "« La maîtrise cyber, c'est moins une affaire d'expert qu'une habitude tranquille. Tu construis cette habitude. »",
   partial:
     "« Le meilleur réflexe cyber, c'est de prendre 30 secondes avant d'agir. Tu en es déjà capable. »",

@@ -165,7 +165,7 @@ p{font-size:18px;color:#334155}.pied{color:#64748b;font-size:13px;margin-top:24p
         </div>
         <HexDit mood="celebrate" size="lg">
           {stars === total
-            ? "Sans aucune faute ! Tu es un vrai détective du Net 🕵️"
+            ? "Sans aucune faute ! Te voilà détective du Net 🕵️"
             : "Super travail ! Tu connais déjà plein de réflexes malins."}
         </HexDit>
 

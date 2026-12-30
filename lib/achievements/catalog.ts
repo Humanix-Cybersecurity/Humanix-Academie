@@ -715,7 +715,7 @@ export const ACHIEVEMENTS_CATALOG: AchievementDef[] = [
     title: "Anti-ransomware master",
     emoji: "🔒",
     description:
-      "Termine les saisons ransomware + sauvegardes + supply-chain. Tu es prêt pour le pire.",
+      "Termine les saisons ransomware + sauvegardes + supply-chain. Tu peux faire face au pire.",
     category: "special",
     rarity: "epic",
     points: 120,

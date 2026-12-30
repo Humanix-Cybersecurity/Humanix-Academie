@@ -194,13 +194,13 @@ export default function TeamTable({ rows }: { rows: TeamRow[] }) {
                     </span>
                     <span className="xl:hidden">
                       {u.lastActivity ?? (
-                        <span className="italic">Pas connecté</span>
+                        <span className="italic">Aucune connexion</span>
                       )}
                     </span>
                   </div>
                   <div className="hidden md:block xl:hidden mt-0.5 text-[11px] text-gray-500 truncate">
                     {u.lastActivity ?? (
-                      <span className="italic">Pas connecté</span>
+                      <span className="italic">Aucune connexion</span>
                     )}
                   </div>
                 </td>

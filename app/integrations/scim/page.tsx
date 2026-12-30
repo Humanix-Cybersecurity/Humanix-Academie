@@ -395,7 +395,7 @@ export default function ScimDocPage() {
 
       {/* CTA */}
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
-        <h2 className="text-2xl font-extrabold mb-2">Prêt à automatiser ?</h2>
+        <h2 className="text-2xl font-extrabold mb-2">On automatise ?</h2>
         <p className="opacity-90 mb-5">
           Protocole SCIM 2.0 : RFC 7643 (schéma) et RFC 7644 (protocole). Un
           annuaire qui le parle peut s'y brancher ; seules les requêtes de

@@ -57,7 +57,7 @@ export async function requestSelfErasure(
     return {
       ok: false,
       error:
-        "Vous êtes administrateur du tenant. Transférez d'abord vos droits à un autre administrateur, ou contactez le support pour un effacement manuel.",
+        "Vous administrez le tenant. Transférez d'abord vos droits à un autre compte, ou contactez le support pour un effacement manuel.",
     };
   }
 

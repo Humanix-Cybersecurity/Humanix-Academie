@@ -63,7 +63,7 @@ export const MONDES: Monde[] = [
               emoji: "🛡️",
               bon: true,
               reaction:
-                "Exactement ! Un vrai champion. On ferme, et on demande à un adulte de confiance.",
+                "Exactement ! Un réflexe en or. On ferme, et on demande à un adulte de confiance.",
             },
           ],
         },
@@ -186,7 +186,7 @@ export const MONDES: Monde[] = [
             label: "Je ferme et j'en parle à un adulte",
             emoji: "🛡️",
             bon: true,
-            reaction: "PARFAIT ! Tu es devenu un vrai détective du Net 🕵️",
+            reaction: "PARFAIT ! Te voilà détective du Net 🕵️",
           },
         ],
       },
@@ -385,7 +385,7 @@ export const MONDES: Monde[] = [
             emoji: "🕵️",
             qui: "piege",
             bulle:
-              "Salut ! T'es trop fort ! On s'appelle ? Envoie une photo de toi !",
+              "Salut ! Tu joues trop bien ! On s'appelle ? Envoie une photo de toi !",
           },
           {
             emoji: "🦊❓",
@@ -415,7 +415,7 @@ export const MONDES: Monde[] = [
           ],
         },
         morale:
-          "Derrière un pseudo, on ne sait jamais qui c'est vraiment. Je reste prudent.",
+          "Derrière un pseudo, on ne sait jamais qui c'est vraiment. Je fais attention.",
       },
       {
         type: "repere",
@@ -1066,8 +1066,7 @@ export const MONDES: Monde[] = [
           {
             emoji: "🦊💙",
             qui: "hex",
-            bulle:
-              "Stop. Ce n'est PAS ta faute. Et tu n'es pas tout seul, je suis là.",
+            bulle: "Stop. Ce n'est PAS ta faute. Et je suis là, avec toi.",
           },
           {
             emoji: "🦊",
@@ -1166,9 +1165,9 @@ export const MONDES: Monde[] = [
           {
             id: "seul",
             emoji: "🤫",
-            label: "Tout garder pour soi et pleurer seul",
+            label: "Tout garder pour soi et pleurer dans son coin",
             bon: "droite",
-            reaction: "À éviter : tu mérites d'être aidé. Parles-en.",
+            reaction: "À éviter : tu mérites qu'on t'aide. Parles-en.",
           },
           {
             id: "preuve",
@@ -1189,7 +1188,7 @@ export const MONDES: Monde[] = [
         options: [
           {
             id: "a",
-            label: "Je me venge en étant méchant aussi",
+            label: "Je me venge en répondant des méchancetés",
             emoji: "😡",
             bon: false,
             reaction: "Non : ça empire les choses et ça ne te protège pas.",
@@ -1199,7 +1198,8 @@ export const MONDES: Monde[] = [
             label: "Je fais comme si de rien et je garde tout pour moi",
             emoji: "🤐",
             bon: false,
-            reaction: "Non : tu as le droit d'être aidé. Ne reste pas seul.",
+            reaction:
+              "Non : tu as droit à de l'aide. Ne garde pas ça pour toi.",
           },
           {
             id: "c",
@@ -1420,7 +1420,7 @@ export const MONDES: Monde[] = [
             emoji: "🦊🤔",
             qui: "hex",
             bulle:
-              "« Gratuit » au début ne veut pas dire gratuit après. Et l'argent, ce n'est pas à toi de décider seul.",
+              "« Gratuit » au début ne veut pas dire gratuit après. Et l'argent, ce n'est pas à toi de décider sans un adulte.",
           },
         ],
         question: {
@@ -1495,9 +1495,9 @@ export const MONDES: Monde[] = [
       {
         type: "tri",
         id: "tri-seul-ou-demander",
-        titre: "Tout seul, ou je demande d'abord ?",
+        titre: "Sans demander, ou je demande d'abord ?",
         consigne: "Range chaque action du bon côté.",
-        gauche: { label: "OK tout seul", emoji: "👍" },
+        gauche: { label: "OK sans demander", emoji: "👍" },
         droite: { label: "Je demande d'abord", emoji: "🙋" },
         cartes: [
           {
@@ -1533,7 +1533,7 @@ export const MONDES: Monde[] = [
             emoji: "🛒",
             label: "Cliquer « Payer maintenant »",
             bon: "droite",
-            reaction: "Je demande ! On ne paie pas tout seul.",
+            reaction: "Je demande ! On ne paie pas sans un adulte.",
           },
         ],
       },
@@ -1691,7 +1691,7 @@ export const MONDES: Monde[] = [
           },
           {
             id: "doute",
-            gauche: { emoji: "🤔", label: "Je ne suis pas sûr" },
+            gauche: { emoji: "🤔", label: "J'ai un doute" },
             droite: { emoji: "🧑‍🦰", label: "Je demande à un adulte" },
           },
           {
@@ -2225,7 +2225,7 @@ export const MONDES: Monde[] = [
             label: "Je dis non et j'en parle à un adulte",
             emoji: "🛡️",
             bon: true,
-            reaction: "PARFAIT ! Tu es courageux ET malin 💪",
+            reaction: "PARFAIT ! Tu as du courage ET du flair 💪",
           },
         ],
       },
@@ -2371,7 +2371,7 @@ export const MONDES: Monde[] = [
           {
             id: "culpabilise",
             emoji: "😢",
-            label: "« Partage ou tu es méchant »",
+            label: "« Partage ou tu n'as pas de cœur »",
             bon: "droite",
             reaction: "J'arrête ! On ne te fait pas culpabiliser.",
           },

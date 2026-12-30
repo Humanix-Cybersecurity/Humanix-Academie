@@ -133,7 +133,7 @@ function reminderEmailHTML(name: string, days: number): string {
     <div style="font-size: 56px;">🦊</div>
     <h1 style="color: #0B3D91; margin: 16px 0 8px;">${name ? `${name}, tu me manques !` : "Tu me manques !"}</h1>
     <p style="color: #555; line-height: 1.6;">
-      Ça fait ${days} jours que je ne t'ai pas vu sur Humanix Académie.
+      Ça fait ${days} jours que je n'ai plus de nouvelles de toi sur Humanix Académie.
       Une session de 5 minutes te suffit pour rester sur ta lancée.
     </p>
     <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/apprendre"
