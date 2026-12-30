@@ -11,6 +11,11 @@
 //   Ce que le compte tenait de l'espace quitté, son rôle et ses groupes, ne
 //   suit pas. C'est la même issue que pour un compte créé par invitation.
 //
+//   Ses moyens de connexion ne suivent pas non plus. La demande est acceptée
+//   par qui reçoit le courrier à cette adresse : c'est tout ce que l'espace
+//   rejoint sait du compte. Il y entre donc comme un compte invité, par un
+//   lien de connexion, et les sessions ouvertes avant se ferment.
+//
 // POURQUOI REJOUER LES DEUX ACTIONS
 //
 //   La règle ne se lit que sur l'état final, après deux actions faites par
@@ -192,6 +197,208 @@ describe("le rôle après un rattachement est celui de l'invitation", () => {
     await vi.waitFor(() => expect(courriels).toHaveLength(1));
     expect(courriels[0].to).toBe(d.cible.email);
     expect(courriels[0].ctx.roleLabel).toBe("Manager");
+  });
+});
+
+describe("le compte rejoint l'espace sans les moyens de connexion qu'il avait", () => {
+  const TOUS = [
+    "passwordHash",
+    "passwordUpdatedAt",
+    "mfaSecret",
+    "mfaEnabledAt",
+    "mfaBackupCodesHash",
+    "mfaEnabled",
+    "webAuthnCredential",
+    "passwordResetToken",
+    "account",
+    "session",
+  ];
+
+  it("la base factice sait munir un compte de tous ses moyens de connexion", () => {
+    const d = decor("LEARNER");
+    expect(base.moyensDeConnexion(d.cible.id)).toEqual([]);
+    base.munir(d.cible.id);
+    expect(base.moyensDeConnexion(d.cible.id)).toEqual(TOUS);
+  });
+
+  it.each(ROLES)(
+    "invité comme %s : mot de passe, second facteur, clés d'accès, jetons et identités liées sont retirés",
+    async (role) => {
+      const d = decor("LEARNER");
+      base.munir(d.cible.id);
+      const demande = await demander(d, role);
+
+      expect(await accepter(d.cible, demande.token)).toEqual({
+        ok: true,
+        action: "accepted",
+      });
+
+      expect(base.lireCompte(d.cible.id)).toMatchObject({
+        tenantId: d.societe.id,
+        role,
+      });
+      expect(base.moyensDeConnexion(d.cible.id)).toEqual([]);
+    },
+  );
+
+  it("les moyens de connexion des autres comptes ne bougent pas", async () => {
+    const d = decor("LEARNER");
+    base.munir(d.cible.id);
+    base.munir(d.collegue.id);
+    base.munir(d.inviteur.id);
+    const demande = await demander(d, "LEARNER");
+    await accepter(d.cible, demande.token);
+
+    expect(base.moyensDeConnexion(d.collegue.id)).toEqual(TOUS);
+    expect(base.moyensDeConnexion(d.inviteur.id)).toEqual(TOUS);
+  });
+
+  it("l'obligation de second facteur posée par l'administration reste", async () => {
+    const d = decor("LEARNER");
+    base.munir(d.cible.id);
+    base.modifierCompte(d.cible.id, { mfaForced: true });
+    const demande = await demander(d, "LEARNER");
+    await accepter(d.cible, demande.token);
+
+    expect(base.lireCompte(d.cible.id).mfaForced).toBe(true);
+  });
+
+  it("une session ouverte avant le rattachement ne vaut plus après lui", async () => {
+    const d = decor("LEARNER");
+    // Un autre navigateur, resté connecté au compte avant l'invitation.
+    const ancienne = base.connecter(d.cible.id);
+    const demande = await demander(d, "ADMIN");
+    await accepter(d.cible, demande.token);
+
+    base.reprendre(ancienne);
+    expect(base.session()).toBeNull();
+    // Elle n'administre donc pas l'espace rejoint.
+    await expect(deleteUser(d.collegue.id)).rejects.toThrow();
+    await expect(changeUserRole(d.collegue.id, "ADMIN")).rejects.toThrow();
+    expect(base.lireCompte(d.collegue.id)).toMatchObject({
+      tenantId: d.societe.id,
+      role: "LEARNER",
+      isActive: true,
+    });
+  });
+
+  it("la session qui a servi à accepter se ferme elle aussi", async () => {
+    const d = decor("LEARNER");
+    const demande = await demander(d, "LEARNER");
+    await accepter(d.cible, demande.token);
+
+    // Sans nouvelle connexion, il n'y a plus de session.
+    expect(base.session()).toBeNull();
+  });
+
+  it("une nouvelle connexion ouvre l'espace rejoint, avec le rôle de l'invitation", async () => {
+    const d = decor("ADMIN");
+    const demande = await demander(d, "MANAGER");
+    await accepter(d.cible, demande.token);
+
+    base.connecter(d.cible.id);
+    expect(base.session()?.user).toMatchObject({
+      id: d.cible.id,
+      email: d.cible.email,
+      tenantId: d.societe.id,
+      role: "MANAGER",
+    });
+  });
+
+  it.each<
+    [string, (d: ReturnType<typeof decor>, token: string) => Promise<unknown>]
+  >([
+    ["acceptée par un autre compte", (d, token) => accepter(d.collegue, token)],
+    [
+      "acceptée sans session",
+      (_d, token) => {
+        base.connecter(null);
+        return acceptTransfer(token);
+      },
+    ],
+    [
+      "refusée",
+      (d, token) => {
+        base.connecter(d.cible.id);
+        return rejectTransfer(token);
+      },
+    ],
+    [
+      "annulée entre sa lecture et l'écriture",
+      (d, token) => {
+        const [demande] = base.demandesPour(d.cible.email);
+        base.entreLectureEtEcriture(() =>
+          base.modifierDemande(demande.id, { status: "REVOKED" }),
+        );
+        return accepter(d.cible, token);
+      },
+    ],
+    [
+      "lancée par un compte suspendu depuis",
+      (d, token) => {
+        base.modifierCompte(d.inviteur.id, { isActive: false });
+        return accepter(d.cible, token);
+      },
+    ],
+  ])("une demande %s ne retire rien", async (_cas, agir) => {
+    const d = decor("LEARNER");
+    base.munir(d.cible.id);
+    const demande = await demander(d, "LEARNER");
+
+    await agir(d, demande.token);
+
+    expect(base.lireCompte(d.cible.id).tenantId).toBe(d.ailleurs.id);
+    expect(base.moyensDeConnexion(d.cible.id)).toEqual(TOUS);
+  });
+
+  it.each([
+    "webAuthnCredential",
+    "passwordResetToken",
+    "account",
+    "session",
+  ] as const)(
+    "une panne pendant le retrait (%s) ne laisse rien à moitié : le compte n'a pas bougé",
+    async (table) => {
+      const d = decor("LEARNER");
+      base.munir(d.cible.id);
+      base.groupe(d.ailleurs.id, [d.cible.id]);
+      const demande = await demander(d, "ADMIN");
+      base.provoquerPanne(table);
+
+      await expect(accepter(d.cible, demande.token)).rejects.toThrow(
+        "panne provoquée",
+      );
+
+      expect(base.lireCompte(d.cible.id)).toMatchObject({
+        tenantId: d.ailleurs.id,
+        role: "LEARNER",
+      });
+      expect(base.moyensDeConnexion(d.cible.id)).toEqual(TOUS);
+      expect(base.demandesPour(d.cible.email)[0].status).toBe("PENDING");
+      expect(base.groupesDe(d.cible.id)).toHaveLength(1);
+      expect(
+        base.journal.some((e) => e.action === "TRANSFER_REQUEST_ACCEPTED"),
+      ).toBe(false);
+
+      // La panne passée, la même demande s'applique.
+      base.provoquerPanne(null);
+      expect(await accepter(d.cible, demande.token)).toEqual({
+        ok: true,
+        action: "accepted",
+      });
+      expect(base.moyensDeConnexion(d.cible.id)).toEqual([]);
+    },
+  );
+
+  it("le journal de l'espace qui accueille dit que le compte repart d'un lien de connexion", async () => {
+    const d = decor("LEARNER");
+    const demande = await demander(d, "LEARNER");
+    await accepter(d.cible, demande.token);
+
+    const acceptation = base.journal.find(
+      (e) => e.action === "TRANSFER_REQUEST_ACCEPTED",
+    );
+    expect(acceptation?.metadata).toMatchObject({ signIn: "reset" });
   });
 });
 

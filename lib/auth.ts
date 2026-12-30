@@ -23,6 +23,7 @@ import { verifyPassword } from "@/lib/password";
 import { fireAndForgetAutoAssign } from "@/lib/onboarding/auto-assign";
 import { verifyTotpCode } from "@/lib/totp";
 import { consumeBackupCode } from "@/lib/password";
+import { sessionSuitLeCompte } from "@/lib/session-compte";
 import {
   auditLog,
   AuditActions,
@@ -899,20 +900,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           select: {
             id: true,
             tenantId: true,
+            email: true,
             role: true,
             name: true,
             isActive: true,
           },
         });
-        if (!dbUser || !dbUser.isActive) {
+        // La session ne suit pas un compte qui a changé d'adresse ou
+        // d'espace depuis la connexion (cf. lib/session-compte.ts).
+        if (
+          !dbUser ||
+          !dbUser.isActive ||
+          !sessionSuitLeCompte(token, dbUser)
+        ) {
           delete token.uid;
           delete token.tenantId;
           delete token.role;
           delete token.name;
           delete token.mfaPending;
         } else {
+          // Le rôle et le nom se mettent à jour. L'espace et l'adresse du
+          // jeton restent ceux de la connexion : ils viennent d'être
+          // comparés à ceux du compte.
           token.uid = dbUser.id;
-          token.tenantId = dbUser.tenantId;
           token.role = dbUser.role;
           token.name = dbUser.name;
           // On NE recalcule PAS mfaPending ici : il est fige a la connexion.
@@ -920,8 +930,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // ouvre l'acces (cf. le garde du layout racine), pas ce drapeau.
         }
       }
-      // Un jeton sans identifiant n'est pas une session : compte suspendu
-      // ou supprimé depuis la connexion (cf. lib/session-jeton.ts).
+      // Un jeton sans identifiant n'est pas une session : compte suspendu,
+      // supprimé, ou passé à une autre adresse ou à un autre espace depuis
+      // la connexion (cf. lib/session-jeton.ts).
       return jetonDeSession(token);
     },
     async session(params: any) {

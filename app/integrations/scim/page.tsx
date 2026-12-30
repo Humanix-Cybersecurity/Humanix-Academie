@@ -384,6 +384,20 @@ export default function ScimDocPage() {
               lui reçoit une erreur 403.
             </li>
             <li>
+              Un changement d'adresse de connexion (<code>userName</code>) fait
+              repartir le compte d'un lien de connexion : son mot de passe, ses
+              clés d'accès et son second facteur sont retirés, ses sessions se
+              ferment, et la personne se reconnecte par un lien envoyé à la
+              nouvelle adresse. Réécrire la même adresse avec une autre casse ne
+              change rien.
+            </li>
+            <li>
+              Un compte qui détient un accès à un autre espace ne change pas
+              d'adresse par SCIM : la demande reçoit une erreur 403, tant que
+              l'administration de la plateforme n'a pas retiré cet accès. Ses
+              autres attributs se gèrent comme ceux de tout compte.
+            </li>
+            <li>
               Création, changement de rôle ou d'adresse de connexion,
               suspension, réactivation et suppression s'écrivent au journal
               d'audit de la console (<code>/admin/audit</code>), avec la clé

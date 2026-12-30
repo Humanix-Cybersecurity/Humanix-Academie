@@ -95,11 +95,13 @@ export default async function TransferPage({ params }: Props) {
           Rattachement déjà effectué
         </h1>
         <p className="text-gray-600 dark:text-gray-300 mb-6">
-          Vous avez déjà accepté ce rattachement. Vous êtes maintenant membre de
-          l'espace.
+          Vous avez déjà accepté ce rattachement. Pour entrer dans l'espace,
+          reconnectez-vous par un lien envoyé à votre adresse : le mot de passe,
+          les clés d'accès et le second facteur que le compte avait avant ont
+          été retirés.
         </p>
-        <Link href="/apprendre" className="btn-primary">
-          Accéder à mes contenus
+        <Link href={getSignInPath()} className="btn-primary">
+          Se connecter
         </Link>
       </div>
     );
@@ -183,7 +185,12 @@ export default async function TransferPage({ params }: Props) {
             Ce qui change si vous acceptez :
           </p>
           <ul className="list-disc pl-5 space-y-1 text-emerald-900 dark:text-emerald-100">
-            <li>Vos identifiants restent les mêmes (email + mot de passe)</li>
+            <li>
+              Votre adresse de connexion reste la même. Votre mot de passe, vos
+              clés d'accès et votre second facteur sont retirés, et vos sessions
+              se ferment : vous vous reconnectez par un lien envoyé à cette
+              adresse, puis vous les choisissez de nouveau
+            </li>
             <li>Vos progrès, certificats et badges sont conservés</li>
             <li>
               Vous accédez aux saisons et règles de l'espace{" "}
@@ -249,7 +256,11 @@ export default async function TransferPage({ params }: Props) {
       )}
 
       {isLoggedIn && isCorrectUser && (
-        <TransferConfirmClient token={token} tenantName={tenant?.name ?? ""} />
+        <TransferConfirmClient
+          token={token}
+          tenantName={tenant?.name ?? ""}
+          signInPath={getSignInPath()}
+        />
       )}
 
       <p className="text-center text-xs text-gray-500 dark:text-gray-400 mt-8">
