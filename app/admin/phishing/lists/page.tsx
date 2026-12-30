@@ -27,10 +27,12 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import CreateListForm from "./CreateListForm";
 import { deleteList } from "./actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function PhishingListsPage() {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
   const plan = await getTenantPlan(tenantId);

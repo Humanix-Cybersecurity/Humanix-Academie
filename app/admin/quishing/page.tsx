@@ -23,10 +23,12 @@ import EmptyState from "@/components/admin/EmptyState";
 import LaunchQuishingForm from "@/components/LaunchQuishingForm";
 import QuishingPosterDownloadForm from "@/components/QuishingPosterDownloadForm";
 import { QUISHING_TEMPLATES } from "@/lib/phishing/qr-code";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminQuishingPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user!.role;

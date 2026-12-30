@@ -22,10 +22,12 @@ import { db } from "@/lib/db";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import AdminDashboard from "@/components/AdminDashboard";
 import HexBackdrop from "@/components/HexBackdrop";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (défense en profondeur déjà appliquée).
   // On récupère juste session pour le tenantId et la salutation.
   const session = await auth();

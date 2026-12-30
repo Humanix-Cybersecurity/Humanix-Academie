@@ -15,6 +15,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { maskEmail, maskName } from "@/lib/rgpd-mask";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function TenantUsersPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerSuperAdmin();
   const session = await auth();
   if (!session?.user || session.user.role !== "SUPERADMIN") {
     redirect("/connexion");

@@ -20,8 +20,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { exigerAdministration } from "@/lib/acces-console";
 import {
   getSubscriptionState,
   shouldShowWarning,
@@ -31,7 +30,6 @@ import AdminTopBar from "@/components/AdminTopBar";
 import AdminSearchBox from "@/components/admin/AdminSearchBox";
 import CrossTenantBanner from "@/components/admin/CrossTenantBanner";
 import GestionDelegueeBandeau from "@/components/admin/GestionDelegueeBandeau";
-import { getCurrentTenantAccess } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -41,44 +39,15 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  // Vérification rôle au layout : protège TOUTES les pages /admin/* d'un coup
-  // (defense-in-depth en plus du middleware existant).
-  const session = await auth();
-  if (!session?.user) redirect("/connexion");
-  const role = session.user!.role;
-  if (
-    role !== "ADMIN" &&
-    role !== "MANAGER" &&
-    role !== "RSSI" &&
-    role !== "SUPERADMIN"
-  ) {
-    redirect("/apprendre");
-  }
-
-  // === Espace actif et acces croise ===
-  // L'espace vise est celui du sous-domaine (acces externe, gestion deleguee
-  // ou SUPERADMIN), sinon l'espace d'origine. Sans acces a l'espace du
-  // sous-domaine, on renvoie vers l'hote de l'espace d'origine plutot que
-  // d'afficher l'administration de l'origine sous le nom d'un autre : c'est
-  // ce que faisait le repli silencieux avant le 2026-11-02.
-  const access = await getCurrentTenantAccess();
-  if (!access) redirect("/connexion");
-  if (access.status === "mismatch") {
-    redirect(access.redirectTo ?? "/apprendre");
-  }
-  // Un acces externe de rang inferieur au role d'origine n'ouvre pas
-  // l'administration : les pages verifient encore le role d'origine, et lui
-  // accorderaient dans l'espace vise un pouvoir que l'acces ne donne pas.
-  if (access.status === "downgraded") redirect("/apprendre");
-  const activeTenantId = access.tenantId;
-  const isCrossTenant = access.status === "cross";
-  if (
-    isCrossTenant &&
-    (access.role === null ||
-      !["MANAGER", "RSSI", "ADMIN", "SUPERADMIN"].includes(access.role))
-  ) {
-    redirect("/apprendre");
-  }
+  // La garde est celle que chaque page de la console appelle en première
+  // instruction (lib/acces-console.ts) : ce gabarit ne garde pas les pages,
+  // il lit ici de quoi afficher ses bandeaux.
+  const {
+    role,
+    tenantId: activeTenantId,
+    horsEspaceOrigine: isCrossTenant,
+    acces: access,
+  } = await exigerAdministration();
   // Nom de l'espace actif, pour le bandeau cross-tenant.
   let activeTenantName: string | null = null;
   if (isCrossTenant) {

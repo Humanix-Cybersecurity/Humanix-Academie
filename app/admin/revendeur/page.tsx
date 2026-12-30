@@ -16,6 +16,7 @@ import { formaterEuros } from "@/lib/facturation/montants";
 import { getRootDomain } from "@/lib/subdomain-tenant";
 import { urlAdministration } from "@/lib/reseller/administration";
 import NewClientForm from "./NewClientForm";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function RevendeurPage({
 }: {
   searchParams: Promise<{ msg?: string; error?: string; slug?: string }>;
 }) {
+  await exigerAdministration();
   const { msg, error, slug } = await searchParams;
   const gate = await getResellerGate();
 

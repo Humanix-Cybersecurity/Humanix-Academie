@@ -35,6 +35,7 @@ import {
   preuveDuContrat,
 } from "@/lib/legal/contrat-sous-traitance";
 import { CGV_PREMIERE_VERSION_AVEC_CONTRAT } from "@/lib/legal/versions";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,7 @@ export default async function TenantDetailPage({
     motif?: string;
   }>;
 }) {
+  await exigerSuperAdmin();
   const { id } = await params;
   const {
     msg,

@@ -8,6 +8,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { getScenario } from "@/lib/drill/scenarios";
 import DrillCockpit from "@/components/drill/DrillCockpit";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function CrisisCockpitPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerAdministration();
   const { id } = await params;
   const tenantId = await getCurrentTenantId();
 
