@@ -13,7 +13,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { codeErreurConnexion, humanizeAuthError } from "@/lib/auth-errors";
 import HexBackdrop from "@/components/HexBackdrop";
@@ -57,6 +57,14 @@ function writeWebauthnPreference(value: boolean): void {
   }
 }
 
+// Apres une connexion reussie, navigation pleine page et non interne : la
+// session vient de changer, et le layout racine doit la relire (c'est lui
+// qui sait si un second facteur est encore attendu, cf. app/layout.tsx).
+// Une navigation interne garderait le layout rendu avant la connexion.
+function apresConnexion(url: string | null | undefined): void {
+  window.location.assign(url ?? "/apprendre");
+}
+
 export default function ConnexionPage() {
   return (
     <Suspense fallback={<ConnexionFallback />}>
@@ -80,7 +88,6 @@ function ConnexionFallback() {
 
 function ConnexionInner() {
   const params = useSearchParams();
-  const router = useRouter();
   const errorCode = params.get("error");
   const stepUp = params.get("step-up") === "1";
 
@@ -147,7 +154,7 @@ function ConnexionInner() {
       return;
     }
     if (res.ok && !res.error) {
-      router.push(res.url ?? "/apprendre");
+      apresConnexion(res.url);
       return;
     }
     // Auth.js v5 ne rend que le type de l'erreur dans res.error : nos codes
@@ -201,7 +208,7 @@ function ConnexionInner() {
       // Login WebAuthn reussi : on memorise la preference pour la
       // prochaine visite (passkey-first UX).
       writeWebauthnPreference(true);
-      router.push(res.url ?? "/apprendre");
+      apresConnexion(res.url);
     } catch (e: unknown) {
       setSending(false);
       const msg = e instanceof Error ? e.message : "Erreur";

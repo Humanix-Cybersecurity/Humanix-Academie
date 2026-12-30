@@ -9,6 +9,10 @@ import {
   verifyMfaFresh,
   mfaFreshCookieDomain,
   MFA_FRESH_TTL_MS,
+  signerEnrolementConfirme,
+  verifierEnrolementConfirme,
+  MFA_ENROL_TTL_MS,
+  renvoiVersLeSecondFacteur,
 } from "./step-up";
 
 beforeAll(() => {
@@ -198,6 +202,98 @@ describe("cookie mfa_fresh", () => {
     const autre = signMfaFresh("u2");
     const forge = `${vrai.split(".")[0]}.${autre.split(".")[1]}`;
     expect(verifyMfaFresh(forge, "u1")).toBe(false);
+  });
+});
+
+describe("marqueur d'enrolement confirme (mfa_enrol)", () => {
+  it("se verifie pour le compte qui vient de confirmer", () => {
+    expect(
+      verifierEnrolementConfirme(signerEnrolementConfirme("u1"), "u1"),
+    ).toBe(true);
+  });
+  it("ne vaut pas pour un autre compte", () => {
+    expect(
+      verifierEnrolementConfirme(signerEnrolementConfirme("u1"), "u2"),
+    ).toBe(false);
+  });
+  it("ne vaut qu'un quart d'heure", () => {
+    const now = Date.now();
+    const marqueur = signerEnrolementConfirme(
+      "u1",
+      now - MFA_ENROL_TTL_MS - 1000,
+    );
+    expect(verifierEnrolementConfirme(marqueur, "u1", now)).toBe(false);
+    expect(MFA_ENROL_TTL_MS).toBe(15 * 60 * 1000);
+  });
+  it("refuse un marqueur absent", () => {
+    expect(verifierEnrolementConfirme(undefined, "u1")).toBe(false);
+    expect(verifierEnrolementConfirme("", "u1")).toBe(false);
+  });
+  it("n'est pas une preuve de second facteur", () => {
+    // Le marqueur dit « un code vient d'etre verifie », pas « l'acces est
+    // ouvert » : seul ouvrirApresEnrolement fait le pas de l'un a l'autre.
+    expect(verifyMfaFresh(signerEnrolementConfirme("u1"), "u1")).toBe(false);
+  });
+  it("une preuve de second facteur n'est pas un marqueur", () => {
+    expect(verifierEnrolementConfirme(signMfaFresh("u1"), "u1")).toBe(false);
+  });
+});
+
+describe("renvoiVersLeSecondFacteur", () => {
+  it("renvoie une page vers l'ecran du second facteur, avec le retour", () => {
+    expect(
+      renvoiVersLeSecondFacteur({ pathname: "/apprendre", action: false }),
+    ).toBe("/connexion/2fa?next=%2Fapprendre");
+    expect(
+      renvoiVersLeSecondFacteur({
+        pathname: "/admin/utilisateurs",
+        action: false,
+      }),
+    ).toBe("/connexion/2fa?next=%2Fadmin%2Futilisateurs");
+  });
+  it("donne la meme adresse que le garde du layout racine", () => {
+    const pathname = "/profil/securite";
+    expect(
+      doitExigerStepUp({ mfaPending: true, cookieValide: false, pathname }),
+    ).toBe(true);
+    expect(renvoiVersLeSecondFacteur({ pathname, action: false })).toBe(
+      `/connexion/2fa?next=${encodeURIComponent(pathname)}`,
+    );
+  });
+  it("ne renvoie pas une route d'API : elle repond 401", () => {
+    for (const pathname of ["/api", "/api/me/stats", "/api/admin/users"]) {
+      expect(renvoiVersLeSecondFacteur({ pathname, action: false })).toBeNull();
+    }
+    // Un chemin qui commence seulement par les memes lettres est une page.
+    expect(
+      renvoiVersLeSecondFacteur({ pathname: "/apiculture", action: false }),
+    ).toBe("/connexion/2fa?next=%2Fapiculture");
+  });
+  it("ne renvoie pas une action serveur : elle repond elle-meme", () => {
+    expect(
+      renvoiVersLeSecondFacteur({ pathname: "/apprendre", action: true }),
+    ).toBeNull();
+  });
+  it("ne renvoie pas depuis le tunnel de connexion (pas de boucle)", () => {
+    for (const pathname of [
+      "/connexion",
+      "/connexion/2fa",
+      "/connexion/lien",
+      "/auth/error",
+    ]) {
+      expect(renvoiVersLeSecondFacteur({ pathname, action: false })).toBeNull();
+    }
+  });
+  it("ne renvoie pas a l'aveugle quand le chemin est inconnu", () => {
+    expect(
+      renvoiVersLeSecondFacteur({ pathname: "", action: false }),
+    ).toBeNull();
+    expect(
+      renvoiVersLeSecondFacteur({
+        pathname: "https://ailleurs.example/",
+        action: false,
+      }),
+    ).toBeNull();
   });
 });
 

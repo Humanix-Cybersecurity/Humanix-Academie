@@ -11,6 +11,9 @@
 // Cela evite la creation sauvage de comptes - l'admin doit avoir invite l'user
 // au prealable. Si on veut auto-create plus tard, c'est dans le callback signIn.
 import NextAuth from "next-auth";
+import type { Session } from "next-auth";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import EmailProvider from "next-auth/providers/nodemailer";
 import Credentials from "next-auth/providers/credentials";
@@ -42,7 +45,13 @@ import {
 } from "@/lib/tenant-community";
 import { readInscriptionIntent } from "@/lib/inscription-intent";
 import { isDevMode } from "@/lib/dev-mode";
-import { needsMfaStepUp } from "@/lib/mfa/step-up";
+import {
+  needsMfaStepUp,
+  renvoiVersLeSecondFacteur,
+  MFA_FRESH_COOKIE,
+} from "@/lib/mfa/step-up";
+import { effacerPreuvesDeSession } from "@/lib/mfa/cookie";
+import { garderSession } from "@/lib/mfa/session-gardee";
 import { jetonDeSession } from "@/lib/session-jeton";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
@@ -708,7 +717,7 @@ const csrfTokenName = cookieDomain
   ? `__Secure-authjs.csrf-token${authCookieSuffix}`
   : `__Host-authjs.csrf-token${authCookieSuffix}`;
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   adapter,
   session: {
     strategy: useJwtSessions ? "jwt" : "database",
@@ -721,6 +730,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     updateAge: 60 * 60, // re-signe le token au plus 1x/heure d'activite
   },
   trustHost: true,
+  events: {
+    // Se deconnecter efface aussi les preuves posees dans ce navigateur
+    // (second facteur, presentation de cle, marqueur d'enrolement). Sans
+    // cela, elles survivraient a la session le temps de leur duree de vie.
+    // L'evenement couvre le bouton (POST /api/auth/signout) comme l'appel
+    // serveur signOut() : les deux passent par Auth.js.
+    async signOut() {
+      await effacerPreuvesDeSession();
+    },
+  },
   pages: {
     signIn: isDemoMode ? "/demo" : "/connexion",
     verifyRequest: "/connexion/verification",
@@ -953,6 +972,50 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * La session telle qu'Auth.js la lit, MEME si le second facteur attendu n'a
+ * pas encore ete prouve.
+ *
+ * Reservee au tunnel du second facteur : le layout racine, qui renvoie vers
+ * /connexion/2fa, cette page et ses actions, et l'enrolement impose. Partout
+ * ailleurs, lire la session avec `auth()`. La liste des fichiers qui ont le
+ * droit d'appeler cette fonction est tenue par un test
+ * (lib/mfa/session-gardee.test.ts) : l'allonger se justifie dans la PR.
+ */
+export function sessionAvantSecondFacteur(): Promise<Session | null> {
+  return nextAuth.auth();
+}
+
+/**
+ * La session de la personne connectee, ou null.
+ *
+ * Une session « en attente » de second facteur (connexion sans mot de passe
+ * alors qu'un second facteur est actif ou impose) rend null tant que la
+ * preuve, le cookie signe mfa_fresh, n'est pas la. Pages, routes d'API et
+ * actions serveur la voient donc comme une absence de session, sans avoir a
+ * y penser. Cf. lib/mfa/session-gardee.ts.
+ *
+ * Quand c'est une page qui est demandee, la personne est renvoyee vers
+ * /connexion/2fa (redirection de Next, levee ici) : le garde du layout
+ * racine fait la meme chose, mais il ne tourne pas lors d'une navigation
+ * interne. Une route d'API ou une action serveur recoit null et repond
+ * elle-meme.
+ */
+export const auth = garderSession(
+  sessionAvantSecondFacteur,
+  async () => (await cookies()).get(MFA_FRESH_COOKIE)?.value,
+  async () => {
+    const entetes = await headers();
+    const cible = renvoiVersLeSecondFacteur({
+      pathname: entetes.get("x-pathname") ?? "",
+      action: entetes.has("next-action"),
+    });
+    if (cible) redirect(cible);
+  },
+);
 
 function magicLinkEmailHTML(url: string): string {
   return `

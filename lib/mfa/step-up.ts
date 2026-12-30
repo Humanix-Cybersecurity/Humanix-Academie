@@ -85,6 +85,30 @@ export function doitExigerStepUp(input: {
 }
 
 /**
+ * Ou renvoyer une session en attente qui demande une page, ou null quand il
+ * ne faut pas renvoyer :
+ *  - une action serveur : elle repond elle-meme qu'il n'y a pas de session ;
+ *  - une route d'API : elle repond 401 ;
+ *  - le tunnel de connexion : on y est deja, pas de boucle ;
+ *  - un chemin inconnu (en-tete absent) : pas de renvoi a l'aveugle.
+ *
+ * Meme adresse que le garde du layout racine. Celui-ci ne tourne pas lors
+ * d'une navigation interne (Next ne rejoue pas un layout partage) : c'est la
+ * lecture de la session qui renvoie alors, cf. lib/auth.ts.
+ */
+export function renvoiVersLeSecondFacteur(input: {
+  pathname: string;
+  action: boolean;
+}): string | null {
+  if (input.action) return null;
+  const { pathname } = input;
+  if (!pathname.startsWith("/")) return null;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+  if (cheminExemptDeStepUp(pathname)) return null;
+  return `/connexion/2fa?next=${encodeURIComponent(pathname)}`;
+}
+
+/**
  * Nettoie la destination de retour apres le step-up : une adresse interne
  * seulement, jamais un lien externe (anti open-redirect), jamais le tunnel
  * /connexion lui-meme (sinon on y reste).
@@ -121,6 +145,45 @@ export function verifyMfaFresh(
   now: number = Date.now(),
 ): boolean {
   const env = lirePourUsage<FreshEnvelope>("second-facteur", token, now);
+  if (!env) return false;
+  return env.userId === expectedUserId;
+}
+
+// ---------------------------------------------------------------------------
+// Cookie `mfa_enrol` : marqueur signe d'un enrolement tout juste confirme.
+//
+// Quand le second facteur est impose, la personne le configure sur
+// /connexion/2fa, confirme par un code, lit ses codes de secours, puis
+// continue. La preuve mfa_fresh n'est posee qu'a ce dernier pas, pour que les
+// codes de secours restent a l'ecran (cf. app/connexion/2fa/actions.ts). Ce
+// marqueur relie les deux pas : il n'existe que si un code vient d'etre
+// verifie pour ce compte, dans ce navigateur, il y a moins d'un quart d'heure.
+// Sans lui, rien n'ouvre l'acces sans code.
+// ---------------------------------------------------------------------------
+
+export const MFA_ENROL_COOKIE = "mfa_enrol";
+export const MFA_ENROL_TTL_MS = 15 * 60 * 1000;
+
+export function signerEnrolementConfirme(
+  userId: string,
+  now: number = Date.now(),
+): string {
+  return signerPourUsage<FreshEnvelope>("second-facteur-enrolement", {
+    userId,
+    expiresAt: now + MFA_ENROL_TTL_MS,
+  });
+}
+
+export function verifierEnrolementConfirme(
+  token: string | undefined | null,
+  expectedUserId: string,
+  now: number = Date.now(),
+): boolean {
+  const env = lirePourUsage<FreshEnvelope>(
+    "second-facteur-enrolement",
+    token,
+    now,
+  );
   if (!env) return false;
   return env.userId === expectedUserId;
 }
