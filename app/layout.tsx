@@ -10,6 +10,7 @@ import PlausibleScript from "@/components/PlausibleScript";
 import PlausibleLoader from "@/components/PlausibleLoader";
 import MatomoScript from "@/components/MatomoScript";
 import DemoBanner from "@/components/DemoBanner";
+import { consigneRobotsParDefaut } from "@/lib/demo-mode/consigne-robots";
 import CookieBanner from "@/components/CookieBanner";
 import CyberMeteoTopBar from "@/components/CyberMeteoTopBar";
 import SiteFooter from "@/components/SiteFooter";
@@ -76,19 +77,11 @@ export const metadata: Metadata = {
   publisher: "Humanix Cybersecurity",
   generator: "Next.js",
   category: "Cybersecurity",
-  // Indexation par defaut autorisee. Les pages back-office surchargent via
-  // leur propre metadata { robots: { index: false } }.
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-snippet": -1,
-      "max-image-preview": "large",
-      "max-video-preview": -1,
-    },
-  },
+  // Indexation par defaut autorisee, sauf sur la demo, ou la balise dit comme
+  // l'en-tete de proxy.ts. Les pages back-office surchargent via leur propre
+  // metadata { robots: { index: false } }. Lu quand le serveur charge ce
+  // module, donc avec le reglage de l'instance et non celui de la construction.
+  robots: consigneRobotsParDefaut(),
   referrer: "strict-origin-when-cross-origin",
   formatDetection: { email: false, address: false, telephone: false },
   // Pas de canonical global ici : chaque page déclare le sien (sinon toutes
