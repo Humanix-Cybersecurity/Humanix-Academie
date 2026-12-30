@@ -240,7 +240,7 @@ export default async function TransferPage({ params }: Props) {
             <code className="font-mono text-xs bg-red-100 dark:bg-red-900/50 px-1 py-0.5 rounded">
               {req.targetEmail}
             </code>
-            . Vous êtes actuellement connecté avec un autre email.
+            . Votre session est actuellement ouverte avec un autre email.
             Déconnectez-vous puis reconnectez-vous avec la bonne adresse pour
             traiter cette demande.
           </p>
