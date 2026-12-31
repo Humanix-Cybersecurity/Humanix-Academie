@@ -6,11 +6,13 @@
 // de la lecture. La garde vit donc dans lib/acces-console.ts, et chaque
 // page de /admin et de /superadmin l'appelle en première instruction.
 //
-// Trois parties :
+// Quatre parties :
 //   1. les deux gardes, cas par cas ;
 //   2. la règle, lue dans les sources : toute page des deux arbres commence
 //      par sa garde ;
-//   3. aucun gabarit ne décide seul d'un accès.
+//   3. la même règle pour les actions serveur et les routes de la console de
+//      la plateforme, qui s'exécutent sans qu'une page soit rendue ;
+//   4. aucun gabarit ne décide seul d'un accès.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -361,6 +363,233 @@ describe.each(CONSOLES)("pages de $dossier", ({ dossier, garde, minimum }) => {
     );
     expect(source).toContain(`await ${garde}()`);
     expect(sansCommentaires(source)).not.toMatch(/\bredirect\(|\bnotFound\(/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Console de la plateforme : actions serveur et routes.
+//
+// Une action serveur se déclenche par une requête qui ne rend pas sa page, et
+// une route n'en traverse aucune. Chacune appelle donc la garde en première
+// instruction, comme la page. Ce qui suit lit les sources : une action ou une
+// route ajoutée sans sa garde fait tomber le test.
+// ---------------------------------------------------------------------------
+
+/** Tous les fichiers de code d'un dossier, hors tests. */
+function sources(dossier: string): string[] {
+  const resultat: string[] = [];
+  const parcourir = (d: string) => {
+    for (const entree of readdirSync(d)) {
+      const chemin = path.join(d, entree);
+      if (statSync(chemin).isDirectory()) parcourir(chemin);
+      else if (/\.tsx?$/.test(entree) && !/\.test\.tsx?$/.test(entree))
+        resultat.push(chemin);
+    }
+  };
+  parcourir(path.join(RACINE, dossier));
+  return resultat.sort();
+}
+
+function estDirective(instruction: ts.Statement | undefined): boolean {
+  return (
+    !!instruction &&
+    ts.isExpressionStatement(instruction) &&
+    ts.isStringLiteral(instruction.expression) &&
+    instruction.expression.text === "use server"
+  );
+}
+
+/** Vrai quand tout le fichier est déclaré « use server ». */
+function estFichierDActions(source: ts.SourceFile): boolean {
+  return estDirective(source.statements[0]);
+}
+
+function aLeModificateur(
+  instruction: ts.FunctionDeclaration | ts.VariableStatement,
+  genre: ts.SyntaxKind,
+): boolean {
+  return !!instruction.modifiers?.some((m) => m.kind === genre);
+}
+
+/**
+ * Ce qu'un fichier exporte et qui s'exécute : ses fonctions d'un côté, tout
+ * le reste de l'autre (constante, réexport, export par défaut). Les types ne
+ * comptent pas.
+ */
+function exportsExecutables(source: ts.SourceFile): {
+  fonctions: ts.FunctionDeclaration[];
+  autres: string[];
+} {
+  const fonctions: ts.FunctionDeclaration[] = [];
+  const autres: string[] = [];
+  for (const instruction of source.statements) {
+    if (ts.isFunctionDeclaration(instruction)) {
+      if (aLeModificateur(instruction, ts.SyntaxKind.ExportKeyword))
+        fonctions.push(instruction);
+    } else if (ts.isVariableStatement(instruction)) {
+      if (aLeModificateur(instruction, ts.SyntaxKind.ExportKeyword)) {
+        for (const d of instruction.declarationList.declarations)
+          autres.push(d.name.getText(source));
+      }
+    } else if (ts.isExportDeclaration(instruction)) {
+      if (!instruction.isTypeOnly) autres.push(instruction.getText(source));
+    } else if (ts.isExportAssignment(instruction)) {
+      autres.push("export par défaut");
+    }
+  }
+  return { fonctions, autres };
+}
+
+/** Les fonctions exportées qui ne commencent pas par la garde. */
+function sansGarde(source: ts.SourceFile, garde: string): string[] {
+  const { fonctions } = exportsExecutables(source);
+  const importee = importsDeLaGarde(source).includes(garde);
+  return fonctions
+    .filter(
+      (f) =>
+        !importee ||
+        !aLeModificateur(f, ts.SyntaxKind.AsyncKeyword) ||
+        gardeAttendue(f.body?.statements[0]) !== garde,
+    )
+    .map((f) => f.name?.text ?? "(sans nom)");
+}
+
+/** Les fonctions qui se déclarent action serveur dans leur propre corps. */
+function actionsAuFilDuCode(source: ts.SourceFile): string[] {
+  const trouvees: string[] = [];
+  const visiter = (noeud: ts.Node) => {
+    if (
+      (ts.isFunctionDeclaration(noeud) ||
+        ts.isFunctionExpression(noeud) ||
+        ts.isArrowFunction(noeud) ||
+        ts.isMethodDeclaration(noeud)) &&
+      noeud.body &&
+      ts.isBlock(noeud.body) &&
+      estDirective(noeud.body.statements[0])
+    ) {
+      trouvees.push(
+        `ligne ${source.getLineAndCharacterOfPosition(noeud.getStart(source)).line + 1}`,
+      );
+    }
+    ts.forEachChild(noeud, visiter);
+  };
+  visiter(source);
+  return trouvees;
+}
+
+/** Le fichier qu'un import désigne, quand il est dans le dépôt. */
+function fichierImporte(depuis: string, module: string): string | null {
+  let base: string;
+  if (module.startsWith("@/")) base = path.join(RACINE, module.slice(2));
+  else if (module.startsWith("."))
+    base = path.resolve(path.dirname(depuis), module);
+  else return null;
+  for (const suffixe of [".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+    try {
+      if (statSync(base + suffixe).isFile()) return base + suffixe;
+    } catch {
+      // Ce suffixe n'existe pas : on essaie le suivant.
+    }
+  }
+  return null;
+}
+
+describe("console de la plateforme : actions serveur et routes", () => {
+  const GARDE = "exigerSuperAdmin";
+  const DOSSIERS = ["app/superadmin", "app/api/superadmin"];
+  // Les réglages qu'une route a le droit d'exporter à côté de ses méthodes.
+  const REGLAGES_DE_ROUTE = [
+    "dynamic",
+    "dynamicParams",
+    "fetchCache",
+    "maxDuration",
+    "preferredRegion",
+    "revalidate",
+    "runtime",
+  ];
+  const relatif = (chemin: string) => path.relative(RACINE, chemin);
+
+  const tous = DOSSIERS.flatMap(sources);
+  const actions = tous.filter((f) => estFichierDActions(analyser(f)));
+  const routes = tous.filter((f) => /[\\/]route\.tsx?$/.test(f));
+
+  it("parcourt bien la console (au moins 5 fichiers d'actions, 18 actions, 2 routes)", () => {
+    expect(actions.length).toBeGreaterThanOrEqual(5);
+    const total = actions.reduce(
+      (n, f) => n + exportsExecutables(analyser(f)).fonctions.length,
+      0,
+    );
+    expect(total).toBeGreaterThanOrEqual(18);
+    expect(routes.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it(`chaque action serveur commence par « await ${GARDE}() »`, () => {
+    const fautives = actions.flatMap((f) =>
+      sansGarde(analyser(f), GARDE).map((nom) => `${relatif(f)} : ${nom}`),
+    );
+    expect(fautives).toEqual([]);
+  });
+
+  it("un fichier d'actions n'exporte que des fonctions déclarées", () => {
+    // Une action écrite en constante fléchée, réexportée ou exportée par
+    // défaut échapperait à la lecture ci-dessus.
+    const fautifs = actions.flatMap((f) =>
+      exportsExecutables(analyser(f)).autres.map(
+        (nom) => `${relatif(f)} : ${nom}`,
+      ),
+    );
+    expect(fautifs).toEqual([]);
+  });
+
+  it(`chaque route commence par « await ${GARDE}() »`, () => {
+    const fautives = routes.flatMap((f) => {
+      const source = analyser(f);
+      const { fonctions, autres } = exportsExecutables(source);
+      return [
+        ...sansGarde(source, GARDE),
+        ...autres.filter((nom) => !REGLAGES_DE_ROUTE.includes(nom)),
+        ...(fonctions.length === 0 ? ["aucune méthode lue"] : []),
+      ].map((nom) => `${relatif(f)} : ${nom}`);
+    });
+    expect(fautives).toEqual([]);
+  });
+
+  it("aucune action n'est déclarée au fil d'une page ou d'un composant", () => {
+    // Une fonction qui porte sa propre directive « use server » est une
+    // action comme une autre, hors des fichiers lus plus haut.
+    const fautives = [...tous, ...sources("components/superadmin")].flatMap(
+      (f) =>
+        actionsAuFilDuCode(analyser(f)).map(
+          (ligne) => `${relatif(f)} : ${ligne}`,
+        ),
+    );
+    expect(fautives).toEqual([]);
+  });
+
+  it("les écrans de la console n'appellent que des actions de la console", () => {
+    // Une action rangée ailleurs suivrait la règle de son propre dossier,
+    // pas celle-ci.
+    const fautifs: string[] = [];
+    for (const f of [...tous, ...sources("components/superadmin")]) {
+      for (const instruction of analyser(f).statements) {
+        if (
+          !ts.isImportDeclaration(instruction) ||
+          instruction.importClause?.isTypeOnly ||
+          !ts.isStringLiteral(instruction.moduleSpecifier)
+        )
+          continue;
+        const cible = fichierImporte(f, instruction.moduleSpecifier.text);
+        if (!cible || !estFichierDActions(analyser(cible))) continue;
+        if (
+          !relatif(cible)
+            .split(path.sep)
+            .join("/")
+            .startsWith("app/superadmin/")
+        )
+          fautifs.push(`${relatif(f)} importe ${relatif(cible)}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
   });
 });
 
