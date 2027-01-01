@@ -19,7 +19,7 @@
 ARG PAQUETS_SYSTEME=2026-12-21
 
 # Stage 1 : dependencies
-FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS deps
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
@@ -30,7 +30,7 @@ COPY prisma ./prisma
 RUN npm install --legacy-peer-deps --no-audit --no-fund
 
 # Stage 2 : builder
-FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS builder
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
@@ -188,7 +188,7 @@ RUN npx esbuild \
   && ls -la dist-scripts/scripts dist-scripts/prisma
 
 # Stage 3 : runner (production)
-FROM node:24-alpine@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS runner
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
 ARG PAQUETS_SYSTEME
 RUN echo "[build] paquets systeme du ${PAQUETS_SYSTEME}" \
   && apk upgrade --no-cache \
