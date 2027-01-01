@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isStorableText } from "@/lib/scim/storable";
 import { scimError } from "@/lib/scim/types";
 import {
   prismaToScim,
@@ -45,6 +46,13 @@ function readOperations(body: unknown): unknown[] | null {
     }
   }
   return null;
+}
+
+function userNotFound(id: string) {
+  return NextResponse.json(scimError(404, `User ${id} not found`), {
+    status: 404,
+    headers: SCIM_HEADERS,
+  });
 }
 
 async function loadScopedUser(req: Request, id: string, op: string) {
@@ -90,18 +98,14 @@ async function loadScopedUser(req: Request, id: string, op: string) {
       ),
     };
   }
+  // Un identifiant que la base ne sait pas ranger n'est celui d'aucun compte
+  // (cf. lib/scim/storable.ts) : il est introuvable, sans y etre cherche.
+  if (!isStorableText(id)) return { response: userNotFound(id) };
 
   const user = await db.user.findFirst({
     where: { id, tenantId: auth.tenantId! },
   });
-  if (!user) {
-    return {
-      response: NextResponse.json(scimError(404, `User ${id} not found`), {
-        status: 404,
-        headers: SCIM_HEADERS,
-      }),
-    };
-  }
+  if (!user) return { response: userNotFound(id) };
   if (op !== "get") {
     const refusal = scimTargetRefusal(user);
     if (refusal) {
