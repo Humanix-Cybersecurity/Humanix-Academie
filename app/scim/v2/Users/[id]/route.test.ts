@@ -471,8 +471,9 @@ describe("/scim/v2/Users/{id} : cloisonnement et authentification", () => {
 
   it("cherche toujours le compte dans l'organisation de la cle", async () => {
     await patch("u1", desactiver);
+    // La forme entiere de cette lecture se juge dans ../../ancien-compte.test.ts.
     expect(lectures).toHaveBeenCalledWith({
-      where: { id: "u1", tenantId: "t1" },
+      where: expect.objectContaining({ id: "u1", tenantId: "t1" }),
     });
   });
 
