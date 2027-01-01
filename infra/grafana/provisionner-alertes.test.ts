@@ -502,18 +502,37 @@ function groupe(r: Regle): [string, number] {
   return [`humanix-${r.intervalle}`, secondes(r.intervalle)];
 }
 
-function scriptDeConsole(...options: string[]) {
-  const r = spawnSync("python3", [PROVISIONNEMENT, "--console", ...options], {
+// Le script est lancé pour de bon. Les deux variables qu'il lit sont retirées
+// de l'environnement hérité (une valeur undefined n'est pas transmise) : une
+// épreuve ne doit jamais pouvoir atteindre le Grafana de la personne qui la
+// lance.
+function provisionner(
+  options: string[],
+  environnement: { GRAFANA_URL?: string; GRAFANA_TOKEN?: string } = {},
+) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    GRAFANA_URL: undefined,
+    GRAFANA_TOKEN: undefined,
+    ...environnement,
+  };
+  const r = spawnSync("python3", [PROVISIONNEMENT, ...options], {
     encoding: "utf8",
+    env,
   });
+  return { code: r.status, sortie: r.stdout, erreur: r.stderr };
+}
+
+function scriptDeConsole(...options: string[]) {
+  const r = provisionner(["--console", ...options]);
   const lire = (nom: string): unknown =>
     JSON.parse(
-      new RegExp(`^\\s*const ${nom} = (\\[.*\\]);$`, "m").exec(r.stdout)?.[1] ??
+      new RegExp(`^\\s*const ${nom} = (\\[.*\\]);$`, "m").exec(r.sortie)?.[1] ??
         "null",
     );
   return {
-    code: r.status,
-    texte: r.stdout,
+    code: r.code,
+    texte: r.sortie,
     regles: lire("regles") as Charge[],
     groupes: lire("groupes") as [string, number][],
   };
@@ -562,6 +581,149 @@ describe.skipIf(!PYTHON_DISPONIBLE)(
       expect(r.regles.map((c) => c.uid)).toEqual(["humanix-regle-19"]);
       expect(r.regles[0]?.data[0]?.datasourceUid).toBe("__LOKI__");
       expect(r.groupes).toEqual([groupe(regle(19))]);
+    });
+  },
+);
+
+// --- Le choix des règles ---------------------------------------------------
+//
+// --seulement désigne des règles par leur numéro. Sans refus, un numéro que le
+// script ne connaît pas donne un script sans règle, imprimé sans erreur : collé
+// dans la console de Grafana, il ne pose rien et ne le dit pas. C'est ce que
+// reçoit qui lance le script depuis un dépôt qui n'a pas encore la règle
+// demandée.
+
+const NUMEROS = REGLES.map((r) => r.n);
+// Le premier numéro libre : inconnu aujourd'hui, et encore le jour où la liste
+// s'allonge.
+const INCONNU = Math.max(...NUMEROS) + 1;
+
+const mot = (n: number) => new RegExp(`\\b${n}\\b`);
+const premiereLigne = (texte: string) => texte.split("\n")[0] ?? "";
+
+// Un refus : le script s'arrête en erreur, n'écrit rien sur la sortie standard
+// (donc rien dans le presse-papiers ni dans un tube), et s'explique sans trace
+// d'exécution Python.
+function attendreUnRefus(r: ReturnType<typeof provisionner>) {
+  expect(r.code).toBeGreaterThan(0);
+  expect(r.sortie).toBe("");
+  expect(r.erreur).toContain("--seulement");
+  expect(r.erreur).not.toContain("Traceback");
+}
+
+describe("règles d'alerte : le choix des règles passe avant tout le reste", () => {
+  // Les épreuves du groupe suivant lancent le script, donc Python. Celle-ci ne
+  // lit que sa source : elle tourne aussi là où python3 manque.
+  it("principal() fait vérifier --seulement avant toute sortie, et ne lit pas la liste lui-même", () => {
+    const corps =
+      /^def principal\(\) -> int:\n([\s\S]*?)^(?=\S)/m.exec(
+        SOURCE_PROVISIONNEMENT,
+      )?.[1] ?? "";
+    const choix = corps.indexOf("choisir_regles(args.seulement)");
+
+    expect(choix, "appel à choisir_regles").toBeGreaterThan(-1);
+    for (const suite of [
+      "print(",
+      "os.environ",
+      "script_console(",
+      "payload(",
+      "trouver_sources(",
+      "assurer_dossier(",
+      "api(",
+    ]) {
+      expect(corps.indexOf(suite), suite).toBeGreaterThan(choix);
+    }
+    expect(corps).not.toMatch(/\bREGLES\b/);
+    // Absente, l'option vaut None ; vide, elle vaut "" : les deux ne se
+    // confondent que si le défaut est lui-même une chaîne vide.
+    expect(corps).toMatch(/add_argument\("--seulement", default=None,/);
+  });
+});
+
+describe.skipIf(!PYTHON_DISPONIBLE)(
+  "règles d'alerte : --seulement ne désigne que des règles connues",
+  { timeout: 30_000 },
+  () => {
+    it.each([["--console"], ["--dry-run"]])(
+      "%s : un numéro inconnu n'imprime rien, et le refus dit ce que le script connaît",
+      (mode) => {
+        const r = provisionner([mode, "--seulement", String(INCONNU)]);
+
+        attendreUnRefus(r);
+        expect(premiereLigne(r.erreur)).toMatch(mot(INCONNU));
+        for (const n of NUMEROS) expect(r.erreur).toMatch(mot(n));
+      },
+    );
+
+    it("avec un jeton, le refus tombe avant le premier appel à Grafana", () => {
+      // Rien n'écoute sur ce port. Un script qui irait jusqu'à Grafana écrirait
+      // « Data sources : » sur la sortie standard, puis tomberait sur la
+      // connexion.
+      const r = provisionner(["--seulement", String(INCONNU)], {
+        GRAFANA_URL: "http://127.0.0.1:9",
+        GRAFANA_TOKEN: "jeton-d-essai",
+      });
+
+      attendreUnRefus(r);
+      expect(premiereLigne(r.erreur)).toMatch(mot(INCONNU));
+    });
+
+    it("un seul numéro inconnu suffit : la règle connue demandée avec lui ne part pas", () => {
+      const connue = Math.min(...NUMEROS);
+      const r = provisionner([
+        "--console",
+        "--seulement",
+        `${connue},${INCONNU}`,
+      ]);
+
+      attendreUnRefus(r);
+      expect(premiereLigne(r.erreur)).toMatch(mot(INCONNU));
+      expect(premiereLigne(r.erreur)).not.toMatch(mot(connue));
+    });
+
+    // Une variable de shell restée vide : `--seulement "$N"`.
+    it.each([[""], [","], ["  "], [" , ,"]])(
+      "une valeur vide (« %s ») ne désigne pas toutes les règles",
+      (valeur) => {
+        attendreUnRefus(provisionner(["--console", "--seulement", valeur]));
+        attendreUnRefus(provisionner(["--dry-run", "--seulement", valeur]));
+      },
+    );
+
+    it.each([
+      ["abc"],
+      ["19x"],
+      ["1_9"],
+      ["+19"],
+      ["19.0"],
+      ["12-14"],
+      ["12;14"],
+    ])("« %s » n'est pas un numéro de règle : refusé, et cité", (valeur) => {
+      const r = provisionner(["--console", "--seulement", valeur]);
+
+      attendreUnRefus(r);
+      expect(premiereLigne(r.erreur)).toContain(`« ${valeur} »`);
+    });
+
+    it("un chiffre que Python ne sait pas convertir est refusé sans faire lever le script", () => {
+      attendreUnRefus(provisionner(["--console", "--seulement", "²"]));
+    });
+
+    it("les écritures admises le restent : espaces, virgule finale, doublon, ordre libre", () => {
+      const demandes = [Math.max(...NUMEROS), Math.min(...NUMEROS)];
+      const r = scriptDeConsole(
+        "--seulement",
+        ` ${demandes[0]}, ${demandes[1]},${demandes[0]},`,
+      );
+
+      expect(r.code).toBe(0);
+      expect(() => new Script(r.texte)).not.toThrow();
+      // Dans l'ordre de la liste, chaque règle une fois.
+      expect(r.regles.map((c) => c.uid)).toEqual(
+        NUMEROS.filter((n) => demandes.includes(n)).map(
+          (n) => `humanix-regle-${n}`,
+        ),
+      );
     });
   },
 );

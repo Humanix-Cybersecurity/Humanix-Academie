@@ -32,7 +32,9 @@ dans `infra/grafana/README.md`. La saisie manuelle reste celle des règles 1 à 
 et de toute retouche faite dans l'interface.
 
 La règle 19, venue ensuite, se pose par la même voie ; `--seulement 19` limite
-le script à elle seule.
+le script à elle seule. Un numéro que le script ne connaît pas est refusé, sans
+rien imprimer ni envoyer : c'est souvent le signe d'un dépôt qui n'a pas encore
+la règle demandée.
 
 ### Le jeu complet, en un fichier
 

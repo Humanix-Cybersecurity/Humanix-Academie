@@ -323,15 +323,59 @@ def script_console(regles: list[dict]) -> str:
     )
 
 
+def choisir_regles(seulement: str | None) -> list[dict]:
+    """Toutes les regles, ou celles que --seulement designe, dans l'ordre de la liste.
+
+    Un numero que ce script ne connait pas arrete tout : aucun script imprime,
+    aucun appel a Grafana. Sans ce refus, `--console --seulement 19` lance
+    depuis un depot qui n'a pas encore la regle 19 imprime, sans erreur, un
+    script sans regle : colle dans la console, il ne pose rien et ne le dit pas.
+
+    Une valeur vide est refusee aussi. Elle ne designe aucune regle, et la lire
+    comme « toutes » ferait reecrire chaque regle, retouches faites dans
+    l'interface comprises, a qui passe une variable de shell restee vide.
+    """
+    if seulement is None:
+        return list(REGLES)
+    connus = [r["n"] for r in REGLES]
+    morceaux = [m.strip() for m in seulement.split(",") if m.strip()]
+    numeros: set[int] = set()
+    illisibles: list[str] = []
+    for m in morceaux:
+        if m.isascii() and m.isdigit():
+            numeros.add(int(m))
+        else:
+            illisibles.append(m)
+    inconnus = sorted(numeros - set(connus))
+
+    refus = []
+    if not morceaux:
+        refus.append("aucun numero de regle")
+    if illisibles:
+        refus.append("pas un numero de regle : " + ", ".join(f"« {m} »" for m in illisibles))
+    if inconnus:
+        refus.append("regle(s) absente(s) de ce script : " + ", ".join(str(n) for n in inconnus))
+    if refus:
+        message = [
+            "--seulement : " + " ; ".join(refus) + ".",
+            f"Ce script connait les regles {', '.join(str(n) for n in connus)}.",
+            "Aucun script n'a ete imprime, rien n'a ete envoye a Grafana.",
+        ]
+        if inconnus:
+            message.append("Si la regle est recente, ce depot est peut-etre en retard : le mettre a jour, puis relancer.")
+        sys.exit("\n".join(message))
+    return [r for r in REGLES if r["n"] in numeros]
+
+
 def principal() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="affiche les regles sans rien envoyer")
-    ap.add_argument("--seulement", default="", help="numeros de regles, separes par des virgules (defaut : 8 a 19)")
+    ap.add_argument("--seulement", default=None, help="numeros de regles, separes par des virgules (defaut : 8 a 19) ; un numero inconnu arrete tout")
     ap.add_argument("--console", action="store_true", help="imprime un script a coller dans la console du navigateur connecte a Grafana (sans jeton)")
     args = ap.parse_args()
 
-    retenues = {int(x) for x in args.seulement.split(",") if x.strip()} if args.seulement else {r["n"] for r in REGLES}
-    regles = [r for r in REGLES if r["n"] in retenues]
+    # Avant toute sortie et tout appel : un choix refuse ne produit rien.
+    regles = choisir_regles(args.seulement)
 
     if args.console:
         print(script_console(regles))

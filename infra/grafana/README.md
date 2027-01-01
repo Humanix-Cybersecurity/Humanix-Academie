@@ -366,6 +366,13 @@ python3 infra/grafana/provisionner-alertes.py --console | pbcopy   # à coller d
 python3 infra/grafana/provisionner-alertes.py --console --seulement 19 | pbcopy   # une seule règle
 ```
 
+`--seulement` ne prend que des numéros que le script connaît. Un numéro
+inconnu, une valeur qui n'est pas un numéro ou une valeur vide arrêtent tout :
+aucun script n'est imprimé, rien n'est envoyé, et le refus s'affiche dans le
+terminal, même quand la sortie part dans `pbcopy`. Le cas à connaître est le
+dépôt en retard, qui n'a pas encore la règle demandée : le mettre à jour, puis
+relancer.
+
 Pour un Grafana auto-hébergé, la voie par jeton reste là : un **compte de
 service Grafana** (pas le jeton Cockpit de Vector, qui ne sait qu'écrire des
 logs et des métriques), rôle Editor, jeton mis dans l'environnement du
