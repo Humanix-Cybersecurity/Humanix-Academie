@@ -6,6 +6,7 @@ import {
   lireParametresLien,
   urlCallbackPourFormulaire,
   versPageDeConfirmation,
+  versRetourApresConnexion,
 } from "./confirmation";
 
 const TOKEN =
@@ -37,6 +38,76 @@ describe("versPageDeConfirmation", () => {
     const autre = "https://humanix-academie.fr/api/auth/callback/google?code=x";
     expect(versPageDeConfirmation(autre)).toBe(autre);
     expect(versPageDeConfirmation("pas une url")).toBe("pas une url");
+  });
+});
+
+describe("versRetourApresConnexion", () => {
+  const lien = (retour: string | null) =>
+    `https://humanix.example${CHEMIN_CALLBACK}?${
+      retour === null ? "" : `callbackUrl=${encodeURIComponent(retour)}&`
+    }token=${TOKEN}&email=${encodeURIComponent("personne@entreprise.example")}`;
+
+  it.each([
+    ["l'adresse de l'instance", "https://humanix.example/post-login"],
+    ["l'origine seule de l'instance", "https://humanix.example"],
+    [
+      "le sous-domaine d'un espace",
+      "https://essai-b.humanix.example/post-login",
+    ],
+    ["un autre domaine", "https://autre.example/post-login"],
+    ["un autre chemin", "/apprendre"],
+    ["deux barres", "//autre.example/post-login"],
+  ])("%s : le lien revient par /post-login", (_nom, retour) => {
+    const url = new URL(versRetourApresConnexion(lien(retour)));
+    expect(url.searchParams.getAll("callbackUrl")).toEqual(["/post-login"]);
+  });
+
+  it("pose l'adresse de retour quand le lien n'en porte pas", () => {
+    const url = new URL(versRetourApresConnexion(lien(null)));
+    expect(url.searchParams.getAll("callbackUrl")).toEqual(["/post-login"]);
+  });
+
+  it("ne touche ni a l'origine, ni au chemin, ni au jeton, ni a l'adresse", () => {
+    const url = new URL(
+      versRetourApresConnexion(lien("https://essai-b.humanix.example/x")),
+    );
+    expect(url.origin).toBe("https://humanix.example");
+    expect(url.pathname).toBe(CHEMIN_CALLBACK);
+    expect(url.searchParams.get("token")).toBe(TOKEN);
+    expect(url.searchParams.get("email")).toBe("personne@entreprise.example");
+    expect([...url.searchParams.keys()].sort()).toEqual([
+      "callbackUrl",
+      "email",
+      "token",
+    ]);
+  });
+
+  it("laisse intacte une URL qui n'est pas un callback nodemailer", () => {
+    const autre =
+      "https://humanix.example/api/auth/callback/google?callbackUrl=%2Fx";
+    expect(versRetourApresConnexion(autre)).toBe(autre);
+    expect(versRetourApresConnexion("pas une url")).toBe("pas une url");
+  });
+
+  it("jusqu'au bouton de la page : le callback recoit /post-login", () => {
+    const page = new URL(
+      versPageDeConfirmation(
+        versRetourApresConnexion(
+          lien("https://essai-b.humanix.example/post-login"),
+        ),
+      ),
+    );
+    expect(page.origin).toBe("https://humanix.example");
+    expect(page.pathname).toBe(CHEMIN_PAGE_CONFIRMATION);
+    const lu = lireParametresLien(Object.fromEntries(page.searchParams));
+    expect(lu).toEqual({
+      token: TOKEN,
+      email: "personne@entreprise.example",
+      callbackUrl: "/post-login",
+    });
+    expect(urlCallbackPourFormulaire(lu!)).toBe(
+      `${CHEMIN_CALLBACK}?callbackUrl=%2Fpost-login&token=${TOKEN}&email=personne%40entreprise.example`,
+    );
   });
 });
 
