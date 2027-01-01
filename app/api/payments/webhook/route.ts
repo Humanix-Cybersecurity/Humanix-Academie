@@ -11,6 +11,8 @@
 // Types d'event geres :
 //   - Payment (tr_xxx) :
 //       sequenceType=first  + paid    -> creer Subscription + provisionner tenant
+//                                        (si rien n'a pu etre applique :
+//                                        abonnement arrete, plateforme prevenue)
 //       sequenceType=first  + failed  -> log, pas de provisionnement
 //       sequenceType=recurring + paid -> mettre a jour subscription period
 //       sequenceType=recurring + failed -> marquer tenant past_due
@@ -24,11 +26,19 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { facturerPaiement } from "@/lib/facturation/au-paiement";
 import { reprendreCoordonnees } from "@/lib/facturation/en-attente";
+import {
+  alerterPaiementSansSuite,
+  type SortAbonnement,
+  type SortAlerte,
+  type TentativeArret,
+} from "@/lib/facturation/paiement-sans-suite";
+import type { PlanId } from "@/lib/plans";
 import { auditLog, AuditActions } from "@/lib/audit";
 import {
   getPayment,
   getSubscription,
   getMollieCustomer,
+  cancelSubscription,
   createSubscriptionForCustomer,
   prochaineEcheance,
   mollieAmountForPlan,
@@ -138,7 +148,12 @@ async function handlePaymentEvent(paymentId: string) {
 
   let status: "applied" | "ignored" | "error" = "ignored";
   let errorMessage: string | null = null;
+  let abonnement: SortAbonnement | null = null;
   let tenantId: string | null = payment.metadata.tenantId ?? null;
+  // Achat sans compte : l'espace que la base rattache deja a ce client Mollie,
+  // s'il y en a un. Le courrier du filet le nomme, pour qu'on n'en ouvre pas
+  // un second.
+  let espaceDuClient: string | null = null;
   // Si pas de tenantId en metadata (cas anonymous-inscription), on resout
   // via le paymentCustomerId.
   if (
@@ -150,6 +165,7 @@ async function handlePaymentEvent(paymentId: string) {
       select: { id: true },
     });
     tenantId = t?.id ?? null;
+    espaceDuClient = tenantId;
   }
 
   try {
@@ -161,6 +177,7 @@ async function handlePaymentEvent(paymentId: string) {
         tenantId = handled.tenantId ?? tenantId;
         status = handled.status;
         errorMessage = handled.errorMessage;
+        abonnement = handled.abonnement ?? null;
       } else {
         // Recurring : Mollie a charge automatiquement via mandate. On met
         // a jour la periode courante + statut active.
@@ -205,6 +222,45 @@ async function handlePaymentEvent(paymentId: string) {
     facturation = r.etat === "emise" ? r.numero : `${r.etat}:${r.motif}`;
   }
 
+  // --- Filet -------------------------------------------------------------
+  // Un premier paiement encaisse que rien n'a pu appliquer : ni espace
+  // ouvert, ni espace mis a jour. La suite est un geste humain (rembourser,
+  // ou ouvrir l'espace a la main) : la plateforme est prevenue, au lieu de
+  // laisser l'evenement en erreur dans un journal que personne ne lit.
+  // `alerterPaiementSansSuite` ne leve JAMAIS et n'attend pas le service
+  // d'envoi au-dela de son delai (cf. son en-tete).
+  let filet: { abonnement: SortAbonnement | null; alerte: SortAlerte } | null =
+    null;
+  if (
+    status === "error" &&
+    molliePaymentIsPaid(payment.status) &&
+    payment.sequenceType === "first"
+  ) {
+    const md = payment.metadata;
+    const alerte = await alerterPaiementSansSuite({
+      paiementId: payment.id,
+      clientMollie: payment.customerId,
+      evenement: eventKey,
+      montant: payment.amount,
+      plan: md.plan ?? "",
+      cycle: md.billing ?? "monthly",
+      sieges: md.seats ?? "",
+      // Achat sans compte : ce que la personne a saisi sur /souscrire.
+      organisation: md.organization,
+      adresse: md.email,
+      // Changement d'offre : l'espace qui a paye.
+      espaceId:
+        md.tenantId && md.tenantId !== "anonymous-inscription"
+          ? md.tenantId
+          : undefined,
+      espaceDuClient,
+      motif: errorMessage ?? "erreur",
+      abonnement,
+      facturation,
+    });
+    filet = { abonnement, alerte };
+  }
+
   // Persistence event pour idempotence + audit
   await db.billingEvent.create({
     data: {
@@ -217,6 +273,8 @@ async function handlePaymentEvent(paymentId: string) {
         // Trace de facturation : permet de retrouver, depuis le journal des
         // paiements, ceux qui attendent encore une facture.
         _facturation: facturation,
+        // Trace du filet : ce qu'il est advenu de l'abonnement et de l'alerte.
+        ...(filet ? { _filet: filet } : {}),
       },
       status,
       errorMessage,
@@ -248,16 +306,32 @@ async function handlePaymentEvent(paymentId: string) {
   return NextResponse.json({ received: true });
 }
 
+type PaiementAvecClient = MolliePaymentResource & { customerId: string };
+
+function aUnClient(p: MolliePaymentResource): p is PaiementAvecClient {
+  return Boolean(p.customerId);
+}
+
+type IssuePremierPaiement = {
+  tenantId: string | null;
+  status: "applied" | "ignored" | "error";
+  errorMessage: string | null;
+  /** Paiement en erreur : ce que le filet a fait de l'abonnement cree. */
+  abonnement?: SortAbonnement;
+};
+
 /**
  * First payment paid : on cree la Subscription pour les charges recurrentes,
  * et si tenant inexistant (cas anonymous-inscription depuis /tarifs) on
  * provisionne tenant + ADMIN + magic link de bienvenue.
+ *
+ * FILET : si le paiement ne peut pas etre applique, l'abonnement cree a
+ * l'instant est arrete, sauf si la base dit qu'un espace le porte deja
+ * (cf. plus bas).
  */
-async function onFirstPaymentPaid(payment: MolliePaymentResource): Promise<{
-  tenantId: string | null;
-  status: "applied" | "ignored" | "error";
-  errorMessage: string | null;
-}> {
+async function onFirstPaymentPaid(
+  payment: MolliePaymentResource,
+): Promise<IssuePremierPaiement> {
   const md = payment.metadata;
   const planRaw = md.plan ?? "";
   const billingRaw = md.billing ?? "monthly";
@@ -265,7 +339,7 @@ async function onFirstPaymentPaid(payment: MolliePaymentResource): Promise<{
   const billing: "monthly" | "annual" =
     billingRaw === "annual" ? "annual" : "monthly";
 
-  if (!isPlanId(planRaw) || !payment.customerId) {
+  if (!isPlanId(planRaw) || !aUnClient(payment)) {
     return {
       tenantId: null,
       status: "error",
@@ -309,6 +383,94 @@ async function onFirstPaymentPaid(payment: MolliePaymentResource): Promise<{
       errorMessage: `subscription_create_failed:${e instanceof Error ? e.message : String(e)}`,
     };
   }
+
+  // FILET. L'abonnement existe deja chez Mollie quand le paiement s'applique
+  // (etapes 2 et 3, plus bas). Si rien n'a pu etre applique -- l'ouverture de
+  // l'espace est refusee, la base cesse de repondre a ce moment-la --, cet
+  // abonnement restait actif sans espace en face et prelevait chaque
+  // echeance. Il est arrete : seul le premier paiement reste a regler a la
+  // main. Une base deja muette a l'arrivee de la notification n'arrive pas
+  // jusqu'ici : ce filet ne la couvre pas.
+  let issue: IssuePremierPaiement;
+  try {
+    issue = await appliquerPremierPaiement(payment, planRaw, subscriptionId);
+  } catch (e) {
+    issue = {
+      tenantId: null,
+      status: "error",
+      errorMessage: e instanceof Error ? e.message : String(e),
+    };
+  }
+  if (issue.status === "error" && subscriptionId) {
+    // Une erreur peut tomber APRES l'ecriture (reponse de la base perdue,
+    // etape annexe qui leve) : un abonnement dont la base dit qu'un espace le
+    // porte n'est pas arrete. La plateforme est prevenue dans les deux cas.
+    const garde = await espaceQuiPorte(subscriptionId);
+    if (garde.espace) {
+      issue.tenantId = garde.espace;
+      issue.abonnement = {
+        id: subscriptionId,
+        arrete: false,
+        espace: garde.espace,
+      };
+    } else {
+      const arret = await arreterAbonnement(payment.customerId, subscriptionId);
+      // Sans reponse de la base, on ne sait pas si un espace le porte. On
+      // arrete quand meme : un abonnement qui preleve sans espace en face est
+      // le pire des deux cas. Le courrier dit que rien n'a pu etre verifie.
+      issue.abonnement = garde.verifie
+        ? arret
+        : { ...arret, espaceNonVerifie: true };
+    }
+  }
+  return issue;
+}
+
+/**
+ * L'espace qui porte deja cet abonnement, s'il y en a un. Ne leve jamais :
+ * c'est le filet. `verifie: false` : la base n'a pas repondu, on ne sait pas.
+ */
+async function espaceQuiPorte(
+  subscriptionId: string,
+): Promise<{ espace: string | null; verifie: boolean }> {
+  try {
+    const espace = await db.tenant.findFirst({
+      where: { paymentSubscriptionId: subscriptionId },
+      select: { id: true },
+    });
+    return { espace: espace?.id ?? null, verifie: true };
+  } catch {
+    return { espace: null, verifie: false };
+  }
+}
+
+/** Arrete l'abonnement chez Mollie. Ne leve jamais : c'est le filet. */
+async function arreterAbonnement(
+  customerId: string,
+  subscriptionId: string,
+): Promise<TentativeArret> {
+  try {
+    await cancelSubscription(customerId, subscriptionId);
+    return { id: subscriptionId, arrete: true };
+  } catch (e) {
+    return {
+      id: subscriptionId,
+      arrete: false,
+      erreur: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+/**
+ * Ce que le premier paiement change : l'espace existant passe a l'offre
+ * payee, ou un espace est ouvert pour l'achat sans compte.
+ */
+async function appliquerPremierPaiement(
+  payment: PaiementAvecClient,
+  planRaw: PlanId,
+  subscriptionId: string | null,
+): Promise<IssuePremierPaiement> {
+  const md = payment.metadata;
 
   // 2. Cas tenant existant : on met juste a jour
   let tenantId =
