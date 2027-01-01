@@ -68,10 +68,22 @@ vi.mock("@/lib/db", () => ({
         Object.assign(c, a.data, { updatedAt: new Date() });
         return { ...c };
       },
+      findUniqueOrThrow: async (a: { where: { id: string } }) => {
+        const c = comptes.get(a.where.id);
+        if (!c) throw new Error("compte introuvable");
+        return { ...c };
+      },
       delete: async (a: { where: { id: string } }) => {
         comptes.delete(a.where.id);
         return {};
       },
+    },
+    // La suppression d'un compte le retire d'abord des listes de
+    // destinataires, dans une ecriture groupee que la maquette joue sur
+    // elle-meme (lib/suppression-compte.ts).
+    phishingRecipientListEntry: { deleteMany: async () => ({ count: 0 }) },
+    $transaction<T>(travail: (tx: unknown) => Promise<T>): Promise<T> {
+      return travail(this);
     },
     event: { create: () => Promise.resolve({}) },
     auditLog: {

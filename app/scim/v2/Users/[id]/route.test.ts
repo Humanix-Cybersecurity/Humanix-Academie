@@ -26,6 +26,15 @@ vi.mock("@/lib/api-auth", async (original) => ({
   authenticateApiKey: (...a: unknown[]) => auth(...a),
 }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ ok: true }) }));
+// La suppression d'un compte a sa porte, qui a ses propres tests
+// (lib/suppression-compte.test.ts) : ici on verifie que la route la prend.
+const suppression = vi.fn();
+vi.mock("@/lib/suppression-compte", () => ({
+  supprimerCompte: async (id: string) => {
+    suppression(id);
+    comptes.delete(id);
+  },
+}));
 vi.mock("@/lib/subdomain-tenant", () => ({
   getAppBaseUrl: () => "https://essai.example",
 }));
@@ -160,6 +169,7 @@ function actionsAuditees(): string[] {
 }
 
 beforeEach(() => {
+  suppression.mockReset();
   auth.mockReset();
   auth.mockResolvedValue(CLE_SCIM);
   lectures.mockReset();
@@ -558,6 +568,7 @@ describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
     const res = await DELETE(requete("DELETE", "u1"), contexte("u1"));
     expect(res.status).toBe(204);
     expect(comptes.get("u1")?.isActive).toBe(false);
+    expect(suppression).not.toHaveBeenCalled();
     expect(evenements()).toEqual(["user.scim_deactivated"]);
   });
 
@@ -568,6 +579,7 @@ describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
     );
     expect(res.status).toBe(204);
     expect(comptes.has("u1")).toBe(false);
+    expect(suppression.mock.calls).toEqual([["u1"]]);
     expect(evenements()).toEqual(["user.scim_deleted"]);
   });
 });

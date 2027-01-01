@@ -4,8 +4,8 @@
 
 import { headers } from "next/headers";
 import { auth, signOut } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { auditLog, AuditActions, readIpFromHeaders } from "@/lib/audit";
+import { supprimerCompte } from "@/lib/suppression-compte";
 
 export type EraseResult = { ok: boolean; error?: string };
 
@@ -73,9 +73,10 @@ export async function requestSelfErasure(
     ip,
   });
 
-  // Cascade : supprime sessions, accounts, progress, events, webauthn,
-  // userGroups, password resets, inventory.
-  await db.user.delete({ where: { id: userId } });
+  // La cascade emporte le parcours, les sessions, les clés d'accès, les
+  // groupes et l'inventaire. Les lignes des listes de destinataires, que le
+  // schéma ne fait que détacher, partent dans la même écriture.
+  await supprimerCompte(userId);
 
   await auditLog({
     action: AuditActions.DATA_ERASURE_COMPLETED,
