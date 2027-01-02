@@ -122,7 +122,10 @@ async function loadScopedUser(req: Request, id: string, op: string) {
 // Quand un PUT ou un PATCH change l'adresse, le compte passe a qui recoit
 // le courrier a la nouvelle adresse (cf. lib/scim/access.ts). Deux temps :
 // le refus, puis l'ecriture.
-type ScimChange = { email?: string } & Record<string, unknown>;
+//
+// Le changement garde le type que rend lib/scim/mapper.ts : les colonnes
+// a ecrire s'y lisent par leur nom, jusqu'a l'ecriture en base.
+type ScimChange = ReturnType<typeof applyScimPatch>;
 
 /** Refus (403) du changement d'adresse d'un compte qui detient un acces a un autre espace. */
 async function addressChangeRefusal(
@@ -147,12 +150,15 @@ async function writeScimChange(
   change: ScimChange,
 ) {
   if (!scimAddressChanges(user, change)) {
-    return db.user.update({ where: { id: user.id }, data: change });
+    return db.user.update({
+      where: { id: user.id },
+      data: change as Record<string, unknown>,
+    });
   }
   return db.$transaction(async (tx) => {
     const written = await tx.user.update({
       where: { id: user.id },
-      data: { ...change, emailVerified: null },
+      data: { ...change, emailVerified: null } as Record<string, unknown>,
     });
     await retirerMoyensDeConnexion(tx, user.id);
     return written;
