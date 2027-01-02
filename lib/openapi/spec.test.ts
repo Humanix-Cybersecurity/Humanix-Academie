@@ -324,7 +324,10 @@ const VERBES = ["get", "post", "put", "patch", "delete"] as const;
 /** Dossier d'API ou vit la route : /api/v1, sauf serveur propre au chemin. */
 function dossierApi(chemin: string): string {
   const propre = spec.paths[chemin].servers?.[0]?.url;
-  const prefixe = propre ? new URL(propre).pathname : "/api/v1";
+  // L'adresse est relative quand l'instance n'en a pas de reglee.
+  const prefixe = propre
+    ? new URL(propre, "https://instance.invalid").pathname
+    : "/api/v1";
   return path.join(RACINE, "app", ...prefixe.split("/").filter(Boolean));
 }
 function fichierDeRoute(chemin: string): string {

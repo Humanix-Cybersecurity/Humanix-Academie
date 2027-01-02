@@ -44,6 +44,7 @@ import { validerCoordonnees } from "@/lib/facturation/coordonnees";
 import { memoriserCoordonnees } from "@/lib/facturation/en-attente";
 import { isDevMode } from "@/lib/dev-mode";
 import { provisionTenantWithAdmin } from "@/lib/tenant-provisioning";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { signIn } from "@/lib/auth";
 import {
   verifierOuverture,
@@ -245,10 +246,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const baseUrl =
-    process.env.AUTH_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000";
+  const baseUrl = getAppBaseUrl();
 
   // Mollie veut un nombre de sieges concret pour calculer le montant Pro.
   // Sans nombre de sieges precise (choix tardif), on rejette (must specify).

@@ -15,6 +15,7 @@
 import Link from "next/link";
 import { EXEMPLES_API } from "@/lib/openapi/exemples";
 import { OPENAPI_SPEC } from "@/lib/openapi/spec";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const metadata = {
   title: "API REST | Humanix Académie",
@@ -151,9 +152,8 @@ export default function ApiDocPage() {
   );
 }
 
-// Le defaut est le service heberge : le site vitrine ne sert pas l'API.
-const PUBLIC_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr";
+// L'adresse de l'instance : les exemples se copient tels quels.
+const PUBLIC_URL = getAppBaseUrl();
 
 // Resume et etiquette de chaque route, lus dans la specification.
 const OPERATIONS = OPENAPI_SPEC.paths as unknown as Record<

@@ -10,6 +10,7 @@ import {
   isReservedSubdomain,
   isValidTenantSlug,
   getAppBaseUrl,
+  getConfiguredAppBaseUrl,
 } from "./subdomain-tenant";
 
 const ROOT = "humanix-academie.fr";
@@ -195,4 +196,60 @@ describe("getAppBaseUrl - securite (#739)", () => {
     process.env.AUTH_URL = "";
     expect(getAppBaseUrl()).toBe("https://humanix-academie.fr");
   });
+});
+
+// La variante sans domaine par defaut, pour qui prefere s'abstenir : un
+// rapport programme n'ecrit pas l'adresse d'une autre instance.
+describe("getConfiguredAppBaseUrl", () => {
+  const NOMS = [
+    "NEXT_PUBLIC_APP_URL",
+    "NEXT_PUBLIC_BASE_URL",
+    "AUTH_URL",
+  ] as const;
+  const avant = NOMS.map((nom) => [nom, process.env[nom]] as const);
+  const regler = (env: Partial<Record<(typeof NOMS)[number], string>>) => {
+    for (const nom of NOMS) {
+      if (env[nom] === undefined) delete process.env[nom];
+      else process.env[nom] = env[nom];
+    }
+  };
+  afterEach(() => {
+    for (const [nom, valeur] of avant) {
+      if (valeur === undefined) delete process.env[nom];
+      else process.env[nom] = valeur;
+    }
+  });
+
+  it("rend null quand rien n'est regle, ou que tout est vide", () => {
+    regler({});
+    expect(getConfiguredAppBaseUrl()).toBeNull();
+    regler({ NEXT_PUBLIC_APP_URL: "", NEXT_PUBLIC_BASE_URL: "", AUTH_URL: "" });
+    expect(getConfiguredAppBaseUrl()).toBeNull();
+  });
+
+  it("rend la meme origine que getAppBaseUrl(), dans le meme ordre", () => {
+    regler({
+      NEXT_PUBLIC_APP_URL: "https://academie.acme.fr/chemin/",
+      AUTH_URL: "https://auth.acme.fr",
+    });
+    expect(getConfiguredAppBaseUrl()).toBe("https://academie.acme.fr");
+    regler({
+      NEXT_PUBLIC_APP_URL: "",
+      NEXT_PUBLIC_BASE_URL: "",
+      AUTH_URL: "https://auth.acme.fr",
+    });
+    expect(getConfiguredAppBaseUrl()).toBe("https://auth.acme.fr");
+    expect(getAppBaseUrl()).toBe("https://auth.acme.fr");
+  });
+
+  // "localhost:3000" ne leve pas : new URL() y lit un schema "localhost:",
+  // dont l'origine est la chaine "null". Un lien "null/apprendre" partait.
+  it.each(["pas-une-url", "academie.acme.fr", "localhost:3000"])(
+    "rend null sur une valeur illisible (%s), la ou getAppBaseUrl() rend le defaut",
+    (valeur) => {
+      regler({ NEXT_PUBLIC_APP_URL: valeur });
+      expect(getConfiguredAppBaseUrl()).toBeNull();
+      expect(getAppBaseUrl()).toBe("https://humanix-academie.fr");
+    },
+  );
 });

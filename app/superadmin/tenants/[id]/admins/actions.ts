@@ -28,6 +28,7 @@ import type { Role } from "@prisma/client";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { canAssignRole } from "@/lib/role-hierarchy";
 import { sendInviteMagicLink } from "@/lib/invite-email";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 /** L'acteur, tel que le journal l'écrit. */
 function acteurDe({ session, userId }: AccesSuperAdmin) {
@@ -355,7 +356,7 @@ export async function inviteNewTenantAdmin(
 
   // Envoi magic link (fire-and-forget : si l'email echoue, on log mais
   // on ne casse pas l'invitation - le SUPERADMIN peut renvoyer plus tard).
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const baseUrl = getAppBaseUrl();
   const res = await sendInviteMagicLink({
     email,
     recipientName: name,

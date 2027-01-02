@@ -9,7 +9,7 @@
 // entre le prix affiche et le prix preleve, sur toute la plage de sieges,
 // est tenue par lib/prix-affiche-preleve.test.ts.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   MOLLIE_BUYABLE_PLANS,
   isPlanBuyable,
@@ -147,6 +147,57 @@ describe("validateMollieSetup", () => {
     const r = validateMollieSetup();
     expect(r.enabled).toBe(false);
     if (prev !== undefined) process.env.MOLLIE_API_KEY = prev;
+  });
+
+  // Les routes de paiement demandent leur adresse a getAppBaseUrl() : le
+  // diagnostic regarde les memes variables et nomme l'adresse qui servira.
+  describe("adresse de l'instance", () => {
+    const NOMS = [
+      "MOLLIE_API_KEY",
+      "NEXT_PUBLIC_APP_URL",
+      "NEXT_PUBLIC_BASE_URL",
+      "AUTH_URL",
+    ] as const;
+    const avant = NOMS.map((nom) => [nom, process.env[nom]] as const);
+    const regler = (env: Partial<Record<(typeof NOMS)[number], string>>) => {
+      for (const nom of NOMS) {
+        if (env[nom] === undefined) delete process.env[nom];
+        else process.env[nom] = env[nom];
+      }
+    };
+    afterEach(() => {
+      for (const [nom, valeur] of avant) {
+        if (valeur === undefined) delete process.env[nom];
+        else process.env[nom] = valeur;
+      }
+    });
+    const surLAdresse = () =>
+      validateMollieSetup().warnings.filter((w) => w.includes("webhookUrl"));
+
+    it("previent quand aucune adresse n'est reglee, et nomme celle qui servira", () => {
+      regler({ MOLLIE_API_KEY: "live_xxxxxxxxxxxxxxxx" });
+      expect(surLAdresse()).toHaveLength(1);
+      expect(surLAdresse()[0]).toContain("https://humanix-academie.fr");
+      expect(surLAdresse()[0]).not.toContain("localhost");
+    });
+
+    it("ne previent pas quand AUTH_URL donne l'adresse, variable publique vide", () => {
+      regler({
+        MOLLIE_API_KEY: "live_xxxxxxxxxxxxxxxx",
+        NEXT_PUBLIC_APP_URL: "",
+        NEXT_PUBLIC_BASE_URL: "",
+        AUTH_URL: "https://academie.entreprise.example",
+      });
+      expect(surLAdresse()).toEqual([]);
+    });
+
+    it("ne previent pas quand NEXT_PUBLIC_BASE_URL seule la donne", () => {
+      regler({
+        MOLLIE_API_KEY: "live_xxxxxxxxxxxxxxxx",
+        NEXT_PUBLIC_BASE_URL: "https://academie.entreprise.example",
+      });
+      expect(surLAdresse()).toEqual([]);
+    });
   });
 });
 

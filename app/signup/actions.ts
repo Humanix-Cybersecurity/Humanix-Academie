@@ -35,6 +35,7 @@ import {
   logWelcomeSent,
 } from "@/lib/welcome-email";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 const ALLOWED_SIGNUP_PLANS: PlanId[] = ["starter"];
 
@@ -315,10 +316,7 @@ export async function createStarterAccount(
   // ----------------------------
   // 5b. Welcome email (best-effort, non bloquant)
   // ----------------------------
-  const appUrl =
-    process.env.AUTH_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000";
+  const appUrl = getAppBaseUrl();
   if (!(await hasReceivedWelcome(created.user.id))) {
     const res = await sendWelcomeEmail({
       toEmail: email,

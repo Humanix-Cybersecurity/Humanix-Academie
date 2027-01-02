@@ -20,6 +20,7 @@
 
 import { db } from "@/lib/db";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import {
   chargerContextePrescription,
   filtrerSaisonsPrescrites,
@@ -263,8 +264,6 @@ export async function notifyMandatoryAllUsers(): Promise<MandatoryNotifyResult> 
   return result;
 }
 
-const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -292,7 +291,7 @@ function mandatoryReminderEmailHTML(
       sur « ${safeTitle} », un parcours demandé par ton organisation.
       Compte 5 minutes par module, à ton rythme.
     </p>
-    <a href="${appUrl()}/apprendre/${encodeURIComponent(saison.slug)}"
+    <a href="${getAppBaseUrl()}/apprendre/${encodeURIComponent(saison.slug)}"
        style="display: inline-block; margin: 24px 0; background: #00A3A1; color: white; text-decoration: none; padding: 16px 32px; border-radius: 12px; font-weight: bold;">
       Terminer le parcours →
     </a>
@@ -318,7 +317,7 @@ function certificateReadyEmailHTML(name: string, saisonTitle: string): string {
       Tu viens de boucler « ${safeTitle} » en entier.
       Ton certificat de suivi est disponible dès maintenant.
     </p>
-    <a href="${appUrl()}/api/me/certificate"
+    <a href="${getAppBaseUrl()}/api/me/certificate"
        style="display: inline-block; margin: 24px 0; background: #00A3A1; color: white; text-decoration: none; padding: 16px 32px; border-radius: 12px; font-weight: bold;">
       Télécharger mon certificat →
     </a>

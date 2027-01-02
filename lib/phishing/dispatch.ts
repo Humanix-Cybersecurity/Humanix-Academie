@@ -50,6 +50,7 @@ import {
   type ResolvedEmailTemplate,
 } from "@/lib/phishing/email-template";
 import { estInstanceDeDemo } from "@/lib/demo-mode/instance";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { sendMailViaTenantSmtp, type SmtpSendError } from "@/lib/smtp/sender";
 
 /**
@@ -107,9 +108,7 @@ export async function dispatchLure(
     return { status: "sent" };
   }
 
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr"
-  ).replace(/\/$/, "");
+  const baseUrl = getAppBaseUrl();
   const firstName = (input.recipient.name?.split(" ")[0] ?? "").trim();
   const trackingUrl = `${baseUrl}/phishing/${input.trackToken}`;
   // Pixel de suivi des ouvertures, ajouté en fin de message : voir

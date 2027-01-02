@@ -33,6 +33,7 @@
 //   Le nouveau systeme est utilise pour TOUS les autres mails.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 /**
  * Listes opt-in supportees. Toute nouvelle liste marketing/notif doit etre
@@ -179,16 +180,15 @@ export function verifyUnsubscribeToken(token: string): VerifyResult {
 
 /**
  * Construit l'URL HTTPS one-click d'unsubscribe pour un email + liste.
- * Utilise NEXT_PUBLIC_APP_URL comme base (doit etre la meme que celle
- * presentee aux destinataires, sinon le navigateur peut bloquer).
+ * La base est l'adresse de l'instance (getAppBaseUrl()) : elle doit etre
+ * celle presentee aux destinataires, sinon le navigateur peut bloquer.
  */
 export function buildOneClickUnsubscribeUrl(
   email: string,
   list: EmailListId,
 ): string {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr";
   const token = signUnsubscribeToken({ email, list });
-  return `${base.replace(/\/$/, "")}/api/unsubscribe?token=${encodeURIComponent(token)}`;
+  return `${getAppBaseUrl()}/api/unsubscribe?token=${encodeURIComponent(token)}`;
 }
 
 /**

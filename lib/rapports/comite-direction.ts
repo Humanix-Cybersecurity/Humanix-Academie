@@ -41,6 +41,7 @@
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
+import { getConfiguredAppBaseUrl } from "@/lib/subdomain-tenant";
 
 /** Ce dont la resolution des destinataires a besoin. */
 export type UtilisateurDestinataire = {
@@ -173,10 +174,12 @@ export async function envoyerRapportsMensuels(
     return r;
   }
 
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
-  if (base.length === 0) {
+  // Pas de domaine par defaut ici : sans adresse reglee, mieux vaut ne rien
+  // envoyer qu'un lien vers une autre instance.
+  const base = getConfiguredAppBaseUrl();
+  if (base === null) {
     r.erreurs.push(
-      "NEXT_PUBLIC_APP_URL non defini : lien impossible a construire",
+      "adresse de l'instance non definie (NEXT_PUBLIC_APP_URL ou AUTH_URL) : lien impossible a construire",
     );
     return r;
   }

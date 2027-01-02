@@ -76,19 +76,14 @@ export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token");
   const result = await handleUnsubscribe(req, token);
 
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  // Redirection relative : la page de confirmation est sur la meme instance,
+  // aucune adresse n'est a construire.
   if (result.ok) {
-    const url = new URL(
+    redirect(
       `/desinscription?email=${encodeURIComponent(result.email)}&list=${encodeURIComponent(result.list)}`,
-      base || "http://localhost:3000",
     );
-    redirect(url.pathname + url.search);
   } else {
-    const url = new URL(
-      `/desinscription?error=${encodeURIComponent(result.reason)}`,
-      base || "http://localhost:3000",
-    );
-    redirect(url.pathname + url.search);
+    redirect(`/desinscription?error=${encodeURIComponent(result.reason)}`);
   }
 }
 
