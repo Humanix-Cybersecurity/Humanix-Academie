@@ -177,21 +177,41 @@ export function getRootDomain(): string {
  * que dise son environnement : `??` s'arreterait la et rendrait le domaine
  * par defaut sans consulter AUTH_URL, qui, elle, est lue a l'execution.
  *
- * A preferer a une lecture directe suivie d'une valeur par defaut : treize
- * d'entre elles designaient le site de la societe, qui ne sert pas le
- * produit (cf. lib/origine-par-defaut.test.ts).
+ * Seul endroit, avec getConfiguredAppBaseUrl(), ou l'adresse de l'instance se
+ * lit dans l'environnement : une lecture directe ailleurs, suivie de sa propre
+ * valeur par defaut, donnait selon le fichier le site de la societe,
+ * `http://localhost:3000` ou un lien relatif. lib/origine-par-defaut.test.ts
+ * tient la liste des rares lectures qui restent, et pourquoi.
+ *
+ * Code serveur seulement. Le navigateur ne recoit jamais AUTH_URL : un
+ * composant client qui appellerait cette fonction ne rendrait pas la meme
+ * adresse que le serveur.
  */
 export function getAppBaseUrl(): string {
+  return getConfiguredAppBaseUrl() ?? "https://humanix-academie.fr";
+}
+
+/**
+ * L'origine que la configuration donne a l'instance, ou null quand aucune des
+ * trois variables n'en donne une lisible. Meme ordre et meme regle du `||`
+ * que getAppBaseUrl(), sans le domaine par defaut.
+ *
+ * Pour le code qui prefere s'abstenir plutot qu'ecrire l'adresse d'une autre
+ * instance : un rapport programme, un diagnostic de configuration.
+ */
+export function getConfiguredAppBaseUrl(): string | null {
   const candidate =
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.NEXT_PUBLIC_BASE_URL ||
     process.env.AUTH_URL;
-  if (candidate) {
-    try {
-      return new URL(candidate).origin;
-    } catch {
-      // valeur mal formee -> on tombe sur le defaut ci-dessous
-    }
+  if (!candidate) return null;
+  try {
+    const origine = new URL(candidate).origin;
+    // "localhost:3000", sans schema, se lit comme une adresse de schema
+    // "localhost:" : son origine est la chaine "null".
+    return origine === "null" ? null : origine;
+  } catch {
+    // valeur mal formee
+    return null;
   }
-  return "https://humanix-academie.fr";
 }

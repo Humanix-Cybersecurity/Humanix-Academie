@@ -14,7 +14,11 @@ import {
   getClientForReseller,
   provisionClientTenant,
 } from "@/lib/reseller";
-import { getRootDomain, isReservedSubdomain } from "@/lib/subdomain-tenant";
+import {
+  getAppBaseUrl,
+  getRootDomain,
+  isReservedSubdomain,
+} from "@/lib/subdomain-tenant";
 import { isValidHexColor } from "@/lib/branding/tenant-branding";
 import { auditLog, AuditActions } from "@/lib/audit";
 
@@ -79,10 +83,7 @@ export async function createClient(formData: FormData) {
         const root = getRootDomain();
         const baseUrl = res.subdomain
           ? `https://${res.subdomain}.${root}`
-          : process.env.NEXT_PUBLIC_BASE_URL ||
-            process.env.AUTH_URL ||
-            process.env.NEXT_PUBLIC_APP_URL ||
-            "http://localhost:3000";
+          : getAppBaseUrl();
         const { sendInviteMagicLink } = await import("@/lib/invite-email");
         await sendInviteMagicLink({
           email: adminEmail,

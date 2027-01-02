@@ -42,6 +42,7 @@ import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -319,10 +320,7 @@ export async function GET(req: Request) {
   }
 
   // === Construction de la reponse ===
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.AUTH_URL ??
-    "https://humanix-academie.fr";
+  const baseUrl = getAppBaseUrl();
 
   const response: DpoExportResponse = {
     schema_version: "1.0",

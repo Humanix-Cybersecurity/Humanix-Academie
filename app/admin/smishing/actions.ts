@@ -14,6 +14,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { launchManualCampaign } from "@/lib/phishing/manual-launch";
 import { resolveManualTargets } from "@/lib/phishing/manual-targets";
 import { auditLog, AuditActions, AuditOutcomes } from "@/lib/audit";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 async function requireAdmin() {
   const session = await auth();
@@ -91,10 +92,7 @@ export async function launchSmishing(
   });
   if (!res.ok) return { ok: false, error: res.error, message: res.message };
 
-  const base =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.AUTH_URL ||
-    "http://localhost";
+  const base = getAppBaseUrl();
 
   void auditLog({
     action: AuditActions.PHISHING_CAMPAIGN_CREATED,

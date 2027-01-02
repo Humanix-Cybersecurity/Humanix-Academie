@@ -6,7 +6,7 @@
 // (2) ne pas rater une saison terminée ; (3) ne jamais envoyer réellement
 // quand l'email n'est pas configuré.
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -299,5 +299,46 @@ describe("notifyMandatoryForUser — envoi desactive", () => {
     expect(sendEmailMock).not.toHaveBeenCalled();
     expect(dbMock.notificationLog.create).not.toHaveBeenCalled();
     expect(result).toEqual(emptyResult());
+  });
+});
+
+// Le lien du courriel. Il lisait la variable seule, par `|| "http://
+// localhost:3000"` : dans une image construite avec la variable vide, le
+// bouton du certificat menait au poste de la personne qui lit le courriel.
+describe("notifyMandatoryForUser — l'adresse des liens", () => {
+  const NOMS = [
+    "NEXT_PUBLIC_APP_URL",
+    "NEXT_PUBLIC_BASE_URL",
+    "AUTH_URL",
+  ] as const;
+  const avant = NOMS.map((nom) => [nom, process.env[nom]] as const);
+
+  beforeEach(() => {
+    dbMock.tenantSaisonConfig.findMany.mockResolvedValue([
+      saisonConfig("s1", "Phishing", 1),
+    ]);
+    dbMock.progress.findMany.mockResolvedValue([
+      { saisonId: "s1", episodeId: "s1-ep0" },
+    ]);
+  });
+  afterEach(() => {
+    for (const [nom, valeur] of avant) {
+      if (valeur === undefined) delete process.env[nom];
+      else process.env[nom] = valeur;
+    }
+  });
+
+  it("suit AUTH_URL quand la variable publique est vide, comme dans l'image publiee", async () => {
+    process.env.NEXT_PUBLIC_APP_URL = "";
+    process.env.NEXT_PUBLIC_BASE_URL = "";
+    process.env.AUTH_URL = "https://academie.entreprise.example";
+
+    await notifyMandatoryForUser(USER, emptyResult());
+
+    const courriel = JSON.stringify(sendEmailMock.mock.calls[0][0]);
+    expect(courriel).toContain(
+      "https://academie.entreprise.example/api/me/certificate",
+    );
+    expect(courriel).not.toContain("localhost");
   });
 });

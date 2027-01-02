@@ -11,6 +11,7 @@
 
 import { isEmailConfigured, sendEmail } from "@/lib/email";
 import { isEmailOptedOut } from "@/lib/email/opt-out-check";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export type NotificationDeclenchement = {
   to: string;
@@ -31,10 +32,7 @@ function echapper(s: string): string {
 }
 
 export function urlEpisode(saisonSlug: string, episodeSlug: string): string {
-  const base = (
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ).replace(/\/$/, "");
-  return `${base}/apprendre/${saisonSlug}/${episodeSlug}`;
+  return `${getAppBaseUrl()}/apprendre/${saisonSlug}/${episodeSlug}`;
 }
 
 export function gabaritDeclenchement(n: NotificationDeclenchement): {

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
 import { urlFormulaireCreationTenant } from "@/lib/superadmin/creation-tenant";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { hashIp } from "@/lib/password-reset";
 import {
@@ -120,7 +121,7 @@ export async function submitDemandeAbonnement(
     // Lien direct vers le formulaire de creation de /superadmin/tenants,
     // prerempli avec la demande (cf. lib/superadmin/creation-tenant.ts).
     const lienCreation =
-      (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "") +
+      getAppBaseUrl() +
       urlFormulaireCreationTenant({ org: organization, email, plan });
 
     const html = `

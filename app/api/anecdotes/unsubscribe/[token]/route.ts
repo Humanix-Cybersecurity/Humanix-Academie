@@ -15,14 +15,13 @@ export async function GET(
 ) {
   const { token } = await params;
   const res = await unsubscribeByToken(token);
-  // Redirection vers une page de confirmation publique
-  const url = new URL(
+  // Redirection relative vers la page de confirmation : elle est sur la meme
+  // instance, aucune adresse n'est a construire.
+  redirect(
     res.ok
       ? `/anecdotes/unsubscribed?email=${encodeURIComponent(res.email ?? "")}`
       : `/anecdotes/unsubscribed?error=invalid`,
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   );
-  redirect(url.pathname + url.search);
 }
 
 export async function POST(

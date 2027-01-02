@@ -32,11 +32,17 @@
 // partie.
 
 import { SUPPORTED_FRAMEWORKS } from "@/lib/mapping-grc";
+import { getConfiguredAppBaseUrl } from "@/lib/subdomain-tenant";
 
-// Adresse du service. Le defaut est le service heberge : le site vitrine
-// (humanix-cybersecurity.fr), qui servait de defaut, ne sert pas l'API.
-const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-academie.fr";
+// Adresse du service : celle de l'instance. Quand rien n'est regle, les
+// adresses restent relatives : OpenAPI les lit alors par rapport a l'adresse
+// ou le document est servi, donc celle de l'instance.
+//
+// Pas de domaine par defaut ici. La route qui sert ce document est rendue
+// une premiere fois a la construction : dans une image construite sans
+// adresse, le domaine du service heberge s'y ecrirait, et les clients d'une
+// autre instance lui enverraient leurs requetes, cle d'API comprise.
+const APP_URL = getConfiguredAppBaseUrl() ?? "";
 
 const ref = (nom: string) => ({ $ref: `#/components/schemas/${nom}` });
 const json = (schema: object) => ({ "application/json": { schema } });

@@ -36,6 +36,7 @@ import createMollieClient, {
 } from "@mollie/api-client";
 import type { PlanId } from "@/lib/plans";
 import { montantEcheanceCentimes } from "@/lib/prix";
+import { getAppBaseUrl, getConfiguredAppBaseUrl } from "@/lib/subdomain-tenant";
 
 // ----------------------------------------------------------------------------
 // Singleton client : on instancie une fois par process pour reutiliser le
@@ -434,9 +435,9 @@ export function validateMollieSetup(): MollieSetupReport {
       "MOLLIE_API_KEY est une cle de test (test_*). Les paiements sont en sandbox - aucune CB ne sera debitee.",
     );
   }
-  if (enabled && !process.env.NEXT_PUBLIC_APP_URL && !process.env.AUTH_URL) {
+  if (enabled && getConfiguredAppBaseUrl() === null) {
     warnings.push(
-      "NEXT_PUBLIC_APP_URL / AUTH_URL non defini. Les webhookUrl/redirectUrl envoyees a Mollie pointeront vers localhost.",
+      `NEXT_PUBLIC_APP_URL / AUTH_URL non defini. Les webhookUrl/redirectUrl envoyees a Mollie pointeront vers ${getAppBaseUrl()}.`,
     );
   }
 

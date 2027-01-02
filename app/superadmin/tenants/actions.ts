@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { provisionTenantWithAdmin } from "@/lib/tenant-provisioning";
 import { sendInviteMagicLink } from "@/lib/invite-email";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import {
   lireFormulaireCreationTenant,
   urlFormulaireCreationTenant,
@@ -90,7 +91,7 @@ export async function creerTenant(formData: FormData): Promise<void> {
       recipientName: input.adminName,
       inviterName: actorEmail,
       tenantName: input.organizationName,
-      baseUrl: process.env.NEXT_PUBLIC_APP_URL ?? "",
+      baseUrl: getAppBaseUrl(),
       tenantId: result.tenantId,
     });
     invitation = res.ok ? "envoyee" : "echec";

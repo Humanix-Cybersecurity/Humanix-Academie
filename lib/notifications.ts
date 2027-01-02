@@ -4,6 +4,7 @@
 // En prod : envoi via la facade lib/email (Scaleway TEM par defaut, FR)
 import { db } from "@/lib/db";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 const INACTIVE_THRESHOLD_DAYS = 7;
 
@@ -136,7 +137,7 @@ function reminderEmailHTML(name: string, days: number): string {
       Ça fait ${days} jours que je n'ai plus de nouvelles de toi sur Humanix Académie.
       Une session de 5 minutes te suffit pour rester sur ta lancée.
     </p>
-    <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/apprendre"
+    <a href="${getAppBaseUrl()}/apprendre"
        style="display: inline-block; margin: 24px 0; background: #00A3A1; color: white; text-decoration: none; padding: 16px 32px; border-radius: 12px; font-weight: bold;">
       Reprendre mon parcours →
     </a>

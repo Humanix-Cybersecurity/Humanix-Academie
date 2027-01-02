@@ -25,6 +25,7 @@ import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -148,7 +149,7 @@ function reminderHtml(name: string, days: number): string {
       C'est pas grave - on en profite pour te proposer une session courte
       (5 minutes) pour rester sur ta lancée.
     </p>
-    <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/apprendre"
+    <a href="${getAppBaseUrl()}/apprendre"
        style="display:inline-block;margin:24px 0;background:#00A3A1;color:white;text-decoration:none;padding:16px 32px;border-radius:12px;font-weight:bold;">
       Reprendre maintenant →
     </a>

@@ -15,6 +15,7 @@ import {
 } from "@/lib/mollie";
 import { isPlanId } from "@/lib/plans";
 import { CGV_VERSION } from "@/lib/legal/versions";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export async function POST(req: Request) {
   if (!isMollieConfigured()) {
@@ -93,10 +94,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const baseUrl =
-    process.env.AUTH_URL ??
-    process.env.NEXT_PUBLIC_APP_URL ??
-    "http://localhost:3000";
+  const baseUrl = getAppBaseUrl();
 
   try {
     const checkout = await createCheckoutSession({

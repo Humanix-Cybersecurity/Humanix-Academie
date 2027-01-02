@@ -88,9 +88,7 @@ export const metadata: Metadata = {
   // Pas de canonical global ici : chaque page déclare le sien (sinon toutes
   // les pages sans canonical propre pointaient vers l'accueil -> risque de
   // désindexation des pages secondaires). La home pose canonical "/".
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  ),
+  metadataBase: new URL(getAppBaseUrl()),
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

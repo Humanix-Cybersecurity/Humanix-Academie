@@ -18,6 +18,7 @@ import {
 } from "@/lib/role-hierarchy";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { canActAsAdminInTenant } from "@/lib/tenant-membership";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { libelleRole } from "@/lib/transfer-requests/role";
 import { premierGrapheme } from "@/lib/emoji";
 import {
@@ -440,11 +441,7 @@ export async function inviteUser(formData: FormData) {
             select: { name: true, email: true },
           }),
         ]);
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL ||
-          process.env.AUTH_URL ||
-          process.env.NEXT_PUBLIC_APP_URL ||
-          "http://localhost:3000";
+        const baseUrl = getAppBaseUrl();
         const { sendInviteMagicLink } = await import("@/lib/invite-email");
         await sendInviteMagicLink({
           email,

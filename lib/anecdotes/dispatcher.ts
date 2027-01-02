@@ -24,6 +24,7 @@ import {
   AnecdoteEmailContext,
 } from "./email-template";
 import { getErrorMessage } from "@/lib/errors";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export type DispatchResult = {
   ok: boolean;
@@ -106,7 +107,7 @@ export async function dispatchWeeklyAnecdote(options?: {
   const { sendEmail, isEmailConfigured } = await import("@/lib/email");
   const isDemo = process.env.DEMO_MODE === "true" || !isEmailConfigured();
   const fromEmail = process.env.EMAIL_FROM ?? "hex@humanix-cybersecurity.fr";
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = getAppBaseUrl();
 
   // 4. Envoi batch sequentiel avec rate limit
   for (const sub of subs) {
