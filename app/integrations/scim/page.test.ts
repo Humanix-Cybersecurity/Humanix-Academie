@@ -14,7 +14,12 @@ import {
   coerceScimRole,
   scimToPrismaReplace,
 } from "@/lib/scim/mapper";
-import { scimTargetRefusal, scimWriteRefusal } from "@/lib/scim/access";
+import {
+  scimAddressChanges,
+  scimAddressRefusal,
+  scimTargetRefusal,
+  scimWriteRefusal,
+} from "@/lib/scim/access";
 
 const page = readFileSync(
   join(process.cwd(), "app/integrations/scim/page.tsx"),
@@ -173,7 +178,7 @@ describe("page /integrations/scim : droits et journal", () => {
   const carte = /Droits et journal([\s\S]*?)<\/ul>/.exec(page)?.[1] ?? "";
 
   it("la carte est lue", () => {
-    expect(carte.match(/<li>/g)).toHaveLength(3);
+    expect(carte.match(/<li>/g)).toHaveLength(5);
   });
 
   it("une cle ordinaire recoit 403 sur toute ecriture, comme annonce", () => {
@@ -211,6 +216,59 @@ describe("page /integrations/scim : droits et journal", () => {
   it("un compte SUPERADMIN est refuse, un compte ADMIN ne l'est pas", () => {
     expect(scimTargetRefusal({ role: "SUPERADMIN" })?.status).toBe("403");
     expect(scimTargetRefusal({ role: "ADMIN" })).toBeNull();
+  });
+
+  it("un changement d'adresse fait repartir le compte d'un lien de connexion, comme annonce", () => {
+    expect(carte).toMatch(
+      /Un changement d'adresse de connexion \(<code>userName<\/code>\) fait repartir le compte d'un lien de connexion/,
+    );
+    // Ce que la page nomme, le code le retire (lib/moyens-de-connexion.ts).
+    const retrait = readFileSync(
+      join(process.cwd(), "lib/moyens-de-connexion.ts"),
+      "utf8",
+    );
+    for (const [annonce, retire] of [
+      ["son mot de passe", "passwordHash: null"],
+      ["ses clés d'accès", "tx.webAuthnCredential.deleteMany"],
+      ["son second facteur", "mfaSecret: null"],
+    ]) {
+      expect(carte).toContain(annonce);
+      expect(retrait).toContain(retire);
+    }
+    // La route applique ce retrait dans l'ecriture qui change l'adresse.
+    const route = readFileSync(
+      join(process.cwd(), "app/scim/v2/Users/[id]/route.ts"),
+      "utf8",
+    );
+    expect(route).toMatch(
+      /db\.\$transaction\(async \(tx\) => \{[\s\S]*?emailVerified: null[\s\S]*?retirerMoyensDeConnexion\(tx, user\.id\)/,
+    );
+    expect(
+      scimAddressChanges(compte, { email: "c.martin@entreprise.example" }),
+    ).toBe(true);
+  });
+
+  it("la meme adresse avec une autre casse ne change rien, comme annonce", () => {
+    expect(carte).toContain(
+      "Réécrire la même adresse avec une autre casse ne change rien.",
+    );
+    expect(
+      scimAddressChanges(compte, { email: "Camille@Entreprise.Example" }),
+    ).toBe(false);
+    // Une ecriture qui ne porte pas d'adresse non plus.
+    expect(scimAddressChanges(compte, {})).toBe(false);
+  });
+
+  it("un compte qui detient un acces a un autre espace ne change pas d'adresse, comme annonce", () => {
+    expect(carte).toMatch(
+      /Un compte qui détient un accès à un autre espace ne change pas d'adresse par SCIM : la demande reçoit une erreur 403/,
+    );
+    expect(scimAddressRefusal(1)?.status).toBe("403");
+    expect(scimAddressRefusal(3)?.status).toBe("403");
+    expect(scimAddressRefusal(0)).toBeNull();
+    // Le message du refus dit ce que la page dit : l'acces doit etre retire.
+    expect(carte).toContain("n'a pas retiré cet accès");
+    expect(scimAddressRefusal(1)?.detail).toContain("must withdraw first");
   });
 });
 

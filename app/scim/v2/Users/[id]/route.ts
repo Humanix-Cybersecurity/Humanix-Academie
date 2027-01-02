@@ -16,9 +16,12 @@ import {
 import {
   auditScimChange,
   auditScimRemoved,
+  scimAddressChanges,
+  scimAddressRefusal,
   scimTargetRefusal,
   scimWriteRefusal,
 } from "@/lib/scim/access";
+import { retirerMoyensDeConnexion } from "@/lib/moyens-de-connexion";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
@@ -116,6 +119,52 @@ async function loadScopedUser(req: Request, id: string, op: string) {
   return { auth, user };
 }
 
+// Quand un PUT ou un PATCH change l'adresse, le compte passe a qui recoit
+// le courrier a la nouvelle adresse (cf. lib/scim/access.ts). Deux temps :
+// le refus, puis l'ecriture.
+//
+// Le changement garde le type que rend lib/scim/mapper.ts : les colonnes
+// a ecrire s'y lisent par leur nom, jusqu'a l'ecriture en base.
+type ScimChange = ReturnType<typeof applyScimPatch>;
+
+/** Refus (403) du changement d'adresse d'un compte qui detient un acces a un autre espace. */
+async function addressChangeRefusal(
+  user: { id: string; email: string },
+  change: ScimChange,
+) {
+  if (!scimAddressChanges(user, change)) return null;
+  const refusal = scimAddressRefusal(
+    await db.tenantMembership.count({ where: { userId: user.id } }),
+  );
+  return refusal
+    ? NextResponse.json(refusal, { status: 403, headers: SCIM_HEADERS })
+    : null;
+}
+
+/**
+ * Ecrit le changement. Si l'adresse change, elle n'est plus reputee verifiee
+ * et le compte perd ses moyens de connexion, dans la meme ecriture.
+ */
+async function writeScimChange(
+  user: { id: string; email: string },
+  change: ScimChange,
+) {
+  if (!scimAddressChanges(user, change)) {
+    return db.user.update({
+      where: { id: user.id },
+      data: change as Record<string, unknown>,
+    });
+  }
+  return db.$transaction(async (tx) => {
+    const written = await tx.user.update({
+      where: { id: user.id },
+      data: { ...change, emailVerified: null } as Record<string, unknown>,
+    });
+    await retirerMoyensDeConnexion(tx, user.id);
+    return written;
+  });
+}
+
 // ----- GET -----
 export async function GET(
   req: Request,
@@ -157,11 +206,11 @@ export async function PUT(
     );
   }
 
+  const refused = await addressChangeRefusal(r.user!, data);
+  if (refused) return refused;
+
   // Seul ce qui est envoye est remplace (cf. scimToPrismaReplace).
-  const updated = await db.user.update({
-    where: { id },
-    data: data as Record<string, unknown>,
-  });
+  const updated = await writeScimChange(r.user!, data);
   auditScimChange(r.user!, data, "PUT", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {
@@ -214,10 +263,10 @@ export async function PATCH(
     });
   }
 
-  const updated = await db.user.update({
-    where: { id },
-    data: update as Record<string, unknown>,
-  });
+  const refused = await addressChangeRefusal(r.user!, update);
+  if (refused) return refused;
+
+  const updated = await writeScimChange(r.user!, update);
   auditScimChange(r.user!, update, "PATCH", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {

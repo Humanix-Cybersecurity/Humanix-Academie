@@ -9,6 +9,10 @@
 //  - Le token a 7 jours d'expiration et est invalide apres usage.
 //  - Le role du compte dans l'espace rejoint est celui que porte la
 //    demande, jamais celui que le compte avait ailleurs.
+//  - Le compte rejoint l'espace sans les moyens de connexion qu'il avait :
+//    il se rouvre par un lien envoye a son adresse, et les sessions
+//    ouvertes avant le rattachement se ferment (lib/moyens-de-connexion.ts,
+//    lib/session-compte.ts).
 //  - Audit log a chaque action.
 
 import { revalidatePath } from "next/cache";
@@ -16,6 +20,7 @@ import type { Role } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { retirerMoyensDeConnexion } from "@/lib/moyens-de-connexion";
 import { getEffectiveRole } from "@/lib/tenant-membership";
 import { peutEncoreAttribuer } from "@/lib/transfer-requests/role";
 
@@ -136,7 +141,9 @@ export async function acceptTransfer(
   // Changement d'espace. Les progres, certificats, achievements restent
   // attaches au User.id donc tout suit. En revanche ce que le compte tenait
   // de l'espace quitte ne suit pas : ses groupes sont retires, et son role
-  // devient celui de la demande.
+  // devient celui de la demande. Ses moyens de connexion non plus : la
+  // demande a ete acceptee par qui recoit le courrier a cette adresse, et
+  // c'est tout ce que l'espace rejoint sait de ce compte.
   const previousTenantId = compte.tenantId;
 
   const acceptee = await db.$transaction(async (tx) => {
@@ -158,6 +165,7 @@ export async function acceptTransfer(
       where: { id: userId },
       data: { tenantId: req.requestedByTenantId, role: req.role },
     });
+    await retirerMoyensDeConnexion(tx, userId);
     // Annule toutes les autres demandes en attente pour ce meme email
     // (un seul rattachement actif a la fois).
     await tx.tenantTransferRequest.updateMany({
@@ -185,6 +193,7 @@ export async function acceptTransfer(
       newTenantId: req.requestedByTenantId,
       role: req.role,
       requestedByUserId: req.requestedByUserId,
+      signIn: "reset",
     },
   });
 

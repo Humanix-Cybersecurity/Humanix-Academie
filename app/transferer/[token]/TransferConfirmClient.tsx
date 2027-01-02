@@ -13,11 +13,17 @@ import { acceptTransfer, rejectTransfer } from "./actions";
 type Props = {
   token: string;
   tenantName: string;
+  /** La page de connexion de cette instance (lib/auth.ts, getSignInPath). */
+  signInPath: string;
 };
 
 type Result = { kind: "ok" | "err"; message: string } | null;
 
-export default function TransferConfirmClient({ token, tenantName }: Props) {
+export default function TransferConfirmClient({
+  token,
+  tenantName,
+  signInPath,
+}: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<Result>(null);
@@ -35,14 +41,14 @@ export default function TransferConfirmClient({ token, tenantName }: Props) {
       if (res.ok) {
         setResult({
           kind: "ok",
-          message: `Bienvenue dans l'espace ${tenantName} ! Votre compte est maintenant rattaché.`,
+          message: `Votre compte est rattaché à l'espace ${tenantName}. Votre session se ferme : pour y entrer, reconnectez-vous par un lien envoyé à votre adresse.`,
         });
-        // Refresh apres 1.5s pour laisser lire le message, puis
-        // rediriger vers l'accueil.
+        // Le rattachement ferme la session (lib/session-compte.ts) : on
+        // laisse lire le message, puis on mène à la page de connexion.
         setTimeout(() => {
-          router.push("/apprendre");
+          router.push(signInPath);
           router.refresh();
-        }, 1800);
+        }, 6000);
       } else {
         setResult({
           kind: "err",
