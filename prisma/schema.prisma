@@ -1894,13 +1894,18 @@ model FamilyInvite {
 //      rejoigniez son espace Y. Acceptez-vous ? »
 //   3. Il clique le lien, se connecte si besoin, et accepte ou refuse
 //   4. Si accepte : son User.tenantId est mis a jour vers le tenant
-//      cible. Ses progres / certificats restent les siens.
+//      cible, et son User.role devient le role choisi a l'invitation.
+//      Ses progres / certificats restent les siens.
 //   5. Audit log a chaque etape. Le lien expire en 7 jours.
 model TenantTransferRequest {
   id                  String                @id @default(cuid())
   // L'admin qui a lance la demande
   requestedByUserId   String
   requestedByTenantId String
+  // Role choisi dans le formulaire d'invitation, applique a l'acceptation :
+  // le role d'un compte se decide dans l'espace qui l'accueille. LEARNER par
+  // defaut, y compris pour les demandes creees avant l'ajout de la colonne.
+  role                Role                  @default(LEARNER)
   // Email cible. Stocke meme si pas d'user correspondant, pour cacher
   // l'existence (on cree la request dans tous les cas).
   targetEmail         String

@@ -16,6 +16,12 @@
 //     a Londres.
 //   - Deux pages renvoyaient vers des depots GitHub qui n'existent pas.
 //
+// Releve du 24 decembre 2026 : le complement Outlook etait dit « livre » et
+// « compatible Outlook Web, Desktop, Mobile ». Son volet ne peut pas se
+// charger dans Outlook, la politique de securite de proxy.ts le refuse. Le
+// hub le range en « roadmap », sa page le dit en tete, et le compteur de
+// /presse ne le compte plus.
+//
 // Un test ne sait pas ce qui est vrai dans le monde : il garde ce qui a ete
 // corrige, et il lie les pages entre elles (le compteur de /presse est celui
 // du hub). Sur le modele de connectors/mcp-server/src/annonces.test.ts.
@@ -23,7 +29,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
+import { config, proxy } from "@/proxy";
 
 const RACINE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -142,7 +150,6 @@ describe("le compteur de la page presse", () => {
     oscal: "format OSCAL",
     webhooks: "webhooks signés",
     scim: "SCIM v2",
-    outlook: "Outlook",
     gmail: "Gmail",
     "mcp-server": "serveur MCP",
     sentinel: "Sentinel",
@@ -223,6 +230,70 @@ describe("le compteur de la page presse", () => {
       expect(enBeta, nom).toContain(nom);
     }
     expect(livres.map((e) => e.slug)).toContain("ciso-assistant");
+  });
+});
+
+describe("le complement Outlook", () => {
+  // Releve du 24 decembre 2026. Le hub le disait « livre », sa page
+  // « compatible Outlook Web, Desktop, Mobile » : son volet ne pouvait pas se
+  // charger. La politique de proxy.ts vaut pour toutes les pages, celles de
+  // public/ comprises. Or Outlook sur le web ouvre un volet dans un cadre, et
+  // le volet charge la bibliotheque de Microsoft puis son script en ligne.
+  //
+  // Ce test interroge proxy.ts plutot que de lire son texte. Le jour ou le
+  // volet recoit sa propre politique, il ne retient plus rien : le statut se
+  // rediscute alors, essai dans un Outlook reel a l'appui.
+  const VOLET = "/outlook/taskpane.html";
+  const politique =
+    proxy(new NextRequest(`https://humanix-academie.fr${VOLET}`)).headers.get(
+      "content-security-policy",
+    ) ?? "";
+  const directive = (nom: string) =>
+    politique
+      .split(";")
+      .map((d) => d.trim())
+      .find((d) => d.startsWith(`${nom} `)) ?? "";
+  const volet = lire("public", VOLET);
+  const cadreRefuse = /'none'/.test(directive("frame-ancestors"));
+  const scriptsRefuses =
+    /'nonce-/.test(directive("script-src")) &&
+    !/<script[^>]*\snonce=/.test(volet);
+  const voletRefuse = cadreRefuse || scriptsRefuses;
+
+  const outlook = entreesDuHub().find((e) => e.slug === "outlook");
+  const page = aPlat(lire("app/integrations/outlook/page.tsx"));
+
+  it("le test lit la politique que proxy.ts pose sur le volet", () => {
+    expect(config.matcher.some((m) => new RegExp(`^${m}$`).test(VOLET))).toBe(
+      true,
+    );
+    expect(directive("frame-ancestors")).not.toBe("");
+    expect(directive("script-src")).not.toBe("");
+    expect(volet).toMatch(/<script[^>]*\ssrc="https:\/\/[^"]+\/office\.js"/);
+    expect(outlook, "entree « outlook » du hub").toBeDefined();
+  });
+
+  it("n'est pas dit livre tant que cette politique refuse son volet", () => {
+    if (!voletRefuse) return;
+    expect(outlook?.status).not.toBe("live");
+    expect(page).toContain("Pas encore utilisable");
+  });
+
+  it("aucune page ne le dit livre ni compatible tant que c'est le cas", () => {
+    if (!voletRefuse) return;
+    const AVANT = [
+      /Compatible Outlook Web, Desktop, Mobile/,
+      /Plugin Outlook officiel/,
+      /Add-in Outlook \+ add-on Gmail livrés/,
+      /\*\*Add-in Outlook \+ add-on Gmail\*\*/,
+      /add-ons Outlook et Gmail livrés/,
+      /\(add-in\)[ |]+Signalement phishing 1-clic[ |]+Livré/,
+    ];
+    for (const fichier of [...PAGES, ...DOCUMENTS]) {
+      const texte = aPlat(lire(fichier));
+      for (const motif of AVANT)
+        expect(texte, `${fichier} : ${motif}`).not.toMatch(motif);
+    }
   });
 });
 

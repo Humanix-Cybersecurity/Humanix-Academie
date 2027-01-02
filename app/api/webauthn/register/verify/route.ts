@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
-  const env = verifyChallenge(cookieValue);
+  const env = verifyChallenge(cookieValue, "webauthn-enrolement");
   if (!env || env.userId !== userId) {
     return NextResponse.json({ error: "Challenge invalide." }, { status: 400 });
   }

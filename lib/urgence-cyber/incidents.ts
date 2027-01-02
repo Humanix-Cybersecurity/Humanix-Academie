@@ -170,7 +170,7 @@ export const INCIDENTS: IncidentFiche[] = [
     dontDo: [
       {
         text: "Ne PAS contacter le forum/site de fuite pour négocier",
-        why: "Renforce l'idée que vous payez en cas de fuite, vous serez reciblé.",
+        why: "Renforce l'idée que vous payez en cas de fuite : on vous ciblera de nouveau.",
       },
       {
         text: "Ne PAS supprimer les logs sans copie forensic préalable",
@@ -185,7 +185,7 @@ export const INCIDENTS: IncidentFiche[] = [
         why: "L'omission est sanctionnée plus durement que l'incident.",
       },
       {
-        text: "Ne PAS attendre d'être 'sûr à 100 %' pour agir",
+        text: "Ne PAS attendre une certitude 'à 100 %' pour agir",
         why: "Le délai 72h CNIL court dès la 'connaissance raisonnable' de l'incident.",
       },
     ],

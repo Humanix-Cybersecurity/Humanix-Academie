@@ -7,8 +7,8 @@ Add-in Office qui ajoute un bouton **« Signaler à Humanix »** dans le ruban O
 ```
 Outlook (web/desktop/mobile)
    └── Lit manifest.xml (déposé dans Microsoft 365 admin center ou AppSource)
-       └── Charge taskpane : https://humanix-cybersecurity.fr/outlook/taskpane.html
-           └── POST https://humanix-cybersecurity.fr/api/phishing/report
+       └── Charge taskpane : https://humanix-academie.fr/outlook/taskpane.html
+           └── POST https://humanix-academie.fr/api/phishing/report
                   ↓
               Next.js (CORS strict allowlist Outlook)
                   ↓

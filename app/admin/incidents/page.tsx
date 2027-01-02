@@ -14,6 +14,7 @@ import {
 import PlanGate from "@/components/PlanGate";
 import { getTenantPlan, planHasFeature, FEATURE_MIN_PLAN } from "@/lib/plans";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default async function AdminIncidentsPage() {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
 

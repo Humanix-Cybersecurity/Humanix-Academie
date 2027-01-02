@@ -238,7 +238,7 @@ export default async function ProfilPage({
 
           {/* Hero card : Mascot + Niveau + XP, palette niveau adaptive */}
           <div
-            className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${level.bgGradient} border-2 ${level.ringColor.replace("ring-", "border-")} p-6 sm:p-8 shadow-sm`}
+            className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${level.bgGradient} dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border-2 ${level.ringColor.replace("ring-", "border-")} p-6 sm:p-8 shadow-sm`}
           >
             <div className="grid sm:grid-cols-[auto_1fr] gap-8 items-center">
               <div className="flex flex-col items-center gap-3">

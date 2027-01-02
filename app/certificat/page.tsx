@@ -186,9 +186,9 @@ export default function CertificatPage() {
               </li>
             </ul>
             <p className="text-sm italic text-emerald-800 dark:text-emerald-300 mt-5">
-              Vous êtes courtier ou souscripteur cyber ? On vous propose un
-              entretien de 30 min pour vous montrer la chaîne complète et
-              discuter du barème de réduction.{" "}
+              Vous travaillez dans le courtage ou la souscription cyber ? On
+              vous propose un entretien de 30 min pour vous montrer la chaîne
+              complète et discuter du barème de réduction.{" "}
               <a
                 href="mailto:contact@humanix-cybersecurity.fr?subject=Partenariat%20assurance%20cyber"
                 className="underline font-bold"
@@ -207,7 +207,7 @@ export default function CertificatPage() {
           aria-labelledby="nis2-title"
           className="scroll-mt-24"
         >
-          <p className="text-xs uppercase tracking-[0.25em] font-bold text-primary-600 mb-3">
+          <p className="text-xs uppercase tracking-[0.25em] font-bold text-primary-600 dark:text-accent-300 mb-3">
             📋 Levier #2 · Conformité NIS2
           </p>
           <h2

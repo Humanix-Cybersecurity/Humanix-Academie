@@ -10,10 +10,12 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { getTenantPlan } from "@/lib/plans";
 import PlanGateGeneric from "@/components/PlanGateGeneric";
 import PhishingGenerator from "@/components/PhishingGenerator";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function PhishingGenererPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect(getSignInPath());
   const role = session.user!.role;

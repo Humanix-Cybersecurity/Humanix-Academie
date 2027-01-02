@@ -39,7 +39,16 @@ export type ArtifactSource = {
   // Cle logique (resolue par l'endpoint en URL ou valeur)
   source:
     | "tenant_score" // score de maturite tenant calcule en live
-    | "completion_rate" // taux de completion par saison
+    | "completion_rate" // taux de completion de TOUT le catalogue
+    // Completion d'UNE saison (filter.saison), ou de quelques-uns de ses
+    // modules (filter.modules, slugs separes par une virgule) :
+    // - par les personnes a qui elle est prescrite, si le controle vise un
+    //   public precis ;
+    // - par toute l'organisation, s'il vise tous les utilisateurs.
+    // Cf. lib/conformite/saison-prescrite.ts.
+    | "saison_prescrite"
+    | "saison_tous"
+    | "suivi_par_groupe" // matrice groupes x saisons, export nominatif CSV
     | "phishing_report_rate" // taux de signalement phishing
     | "user_certificates" // certificats individuels (lien bulk)
     | "pack_nis2_pdf" // export Pack NIS2 du tenant
@@ -48,12 +57,16 @@ export type ArtifactSource = {
     | "registre_traitements_pdf" // registre RGPD art. 30, tenu par l'organisation
     | "dpa_pdf" // contrat de sous-traitance art. 28, accepte avec les CGV
     | "audit_trail" // logs Event filtres
-    | "marketplace_modules" // modules deployes sur ce thème
+    // Comptes actifs qui ont une authentification forte
+    // (lib/conformite/authentification-forte.ts).
+    | "strong_auth_rate"
     | "incident_procedure" // procedure incident du Pack NIS2
     | "compliance_report"; // rapport conformite genere a la demande (Sapin II / NIS2 / etc.)
   // Description humaine pour l'auditeur
   label: string;
-  // Filtres optionnels (ex : module slug, type d'evenement)
+  // Filtres optionnels (ex : module slug, type d'evenement). Celui d'un
+  // indicateur doit etre lu par resolveMetricValue (lib/grc-metrics.ts) : un
+  // filtre ignore donne un chiffre qui n'est pas celui du libelle.
   filter?: Record<string, string | number | boolean>;
 };
 
@@ -191,16 +204,18 @@ const ISO_27001_2022: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation Bureau propre déployé",
-          filter: { slug: "bureau-propre" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le bureau vide (saison Accès physiques & cartes)",
+          filter: { saison: "acces-physiques", modules: "04-bureau-vide" },
         },
       ],
-      // Metric binaire : 0 = module non deploye, 1 = deploye. Seuil 0.5 :
-      // un seul module suffit a satisfaire le controle "sensibilisation
-      // bureau et ecran propres" cote couverture Humanix. Le controle
-      // technique (verrouillage ecran, etc.) reste hors scope.
-      thresholdCompliant: 0.5,
+      // Memes seuils que A.6.3. L'ancien (0.5, sans palier) valait pour un
+      // indicateur binaire : module deploye ou non.
+      thresholdCompliant: 0.7,
+      thresholdPartial: 0.4,
+      scopeNote:
+        "Humanix couvre uniquement le volet sensibilisation. Les règles de bureau et d'écran propres et le verrouillage automatique des postes restent à la charge de l'organisation.",
     },
     {
       ref: "A.8.7",
@@ -209,9 +224,9 @@ const ISO_27001_2022: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules malware/ransomware déployés",
-          filter: { category: "malware" },
+          source: "saison_tous",
+          label: "Taux de complétion de la saison Ransomware & extorsion",
+          filter: { saison: "ransomware" },
         },
       ],
       scopeNote:
@@ -313,8 +328,10 @@ const NIS2: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion onboarding RH",
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Construire un onboarding cyber (saison Cyber pour les RH)",
+          filter: { saison: "cyber-rh", modules: "01-onboarding-cyber" },
         },
       ],
     },
@@ -451,9 +468,10 @@ const RGPD: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module RGPD",
-          filter: { category: "rgpd" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Données sensibles & RGPD au quotidien",
+          filter: { saison: "donnees-sensibles" },
         },
       ],
     },
@@ -475,18 +493,27 @@ const RGPD: FrameworkMapping = {
 //
 // COUVERTURE DOUBLE pour Humanix :
 //   1. PEDAGOGIQUE (axe principal) : modules MDX qui sensibilisent les utilisateurs
-//      aux mesures qui concernent leur poste de travail. Mesure par
-//      `completion_rate` / `marketplace_modules`.
+//      aux mesures qui concernent leur poste de travail. Mesure par la
+//      completion de la saison ou des modules qui en traitent : `saison_tous`
+//      si la mesure vise tous les utilisateurs, `saison_prescrite` si elle vise
+//      l'equipe qui administre le SI ou les ressources humaines.
 //   2. PLATEFORME (axe complementaire) : conformite de la plateforme Humanix
 //      elle-meme aux mesures (ex: M7 inventaire prives via /superadmin/admins-by-tenant,
-//      M16 MFA, M14 hash scrypt, M36 audit_trail, M37 backup self-host age, etc.).
+//      M14 hash scrypt, M36 audit_trail, M37 backup self-host age, etc.).
 //      Mesure par presence d'artifacts internes (audit_trail filtre, policy interne).
+//      Ce que la plateforme permet ne dit pas ce que l'organisation en fait :
+//      M11 (comptes nominatifs) et M12 (bons droits) restent « non evalues »,
+//      et M16 compte les comptes qui ont vraiment une authentification forte.
+//
+// Jusqu'en decembre 2026, six de ces mesures cherchaient un module marketplace
+// qui n'existe pas, et M11, M12 et M16 affichaient le score de maturite sous un
+// autre libelle.
 //
 // HORS SCOPE assume : mesures qui ne dependent QUE de la config reseau / postes
-// du client (M9 limiter Internet, M25 passerelle Internet, M26 cloisonnement DMZ,
-// M19 outil gestion centralisee parc). Pour celles-la, Humanix fournit la
-// sensibilisation des utilisateurs / admins mais la mise en oeuvre technique
-// reste du cote client.
+// du client (M9 limiter Internet, M19 outil gestion centralisee parc, M20
+// pare-feu local, M22 segmentation, M25 passerelle Internet). Elles gardent leur
+// ligne dans `controls`, sans artefact : sortie de la grille, une preuve deja
+// poussee vers CISO Assistant n'y serait plus jamais corrigee.
 const ANSSI_HG: FrameworkMapping = {
   ref: "ANSSI-HG",
   title: "ANSSI - Guide d'hygiène informatique (v2, 42 mesures)",
@@ -503,22 +530,22 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion modules admin/dev/SOC",
-          filter: { audience: "admin_or_dev" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion de la saison Sécuriser l'administration du SI",
+          filter: { saison: "securiser-administration-si" },
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label:
-            "Saisons techniques déployées (cyber-dev, securiser-administration-si)",
-          filter: { audience: "operationnel" },
+          source: "saison_prescrite",
+          label: "Taux de complétion de la saison Cyber pour les développeurs",
+          filter: { saison: "cyber-dev" },
         },
       ],
       thresholdCompliant: 0.7,
       thresholdPartial: 0.4,
       scopeNote:
-        "Couvre saisons cyber-dev (6 ep), cyber-dirigeants (6 ep), securiser-administration-si (6 ep). Cible le personnel opérationnel SI.",
+        "La saison Cyber pour les développeurs est mesurée à part, pour information.",
     },
     {
       ref: "M2",
@@ -533,7 +560,7 @@ const ANSSI_HG: FrameworkMapping = {
         {
           type: "metric",
           source: "completion_rate",
-          label: "Taux de complétion saisons fondamentales",
+          label: "Taux de complétion de tout le catalogue",
         },
         {
           type: "document",
@@ -575,19 +602,23 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules classification données sensibles déployés",
-          filter: { slug: "classification-donnees" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Connaître son SI (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "01-connaitre-si" },
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison donnees-sensibles",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Données sensibles & RGPD au quotidien",
           filter: { saison: "donnees-sensibles" },
         },
       ],
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
+      scopeNote:
+        "Côté sensibilisation : pourquoi et comment tenir l'inventaire du SI. La liste des informations et des serveurs sensibles et le schéma du réseau restent à établir par l'organisation.",
     },
     {
       ref: "M5",
@@ -649,15 +680,23 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison cyber-rh (onboarding/offboarding)",
-          filter: { saison: "cyber-rh" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion des modules sur l'arrivée et le départ (saison Cyber pour les RH)",
+          filter: {
+            saison: "cyber-rh",
+            modules: "01-onboarding-cyber,02-offboarding",
+          },
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module depart-entreprise-donnees déployé",
-          filter: { slug: "06-depart-entreprise-donnees" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le départ de l'entreprise : que faire des données ? (saison BYOD)",
+          filter: {
+            saison: "byod-perso-pro",
+            modules: "06-depart-entreprise-donnees",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -678,8 +717,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison byod-perso-pro",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison BYOD : la frontière vie pro / vie perso",
           filter: { saison: "byod-perso-pro" },
         },
       ],
@@ -696,15 +736,13 @@ const ANSSI_HG: FrameworkMapping = {
       category: "III. Authentifier et contrôler les accès",
       artifacts: [
         {
-          type: "metric",
-          source: "tenant_score",
-          label:
-            "Comptes nominatifs (User.email unique, pas de comptes partagés)",
+          type: "event_log",
+          source: "audit_trail",
+          label: "Journal d'audit, avec le compte qui agit",
         },
       ],
-      thresholdCompliant: 1.0,
       scopeNote:
-        "★ COUVERT NATIVEMENT. Schéma Prisma : User.email @unique = pas de doublon, pas de compte partagé techniquement possible. Chaque action est tracée à un user nominatif (Event.userId).",
+        "★ Côté plateforme : une adresse e-mail n'ouvre qu'un seul compte, et le journal d'audit enregistre le compte qui agit. Humanix ne voit pas si plusieurs personnes se partagent un compte ou une adresse générique : c'est à vérifier dans la liste des utilisateurs.",
     },
     {
       ref: "M12",
@@ -712,20 +750,14 @@ const ANSSI_HG: FrameworkMapping = {
       category: "III. Authentifier et contrôler les accès",
       artifacts: [
         {
-          type: "metric",
-          source: "tenant_score",
-          label: "Hiérarchie RBAC respectée (canActOn, role-hierarchy.ts)",
-        },
-        {
           type: "event_log",
           source: "audit_trail",
-          label: "Journal des changements de droits",
+          label: "Journal des changements de rôle",
           filter: { type: "USER_ROLE_CHANGED" },
         },
       ],
-      thresholdCompliant: 1.0,
       scopeNote:
-        "★ COUVERT NATIVEMENT. lib/role-hierarchy.ts impose : LEARNER < MANAGER < RSSI < ADMIN < SUPERADMIN. Un MANAGER ne peut pas modifier un ADMIN ni un SUPERADMIN. Toute escalade refusée est auditée.",
+        "★ Côté plateforme : cinq rôles (LEARNER < MANAGER < RSSI < ADMIN < SUPERADMIN). Un rôle ne modifie que les comptes de rang inférieur au sien, et chaque changement de rôle est inscrit au journal d'audit. Humanix ne voit pas les droits accordés sur les autres ressources sensibles de l'organisation.",
     },
     {
       ref: "M13",
@@ -734,9 +766,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules mots de passe / phrases passe",
-          filter: { category: "auth" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison Mots de passe & double authentification",
+          filter: { saison: "mots-de-passe" },
         },
         {
           type: "document",
@@ -748,7 +781,7 @@ const ANSSI_HG: FrameworkMapping = {
       thresholdCompliant: 0.7,
       thresholdPartial: 0.4,
       scopeNote:
-        "Plateforme : lib/password.ts impose min 12 caractères, dérivation scrypt. Pédagogique : modules dédiés dans plusieurs saisons.",
+        "Plateforme : lib/password.ts impose min 12 caractères, dérivation scrypt.",
     },
     {
       ref: "M14",
@@ -772,9 +805,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation mots de passe par défaut déployé",
-          filter: { slug: "credentials-default" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le mot de passe d'usine (saison Objets connectés & maison)",
+          filter: { saison: "iot-maison", modules: "03-mdp-par-defaut" },
         },
         {
           type: "document",
@@ -784,7 +818,7 @@ const ANSSI_HG: FrameworkMapping = {
         },
       ],
       scopeNote:
-        "Plateforme : rotation AUTH_SECRET / clés signature / DB credentials via procédure interne. Pédagogique : modules dédiés.",
+        "Plateforme : rotation AUTH_SECRET / clés signature / DB credentials via procédure interne. Pédagogique : le module porte sur les objets connectés ; changer les mots de passe d'usine des équipements et services de l'organisation reste à sa charge.",
     },
     {
       ref: "M16",
@@ -793,20 +827,25 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "tenant_score",
-          label: "Taux d'utilisateurs MFA actif (TOTP + WebAuthn)",
+          source: "strong_auth_rate",
+          label:
+            "Taux de comptes actifs avec une authentification forte (mot de passe et code TOTP, ou clé d'accès)",
         },
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison mfa / clefs-securite",
-          filter: { saison: "mfa" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules La double authentification et Les passkeys (saison Mots de passe)",
+          filter: {
+            saison: "mots-de-passe",
+            modules: "02-double-auth,06-passkeys",
+          },
         },
       ],
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
       scopeNote:
-        "★ COUVERT NATIVEMENT. Plateforme Humanix supporte TOTP (RFC 6238) + WebAuthn FIDO2 (lib/webauthn.ts). Step-up obligatoire pour /superadmin (clé hardware exigée).",
+        "★ Côté plateforme : code TOTP (RFC 6238) et clés d'accès WebAuthn FIDO2 proposés à tous les comptes, clé exigée pour la console super-admin de Humanix.",
     },
 
     // -------------------------------------------------------------------------
@@ -819,9 +858,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules hygiène poste",
-          filter: { category: "hygiene-poste" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Postes & mises à jour (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "03-postes-maj" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -836,9 +876,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison cles-usb / supports amovibles",
-          filter: { category: "supports-amovibles" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module La clé USB trouvée sur le parking (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "01-cle-usb-trouvee" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -856,14 +897,9 @@ const ANSSI_HG: FrameworkMapping = {
       ref: "M20",
       name: "Activer et configurer le pare-feu local des postes de travail",
       category: "IV. Sécuriser les postes",
-      artifacts: [
-        {
-          type: "metric",
-          source: "marketplace_modules",
-          label: "Module pare-feu local déployé",
-          filter: { slug: "pare-feu-local" },
-        },
-      ],
+      artifacts: [],
+      scopeNote:
+        "Hors scope Humanix : le pare-feu des postes se règle avec l'outillage du client (GPO, MDM, etc.), et aucun module n'en traite.",
     },
     {
       ref: "M21",
@@ -872,10 +908,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
+          source: "saison_tous",
           label:
-            "Taux complétion modules chiffrement disque / FileVault / BitLocker",
-          filter: { category: "chiffrement" },
+            "Taux de complétion du module Chiffrer un fichier sensible (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "04-chiffrer-fichiers" },
         },
       ],
       thresholdCompliant: 0.5,
@@ -900,9 +936,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules Wi-Fi public + quishing",
-          filter: { category: "wifi" },
+          source: "saison_tous",
+          label: "Taux de complétion de la saison Wi-Fi & connexions douteuses",
+          filter: { saison: "wifi-reseaux" },
         },
         {
           type: "event_log",
@@ -921,9 +957,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules sensibilisation HTTPS/TLS/SSH déployés",
-          filter: { category: "protocoles" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Le cadenas qui rassure à tort (saison Naviguer sans se faire avoir)",
+          filter: { saison: "navigation-web", modules: "01-https-cadenas" },
         },
         {
           type: "document",
@@ -970,10 +1007,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
+          source: "saison_prescrite",
           label:
-            "Taux complétion module poste-admin-dedie (saison securiser-administration-si)",
-          filter: { slug: "01-poste-admin-dedie" },
+            "Taux de complétion du module Le poste dédié à l'administration (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "01-poste-admin-dedie",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -986,9 +1026,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module cloisonnement-reseau-admin",
-          filter: { slug: "04-cloisonnement-reseau-admin" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Cloisonner le réseau d'administration (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "04-cloisonnement-reseau-admin",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1001,9 +1045,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion module audit-comptes-privilegies",
-          filter: { slug: "06-audit-comptes-privilegies" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion du module Revue trimestrielle des comptes privilégiés (saison Sécuriser l'administration du SI)",
+          filter: {
+            saison: "securiser-administration-si",
+            modules: "06-audit-comptes-privilegies",
+          },
         },
         {
           type: "event_log",
@@ -1015,8 +1063,7 @@ const ANSSI_HG: FrameworkMapping = {
       ],
       thresholdCompliant: 0.6,
       thresholdPartial: 0.3,
-      scopeNote:
-        "Plateforme : hiérarchie RBAC stricte (cf. M12). Pédagogique : module dédié.",
+      scopeNote: "Plateforme : hiérarchie RBAC stricte (cf. M12).",
     },
 
     // -------------------------------------------------------------------------
@@ -1029,9 +1076,13 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison nomadisme / mobilité",
-          filter: { category: "mobilite" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules Mon laptop oublié dans le train et Le voisin de TGV qui regarde l'écran (saison Télétravail & nomadisme)",
+          filter: {
+            saison: "teletravail",
+            modules: "02-laptop-train,06-shoulder-surfing",
+          },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1044,9 +1095,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Modules sensibilisation chiffrement transit / TLS",
-          filter: { category: "chiffrement-transit" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Chiffrer un fichier sensible (saison USB, cloud & stockage de données)",
+          filter: { saison: "stockage-cloud", modules: "04-chiffrer-fichiers" },
         },
       ],
     },
@@ -1057,9 +1109,10 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion modules VPN / Wi-Fi public",
-          filter: { category: "teletravail" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion des modules Le Wi-Fi de la gare et VPN d'entreprise (saison Télétravail & nomadisme)",
+          filter: { saison: "teletravail", modules: "01-wifi-gare,04-vpn" },
         },
       ],
       thresholdCompliant: 0.6,
@@ -1072,8 +1125,9 @@ const ANSSI_HG: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux complétion saison byod-perso-pro",
+          source: "saison_tous",
+          label:
+            "Taux de complétion de la saison BYOD : la frontière vie pro / vie perso",
           filter: { saison: "byod-perso-pro" },
         },
       ],
@@ -1098,9 +1152,10 @@ const ANSSI_HG: FrameworkMapping = {
         },
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "Module sensibilisation mises à jour utilisateurs",
-          filter: { slug: "mises-a-jour-poste" },
+          source: "saison_tous",
+          label:
+            "Taux de complétion du module Postes & mises à jour (saison Les mesures d'hygiène ANSSI)",
+          filter: { saison: "hygiene-anssi", modules: "03-postes-maj" },
         },
       ],
       scopeNote:
@@ -1261,6 +1316,10 @@ const ANSSI_HG: FrameworkMapping = {
         "Outil de gestion centralisée du parc : MDM/GPO/Ansible/Jamf côté client",
     },
     {
+      ref: "M20",
+      reason: "Pare-feu local des postes : GPO/MDM côté client",
+    },
+    {
       ref: "M22",
       reason:
         "Segmentation réseau / VLANs : dépend de la topologie réseau client",
@@ -1304,9 +1363,10 @@ const NIST_CSF: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Complétion - admins/managers",
-          filter: { role: "ADMIN_OR_MANAGER" },
+          source: "saison_prescrite",
+          label:
+            "Taux de complétion de la saison Sécuriser l'administration du SI",
+          filter: { saison: "securiser-administration-si" },
         },
       ],
     },
@@ -1323,13 +1383,31 @@ const NIST_CSF: FrameworkMapping = {
 // ---------------------------------------------------------------------------
 // SAPIN II - Loi 2016-1691 du 9 decembre 2016 (anti-corruption)
 // Article 17 : 8 mesures obligatoires a partir de 500 salaries ET au-dela de
-// 100 M€ de CA, seul ou en groupe (les deux seuils se cumulent).
-// Humanix couvre le pilier formation/sensibilisation (mesure 6)
-// ainsi que tout l'aspect "fraude au president" / "faux fournisseur" / vishing
-// qui sont les vecteurs typiques de la corruption ciblee par la loi.
+// 100 M€ de CA, seul ou en groupe (les deux seuils se cumulent). Depuis juin
+// 2025, aussi les exploitants de terminaux a conteneurs, sans seuil (loi
+// 2025-532, article 54).
 //
-// Sanctions personne morale : jusqu'a 1 M€. Controles AFA (Agence francaise
-// anticorruption). Differenciant ENORME en France vs concurrents US.
+// Humanix n'en apporte qu'UNE : la formation (mesure 6), par la saison
+// Anti-corruption, jugee sur les personnes a qui elle est prescrite.
+//
+// Jusqu'en decembre 2026 la grille en jugeait quatre, avec des donnees de
+// cybersecurite : la maturite cyber pour la cartographie (3), la completion de
+// tout le catalogue pour la formation (6), les certificats pour le regime
+// disciplinaire (7), le signalement d'hameconnage pour le controle interne
+// (8). Aucune ne dit rien de la corruption. La fraude au president, qu'elle
+// citait comme preuve, est une escroquerie dont l'entreprise est victime.
+//
+// Les mesures 3, 7 et 8 restent dans `controls`, sans artefact, au lieu de
+// passer dans `outOfScope` : une preuve deja poussee vers CISO Assistant n'est
+// corrigee que si sa mesure est encore poussee. Sortie de la grille, elle
+// resterait « approuvee » chez le client.
+//
+// Ne pas renommer ces mesures : leur nom est celui des preuves chez le client
+// (cf. cleDeNom dans lib/ciso-assistant/client.ts).
+//
+// Sources : texte de la loi, et recommandations de l'Agence francaise
+// anticorruption (avis NOR ECOZ2035293V) : public a former (180, 189),
+// programme (193), indicateurs (199), controle interne (317 et suivants).
 // ---------------------------------------------------------------------------
 const SAPIN2: FrameworkMapping = {
   ref: "SAPIN2",
@@ -1340,97 +1418,55 @@ const SAPIN2: FrameworkMapping = {
     {
       ref: "art-17-II-3",
       name: "Cartographie des risques de corruption (volet humain)",
-      category: "Mesure 3 - Cartographie risques",
-      artifacts: [
-        {
-          type: "metric",
-          source: "tenant_score",
-          label: "Score de risque humain - exposition fraude/corruption",
-        },
-        {
-          type: "report",
-          source: "compliance_report",
-          label: "Rapport conformité (cas fraude-president, vishing exec)",
-        },
-      ],
-      thresholdCompliant: 0.7,
-      thresholdPartial: 0.4,
+      category: "Mesure 3 - Cartographie des risques",
+      artifacts: [],
       scopeNote:
-        "Humanix mappe le volet humain (manipulation, ingénierie sociale, fraude au président). " +
-        "Le volet financier/comptable reste à la charge des outils GRC dédiés (CISO Assistant, Eramba).",
+        "La cartographie des risques de corruption est propre à chaque entreprise (activités, pays, " +
+        "tiers) et Humanix ne l'établit pas. C'est elle qui désigne les personnes exposées, donc les " +
+        "groupes à qui prescrire la saison Anti-corruption.",
     },
     {
       ref: "art-17-II-6",
       name: "Dispositif de formation des cadres et personnels exposés",
-      category: "Mesure 6 - Formation (PILIER HUMANIX)",
+      category: "Mesure 6 - Formation",
       artifacts: [
         {
           type: "metric",
-          source: "completion_rate",
-          label: "Taux de complétion saison fraude-president",
+          source: "saison_prescrite",
+          label: "Taux de complétion de la saison Anti-corruption (Sapin II)",
+          filter: { saison: "sapin2-conformite" },
         },
         {
-          type: "metric",
-          source: "completion_rate",
-          label:
-            "Taux de complétion modules ingénierie sociale (phishing/vishing)",
-        },
-        {
-          type: "document",
-          source: "user_certificates",
-          label: "Certificats individuels de formation (preuve AFA)",
-        },
-        {
-          type: "event_log",
-          source: "audit_trail",
-          label: "Journal des complétions par utilisateur exposé",
-          filter: { type: "module.completed" },
+          type: "report",
+          source: "suivi_par_groupe",
+          label: "Suivi par groupe, avec la liste nominative en CSV",
         },
       ],
       thresholdCompliant: 0.8,
       thresholdPartial: 0.5,
       scopeNote:
-        "ARTICLE CENTRAL POUR HUMANIX. La saison 'fraude-president' (6 modules : " +
-        "mécanisme, faux virement, changement RIB, deepfake vocal, double validation, " +
-        "cas Pathé) est le coeur du dispositif Sapin II côté sensibilisation. " +
-        "Modules complémentaires : phishing ciblé exec, vishing 'fake CFO'.",
+        "Mesuré sur la saison Anti-corruption : cadeaux, conflits d'intérêts, paiements de " +
+        "facilitation, tiers, alerte interne, corruption visant les accès et les données. Reste à " +
+        "l'entreprise de présenter son propre code de conduite et son dispositif d'alerte, que " +
+        "l'Agence française anticorruption place aussi au programme.",
     },
     {
       ref: "art-17-II-7",
       name: "Régime disciplinaire (preuve de connaissance du régime)",
       category: "Mesure 7 - Sanction disciplinaire",
-      artifacts: [
-        {
-          type: "document",
-          source: "user_certificates",
-          label:
-            "Acceptation traçable de la charte cyber + fraude (timestamp + signature électronique)",
-        },
-      ],
+      artifacts: [],
       scopeNote:
-        "Humanix fournit la trace tamper-proof que l'utilisateur a complété la formation et " +
-        "accepte le code de conduite. Élément de preuve devant l'AFA en cas de contestation " +
-        "de sanction disciplinaire pour fraude.",
+        "Le régime disciplinaire relève de l'entreprise. Humanix n'enregistre ni son code de " +
+        "conduite ni l'acceptation de ce code.",
     },
     {
       ref: "art-17-II-8",
       name: "Dispositif de contrôle et évaluation interne des mesures",
       category: "Mesure 8 - Contrôle interne",
-      artifacts: [
-        {
-          type: "metric",
-          source: "phishing_report_rate",
-          label: "Taux de signalement phishing (= efficacité de la formation)",
-        },
-        {
-          type: "report",
-          source: "compliance_report",
-          label:
-            "Rapport tendance trimestriel (évolution du score d'exposition)",
-        },
-      ],
-      thresholdCompliant: 0.6,
-      thresholdPartial: 0.3,
+      artifacts: [],
+      scopeNote:
+        "Ce contrôle porte sur l'ensemble des mesures et revient à l'entreprise. Humanix n'y " +
+        "apporte que le suivi de la formation (mesure 6).",
     },
   ],
   outOfScope: [
@@ -1557,7 +1593,7 @@ const SOC2: FrameworkMapping = {
         {
           type: "metric",
           source: "completion_rate",
-          label: "Taux d'engagement sensibilisation",
+          label: "Taux de complétion de tout le catalogue",
         },
       ],
       thresholdCompliant: 0.7,
@@ -1701,13 +1737,13 @@ const SOC2: FrameworkMapping = {
       artifacts: [
         {
           type: "metric",
-          source: "marketplace_modules",
-          label: "MFA TOTP + WebAuthn FIDO2 + step-up auth admin",
-          filter: { category: "auth" },
+          source: "strong_auth_rate",
+          label:
+            "Taux de comptes actifs avec une authentification forte (mot de passe et code TOTP, ou clé d'accès)",
         },
       ],
       scopeNote:
-        "★ COUVERT NATIVEMENT. Auth.js v5, MFA obligatoire admins, WebAuthn pour SUPERADMIN, scrypt RFC 7914 pour les MDP.",
+        "★ Côté plateforme : Auth.js v5, code TOTP et clés d'accès WebAuthn proposés à tous les comptes, clé exigée pour la console super-admin de Humanix, mots de passe dérivés par scrypt (RFC 7914).",
     },
     {
       ref: "CC6.2",
@@ -2007,6 +2043,13 @@ export function statusFromMetric(
   )
     return "partial";
   return "non_compliant";
+}
+
+/** Vrai si l'indicateur porte sur une saison, et non sur tout le catalogue. */
+export function estIndicateurDeSaison(artifact: ArtifactSource): boolean {
+  return (
+    artifact.source === "saison_prescrite" || artifact.source === "saison_tous"
+  );
 }
 
 /**

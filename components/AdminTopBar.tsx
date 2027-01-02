@@ -20,56 +20,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminSearchTrigger } from "@/components/admin/AdminSearchBox";
+import { filDeLaConsole, type Maillon } from "@/lib/admin/fil-ariane";
 
 type Props = {
   // Conservé dans la signature pour rétro-compat layout.tsx, mais non utilisé.
   user?: { name?: string; email?: string };
 };
-
-// Mapping segment URL -> libellé humain pour le breadcrumb.
-// Les CLES sont des segments d'URL (les dossiers de app/admin) : elles ne
-// prennent jamais d'accent. Seuls les libellés, à droite, sont du texte.
-// Si non trouvé, on capitalize le segment brut.
-const SEGMENT_LABELS: Record<string, string> = {
-  admin: "Console",
-  business: "Impact business",
-  utilisateurs: "Utilisateurs",
-  modules: "Modules",
-  challenge: "Challenges",
-  phishing: "Phishing",
-  contributions: "Contributions",
-  "conformite-nis2": "Pack NIS2",
-  incidents: "Cyber-Réflexe",
-  etablissements: "Établissements",
-  "api-keys": "API Keys",
-  integrations: "Webhooks",
-  moderation: "Modération",
-  anecdotes: "Anecdotes",
-  generer: "Générer",
-  personalize: "Personnaliser",
-  new: "Nouveau",
-};
-
-function buildBreadcrumb(pathname: string): { label: string; href: string }[] {
-  const segments = pathname.split("/").filter(Boolean);
-  const items: { label: string; href: string }[] = [];
-  let currentHref = "";
-  for (const seg of segments) {
-    currentHref += `/${seg}`;
-    // Skip les segments dynamiques [id] qui sont en réalité des UUIDs/slugs
-    const label =
-      SEGMENT_LABELS[seg] ??
-      (seg.length > 20
-        ? seg.slice(0, 8) + "…"
-        : seg.charAt(0).toUpperCase() + seg.slice(1));
-    items.push({ label, href: currentHref });
-  }
-  // Sur /admin pur, on ajoute "Tableau de bord" implicite
-  if (pathname === "/admin") {
-    items.push({ label: "Tableau de bord", href: "/admin" });
-  }
-  return items;
-}
 
 // =============================================================================
 // Composant principal
@@ -77,7 +33,7 @@ function buildBreadcrumb(pathname: string): { label: string; href: string }[] {
 
 export default function AdminTopBar(_props: Props) {
   const pathname = usePathname() ?? "/admin";
-  const breadcrumb = buildBreadcrumb(pathname);
+  const breadcrumb = filDeLaConsole(pathname);
 
   // Burger mobile : déclenche un event qui ouvre le drawer de la sidebar
   const toggleSidebar = () => {
@@ -118,7 +74,7 @@ export default function AdminTopBar(_props: Props) {
 // Sous-composants
 // =============================================================================
 
-function Breadcrumb({ items }: { items: { label: string; href: string }[] }) {
+function Breadcrumb({ items }: { items: Maillon[] }) {
   return (
     <nav
       aria-label="Fil d'Ariane"
@@ -126,8 +82,13 @@ function Breadcrumb({ items }: { items: { label: string; href: string }[] }) {
     >
       {items.map((item, i) => {
         const isLast = i === items.length - 1;
+        // Le rang entre dans la clé : sur /admin, « Console » et « Tableau de
+        // bord » mènent à la même adresse, le href seul ne les distingue pas.
         return (
-          <span key={item.href} className="flex items-center gap-1.5 min-w-0">
+          <span
+            key={`${i}:${item.href}`}
+            className="flex items-center gap-1.5 min-w-0"
+          >
             {i > 0 && (
               <span
                 aria-hidden="true"

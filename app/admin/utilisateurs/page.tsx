@@ -9,6 +9,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Role } from "@prisma/client";
+import { AUTHENTIFICATION_FORTE } from "@/lib/conformite/authentification-forte";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import UsersTable from "@/components/UsersTable";
 import InviteUserForm from "@/components/InviteUserForm";
@@ -18,10 +19,12 @@ import RequestImpersonationForm from "@/components/admin/RequestImpersonationFor
 import ActiveImpersonationsList from "@/components/admin/ActiveImpersonationsList";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth déjà appliquée).
   const session = await auth();
   // Resout le tenant ACTIF (sous-domaine + membership) plutot que d'utiliser
@@ -31,7 +34,7 @@ export default async function AdminUsersPage() {
   const currentUserId = session!.user.id as string;
   const currentUserRole = session!.user.role as Role;
 
-  const [users, allGroups] = await Promise.all([
+  const [users, allGroups, comptesForts] = await Promise.all([
     db.user.findMany({
       where: { tenantId },
       include: {
@@ -51,7 +54,12 @@ export default async function AdminUsersPage() {
       orderBy: { name: "asc" },
       select: { id: true, name: true, emoji: true, color: true },
     }),
+    db.user.findMany({
+      where: { tenantId, ...AUTHENTIFICATION_FORTE },
+      select: { id: true },
+    }),
   ]);
+  const forts = new Set(comptesForts.map((u) => u.id));
 
   const totalEpisodes = await db.episode.count({
     where: { isPublished: true },
@@ -81,6 +89,7 @@ export default async function AdminUsersPage() {
       lastActivity: lastActivity ? formatRelative(lastActivity) : null,
       mfaEnabled: u.mfaEnabled,
       mfaForced: u.mfaForced,
+      strongAuth: forts.has(u.id),
       isLocked: u.lockedUntil ? u.lockedUntil.getTime() > now : false,
       hasPassword: !!u.passwordHash,
       groupIds: u.groups.map((ug) => ug.group.id),
@@ -97,7 +106,8 @@ export default async function AdminUsersPage() {
   const adminCount = enriched.filter(
     (u) => u.role === "ADMIN" || u.role === "SUPERADMIN" || u.role === "RSSI",
   ).length;
-  const mfaCount = enriched.filter((u) => u.mfaEnabled).length;
+  // Le chiffre de la grille de conformite (lib/grc-metrics.ts), au meme calcul.
+  const strongCount = enriched.filter((u) => u.isActive && u.strongAuth).length;
   const suspendedCount = enriched.length - activeCount;
 
   return (
@@ -119,9 +129,9 @@ export default async function AdminUsersPage() {
           />
           <StatCard label="Admins / RSSI" value={adminCount} />
           <StatCard
-            label="2FA activée"
-            value={mfaCount}
-            accent={mfaCount === enriched.length ? "emerald" : undefined}
+            label="Authentification forte"
+            value={strongCount}
+            accent={strongCount === activeCount ? "emerald" : undefined}
           />
         </div>
 

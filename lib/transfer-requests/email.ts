@@ -18,6 +18,8 @@
 export type TransferRequestEmailContext = {
   requestedByUserName: string;
   requestedByTenantName: string;
+  /** Role choisi a l'invitation, deja mis en mots (cf. libelleRole). */
+  roleLabel: string;
   personalMessage: string | null;
   acceptUrl: string;
   rejectUrl: string;
@@ -58,7 +60,8 @@ ${personal}
 <li>Votre compte actuel ne sera pas dupliqué - votre email et votre mot de passe restent les mêmes.</li>
 <li>Vos progrès, certificats et badges sont conservés.</li>
 <li>Vous accéderez désormais aux saisons et règles définies par <strong>${escapeHtml(ctx.requestedByTenantName)}</strong>.</li>
-<li>Vous pouvez accepter <em>ou</em> refuser sans aucune conséquence sur votre compte actuel.</li>
+<li>Votre rôle dans cet espace sera <strong>${escapeHtml(ctx.roleLabel)}</strong>. Vous quittez votre espace actuel : les rôles et les groupes que vous y aviez ne sont pas conservés.</li>
+<li>Vous êtes libre d'accepter <em>ou</em> de refuser : un refus ne change rien à votre compte actuel.</li>
 </ul>
 <p style="text-align:center;margin:32px 0">
 <a href="${ctx.acceptUrl}" style="background:#0B3D91;color:#FFF;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:12px;display:inline-block">Accepter le rattachement</a>
@@ -95,7 +98,8 @@ export function renderTransferRequestText(
     "- Votre compte actuel ne sera pas dupliqué (email + mot de passe inchangés).",
     "- Vos progrès, certificats et badges sont conservés.",
     `- Vous accéderez désormais aux saisons et règles de ${ctx.requestedByTenantName}.`,
-    "- Vous pouvez accepter OU refuser sans conséquence sur votre compte actuel.",
+    `- Votre rôle dans cet espace sera ${ctx.roleLabel}. Vous quittez votre espace actuel : les rôles et les groupes que vous y aviez ne sont pas conservés.`,
+    "- Vous êtes libre d'accepter OU de refuser : un refus ne change rien à votre compte actuel.",
     "",
     `Accepter :  ${ctx.acceptUrl}`,
     `Refuser  :  ${ctx.rejectUrl}`,

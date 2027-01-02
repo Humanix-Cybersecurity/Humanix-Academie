@@ -25,6 +25,7 @@ import {
 } from "@/prisma/seed-data-loader";
 import { getCatalogReport, type CatalogReport } from "@/lib/catalog-runner";
 import { ReseedCatalogForm } from "./ReseedCatalogForm";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 /**
  * Fallback in-process (résolution bundlée) si le sous-process tsx échoue.
@@ -47,6 +48,7 @@ function buildInProcessReport(): CatalogReport {
 export const dynamic = "force-dynamic";
 
 export default async function SuperadminCatalogPage() {
+  await exigerSuperAdmin();
   // Counts actuels en BDD
   const [saisonsInDb, episodesInDb, badgesInDb, shopItemsInDb, lastReseed] =
     await Promise.all([

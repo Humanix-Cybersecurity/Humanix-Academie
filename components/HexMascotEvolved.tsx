@@ -247,7 +247,7 @@ export function LevelProgressBar({ xp }: { xp: number }) {
             {xpNeededForNext} XP pour le niveau {next.id}
           </span>
         ) : (
-          <span className="text-purple-600 font-bold">
+          <span className="text-purple-600 dark:text-purple-300 font-bold">
             Niveau max atteint 🏆
           </span>
         )}

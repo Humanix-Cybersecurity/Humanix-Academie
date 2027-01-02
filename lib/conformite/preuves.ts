@@ -36,6 +36,7 @@
 
 import { STATUTS, type StatutEtape } from "@/lib/conformite-rgpd/catalogue";
 import { dateParis } from "@/lib/date-paris";
+import { mesurerSaison } from "@/lib/conformite/saison-prescrite";
 import { db } from "@/lib/db";
 import { preuveDuContrat } from "@/lib/legal/contrat-sous-traitance";
 import {
@@ -44,6 +45,7 @@ import {
   type GrcMetrics,
 } from "@/lib/grc-metrics";
 import {
+  estIndicateurDeSaison,
   isDocumentaryOnly,
   statusFromMetric,
   type ArtifactSource,
@@ -137,6 +139,10 @@ export function statutDeLaPiece(
   }
 }
 
+/** Le premier indicateur d'un controle decide ; les suivants sont affiches. */
+const indicateurQuiDecide = (control: ControlMapping) =>
+  control.artifacts.find((a) => a.type === "metric");
+
 /**
  * Statut d'un controle. Un indicateur, s'il y en a un, decide. Sinon un
  * controle purement documentaire prend le meilleur statut de ses pieces. Tout
@@ -147,7 +153,7 @@ export function evaluerControle(
   metrics: GrcMetrics,
   pieces: PiecesOrganisation,
 ): { status: EvidenceStatus; score: number | null } {
-  const indicateur = control.artifacts.find((a) => a.type === "metric");
+  const indicateur = indicateurQuiDecide(control);
   const score = indicateur ? resolveMetricValue(indicateur, metrics) : null;
   if (indicateur && score !== null)
     return { status: statusFromMetric(score, control), score };
@@ -200,6 +206,83 @@ export function noteDesPieces(
   return phrases.length > 0 ? phrases.join(" ") : null;
 }
 
+/**
+ * La phrase qui dit quelle saison a ete mesuree, et sur qui, ou pourquoi elle
+ * ne l'a pas ete. Elle reprend le libelle de l'indicateur : la console montre
+ * cette note sans la liste des artefacts. Null si ce n'est pas une saison qui
+ * decide du statut du controle.
+ */
+export function noteDeLaSaison(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+): string | null {
+  const indicateur = indicateurQuiDecide(control);
+  if (!indicateur || !estIndicateurDeSaison(indicateur)) return null;
+  const nonEvalue = (raison: string) =>
+    `${indicateur.label} : non évalué, ${raison}.`;
+  const suivi = metrics.prescribedSeasons[String(indicateur.filter?.saison)];
+  if (!suivi) return nonEvalue("saison absente du catalogue de l'organisation");
+  if (!suivi.active) return nonEvalue("saison désactivée par l'organisation");
+  if (suivi.episodes === 0) return nonEvalue("saison sans module publié");
+  const { people, modules, completed } = mesurerSaison(indicateur, suivi);
+  if (modules === 0) return nonEvalue("module absent de la saison");
+  const tous = indicateur.source === "saison_tous";
+  if (people === 0)
+    return nonEvalue(
+      suivi.targeted && !tous
+        ? "saison prescrite à des groupes sans compte actif d'apprenant ou d'encadrement"
+        : "aucun compte actif à former",
+    );
+  const calcule = (sur: string) =>
+    `${indicateur.label}, calculé sur ${sur} (${people} personne${people > 1 ? "s" : ""}, modules terminés : ${completed} sur ${people * modules}).`;
+  if (tous)
+    return calcule(
+      suivi.targeted
+        ? "toute l'organisation, même si la saison n'est prescrite qu'à certains groupes"
+        : "toute l'organisation",
+    );
+  return suivi.targeted
+    ? calcule("les groupes à qui la saison est prescrite")
+    : `${calcule("toute l'organisation, car la saison n'est prescrite à aucun groupe")} La prescrire aux seules personnes concernées limite le calcul à ce public.`;
+}
+
+/**
+ * La phrase qui dit combien de comptes ont une authentification forte, et ce
+ * que ce compte ne dit pas. Null si ce n'est pas elle qui decide du statut.
+ */
+export function noteDeLAuthentificationForte(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+): string | null {
+  const indicateur = indicateurQuiDecide(control);
+  if (indicateur?.source !== "strong_auth_rate") return null;
+  const { activeAccounts, strongAccounts } = metrics.strongAuth;
+  if (activeAccounts === 0)
+    return `${indicateur.label} : non évalué, aucun compte actif.`;
+  return `${indicateur.label}, calculé sur tous les comptes actifs, administration comprise : ${strongAccounts} sur ${activeAccounts}. Un code TOTP sans mot de passe n'est pas compté : il vient après un lien reçu par e-mail ou un compte externe, et le lien comme le code sont des choses que l'on possède, pas deux facteurs différents. Reste la protection de la messagerie ou du compte externe par lequel on entre, que Humanix ne voit pas.`;
+}
+
+/**
+ * La note de portee d'un controle, suivie de ce qui dit d'ou vient son
+ * statut. L'ecran, l'export et CISO Assistant racontent la meme chose.
+ */
+export function noteDuControle(
+  control: ControlMapping,
+  metrics: GrcMetrics,
+  pieces: PiecesOrganisation,
+): string | undefined {
+  return (
+    [
+      control.scopeNote,
+      noteDesPieces(control, pieces),
+      noteDeLaSaison(control, metrics),
+      noteDeLAuthentificationForte(control, metrics),
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined
+  );
+}
+
 /** Une preuve de l'export : un controle, son statut, ses pieces. */
 export type Preuve = {
   control_ref: string;
@@ -236,9 +319,7 @@ export function construirePreuves(opts: {
     .filter((c) => !controlsFilter || controlsFilter.has(c.ref))
     .map((control) => {
       const { status, score } = evaluerControle(control, metrics, pieces);
-      const note = [control.scopeNote, noteDesPieces(control, pieces)]
-        .filter(Boolean)
-        .join(" ");
+      const note = noteDuControle(control, metrics, pieces);
 
       const artifacts = control.artifacts.map((a) => {
         const value =

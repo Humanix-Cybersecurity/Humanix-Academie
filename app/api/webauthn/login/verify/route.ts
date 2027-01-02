@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   if (!cookieValue) {
     return NextResponse.json({ error: "Challenge expire." }, { status: 400 });
   }
-  const env = verifyChallenge(cookieValue);
+  const env = verifyChallenge(cookieValue, "webauthn-connexion");
   if (!env || env.userId !== user.id) {
     return NextResponse.json({ error: "Challenge invalide." }, { status: 400 });
   }

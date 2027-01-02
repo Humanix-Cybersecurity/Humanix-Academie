@@ -520,8 +520,8 @@ export default function DpoLandingPage() {
             Tu es DPO ? On t'écoute.
           </h2>
           <p className="opacity-90 mb-6 max-w-xl mx-auto text-base sm:text-lg leading-relaxed relative">
-            Que tu sois interne dans une PME, mutualisé sur plusieurs
-            structures, ou consultant indépendant - ta voix oriente la roadmap
+            Que tu exerces en interne dans une PME, en mutualisation sur
+            plusieurs structures, ou à ton compte - ta voix oriente la roadmap
             espace DPO. Démo dédiée 30 min, sans pression commerciale.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center relative">

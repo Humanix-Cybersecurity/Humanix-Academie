@@ -10,10 +10,12 @@ import { db } from "@/lib/db";
 import type { RecyfProfil } from "@/lib/nis2/recyf";
 import DiagnosticRecyfForm from "@/components/nis2/DiagnosticRecyfForm";
 import { saveRecyfAssessment } from "../actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function EvaluerRecyfPage() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
 
   const existing = await db.recyfAssessment.findUnique({ where: { tenantId } });

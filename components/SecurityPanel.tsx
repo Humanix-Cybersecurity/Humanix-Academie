@@ -557,7 +557,7 @@ function MfaSection({
 // ===========================================================================
 // TotpEnrollmentBox - QR code + URI + secret en saisie manuelle (fallback)
 // ===========================================================================
-function TotpEnrollmentBox({
+export function TotpEnrollmentBox({
   secret,
   otpauthUri,
   email,

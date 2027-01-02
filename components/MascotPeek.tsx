@@ -33,7 +33,7 @@ const MESSAGES: {
   },
   {
     match: (p) => p.startsWith("/tarifs"),
-    text: "Pas sûr de l'offre ? Faites mon audit gratuit pour une reco perso.",
+    text: "Un doute sur l'offre ? Faites mon audit gratuit pour une reco perso.",
     cta: { label: "Faire l'audit (5 min)", href: "/audit-flash" },
   },
   {

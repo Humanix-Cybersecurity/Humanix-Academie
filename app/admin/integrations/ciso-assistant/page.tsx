@@ -21,6 +21,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { SUPPORTED_FRAMEWORKS } from "@/lib/mapping-grc";
 import CisoSyncForm from "./CisoSyncForm";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ const TEST_STATUS_LABELS: Record<string, string> = {
 };
 
 export default async function CisoAssistantAdminPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user)
     redirect("/connexion?next=/admin/integrations/ciso-assistant");

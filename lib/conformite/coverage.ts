@@ -12,7 +12,7 @@ import {
   AUCUNE_PIECE,
   chargerPieces,
   evaluerControle,
-  noteDesPieces,
+  noteDuControle,
   type PiecesOrganisation,
 } from "@/lib/conformite/preuves";
 import {
@@ -89,18 +89,13 @@ export function frameworkCoverage(
   const fw = FRAMEWORKS[ref];
   const controls: ControlCoverage[] = fw.controls.map((control) => {
     const { status, score } = evaluerControle(control, metrics, pieces);
-    // La note dit aussi d'où vient le statut : l'écran et l'export
-    // racontent la même chose.
-    const note = [control.scopeNote, noteDesPieces(control, pieces)]
-      .filter(Boolean)
-      .join(" ");
     return {
       ref: control.ref,
       name: control.name,
       category: control.category,
       status,
       score,
-      scopeNote: note || undefined,
+      scopeNote: noteDuControle(control, metrics, pieces),
     };
   });
 

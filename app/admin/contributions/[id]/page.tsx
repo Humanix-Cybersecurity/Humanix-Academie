@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import ModuleEditor from "@/components/marketplace/ModuleEditor";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function EditContributionPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerAdministration();
   const session = await auth();
   const userId = session!.user.id as string;
 

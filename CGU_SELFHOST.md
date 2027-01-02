@@ -45,7 +45,7 @@ Le **support communautaire gratuit** est disponible sur :
 
 Si vous avez besoin de **support contractualisé** (SLA, hotline, audit,
 RSSI externalisé), souscrivez à une offre Cloud payante ou Enterprise
-sur [humanix-cybersecurity.fr/tarifs](https://humanix-cybersecurity.fr/tarifs),
+sur [humanix-academie.fr/tarifs](https://humanix-academie.fr/tarifs),
 ou contactez-nous à <contact@humanix-cybersecurity.fr>.
 
 ---
@@ -141,15 +141,15 @@ avocat compétent.
 
 Si vous avez besoin de :
 
-| Besoin                                       | Où aller                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| Hébergement managé                           | [Cloud Humanix Starter/Pro](https://humanix-cybersecurity.fr/tarifs) |
-| Modules pédagogiques avancés (catalogue 30+) | Plans Cloud payants                                                  |
-| Phishing simulé avec infrastructure          | Plan Cloud Pro                                                       |
-| Pack NIS2 turnkey clé en main                | Plan Cloud Pro                                                       |
-| SSO entreprise (SAML, SCIM avancé)           | Plan Cloud Pro / Enterprise                                          |
-| Audit cyber, formation, RSSI externalisé     | <contact@humanix-cybersecurity.fr> (services)                        |
-| Licence commerciale alternative à l'AGPL     | <contact@humanix-cybersecurity.fr>                                   |
+| Besoin                                       | Où aller                                                        |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| Hébergement managé                           | [Cloud Humanix Starter/Pro](https://humanix-academie.fr/tarifs) |
+| Modules pédagogiques avancés (catalogue 30+) | Plans Cloud payants                                             |
+| Phishing simulé avec infrastructure          | Plan Cloud Pro                                                  |
+| Pack NIS2 turnkey clé en main                | Plan Cloud Pro                                                  |
+| SSO entreprise (SAML, SCIM avancé)           | Plan Cloud Pro / Enterprise                                     |
+| Audit cyber, formation, RSSI externalisé     | <contact@humanix-cybersecurity.fr> (services)                   |
+| Licence commerciale alternative à l'AGPL     | <contact@humanix-cybersecurity.fr>                              |
 
 ---
 
@@ -159,7 +159,7 @@ Pour toute question :
 
 - **Communauté** : GitHub Discussions
 - **Bug reproductible** : GitHub Issues
-- **Sécurité** : <security@humanix-cybersecurity.fr> (PGP recommandé)
+- **Sécurité** : <security@humanix-cybersecurity.fr>
 - **Questions juridiques / commerciales** : <contact@humanix-cybersecurity.fr>
 
 ---

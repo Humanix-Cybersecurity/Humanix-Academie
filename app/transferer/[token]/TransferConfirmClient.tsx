@@ -13,11 +13,17 @@ import { acceptTransfer, rejectTransfer } from "./actions";
 type Props = {
   token: string;
   tenantName: string;
+  /** La page de connexion de cette instance (lib/auth.ts, getSignInPath). */
+  signInPath: string;
 };
 
 type Result = { kind: "ok" | "err"; message: string } | null;
 
-export default function TransferConfirmClient({ token, tenantName }: Props) {
+export default function TransferConfirmClient({
+  token,
+  tenantName,
+  signInPath,
+}: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<Result>(null);
@@ -35,14 +41,14 @@ export default function TransferConfirmClient({ token, tenantName }: Props) {
       if (res.ok) {
         setResult({
           kind: "ok",
-          message: `Bienvenue dans l'espace ${tenantName} ! Votre compte est maintenant rattaché.`,
+          message: `Votre compte est rattaché à l'espace ${tenantName}. Votre session se ferme : pour y entrer, reconnectez-vous par un lien envoyé à votre adresse.`,
         });
-        // Refresh apres 1.5s pour laisser lire le message, puis
-        // rediriger vers l'accueil.
+        // Le rattachement ferme la session (lib/session-compte.ts) : on
+        // laisse lire le message, puis on mène à la page de connexion.
         setTimeout(() => {
-          router.push("/apprendre");
+          router.push(signInPath);
           router.refresh();
-        }, 1800);
+        }, 6000);
       } else {
         setResult({
           kind: "err",
@@ -150,9 +156,13 @@ function errorMessage(reason: string): string {
     case "already_processed":
       return "Cette demande a déjà été traitée.";
     case "wrong_account":
-      return "Vous êtes connecté avec un autre compte. Reconnectez-vous avec la bonne adresse pour traiter cette demande.";
+      return "Votre session est ouverte avec un autre compte. Reconnectez-vous avec la bonne adresse pour traiter cette demande.";
     case "unauthorized":
       return "Connectez-vous pour confirmer cette action.";
+    case "no_longer_valid":
+      return "Cette demande n'est plus valable. Demandez à l'administration de l'espace de la renouveler. Votre compte actuel n'a pas été modifié.";
+    case "not_transferable":
+      return "Ce compte administre la plateforme : il ne se rattache pas à un espace par invitation. Votre compte n'a pas été modifié.";
     default:
       return "Une erreur est survenue. Réessayez plus tard ou contactez le support.";
   }

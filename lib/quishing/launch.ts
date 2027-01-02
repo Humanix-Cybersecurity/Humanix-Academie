@@ -29,6 +29,7 @@ import {
   type QuishingTemplate,
   buildQuishingLandingUrl,
 } from "@/lib/phishing/qr-code";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export type QuishingLaunchTarget = {
   id: string;
@@ -145,8 +146,7 @@ export async function launchQuishingCampaign(
     };
   }
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+  const baseUrl = getAppBaseUrl();
   const previewLanding =
     results.length > 0
       ? buildQuishingLandingUrl(baseUrl, results[0].trackToken)

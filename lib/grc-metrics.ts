@@ -3,9 +3,35 @@
 // Centralise les requetes Prisma pour eviter de les dupliquer dans l'endpoint
 // /api/v1/evidence-export et dans la page /integrations/ciso-assistant (preview).
 
+import {
+  chargerAuthentificationForte,
+  type SuiviAuthentificationForte,
+} from "@/lib/conformite/authentification-forte";
+import {
+  chargerSuiviSaisons,
+  mesurerSaison,
+  type SuiviSaison,
+} from "@/lib/conformite/saison-prescrite";
 import { progressionsComptees } from "@/lib/conformite/score-global";
 import { db } from "@/lib/db";
-import type { ArtifactSource } from "@/lib/mapping-grc";
+import {
+  estIndicateurDeSaison,
+  FRAMEWORKS,
+  type ArtifactSource,
+} from "@/lib/mapping-grc";
+
+/** Saisons qu'une mesure du mapping juge a part (cf. estIndicateurDeSaison). */
+const SAISONS_JUGEES = [
+  ...new Set(
+    Object.values(FRAMEWORKS).flatMap((f) =>
+      f.controls.flatMap((c) =>
+        c.artifacts.flatMap((a) =>
+          estIndicateurDeSaison(a) ? [String(a.filter?.saison)] : [],
+        ),
+      ),
+    ),
+  ),
+];
 
 export type GrcMetrics = {
   tenantScore: number; // 0-1, score de maturite cyber humaine
@@ -16,44 +42,54 @@ export type GrcMetrics = {
   totalEpisodes: number;
   completedEpisodes: number;
   certificatesCount: number;
+  // Modules marketplace deployes. Donnes dans l'export brut, mais aucun
+  // controle ne s'en sert : un module deploye n'a pas forcement ete suivi.
   marketplaceModulesActive: number;
-  // Map slug -> 0/1 pour les filtres specifiques
+  // Map slug -> 0/1
   modulesBySlug: Record<string, number>;
   // Map category -> count
   modulesByCategory: Record<string, number>;
+  // Map slug -> completion de la saison, par les personnes a qui elle est
+  // prescrite et par toute l'organisation. Seulement les saisons qu'une mesure
+  // juge a part, et qui sont au catalogue de l'organisation
+  // (cf. lib/conformite/saison-prescrite.ts).
+  prescribedSeasons: Record<string, SuiviSaison>;
+  strongAuth: SuiviAuthentificationForte;
 };
 
 /**
  * Calcule en une seule passe l'ensemble des metriques GRC d'un tenant.
- * Optimise : 4 requetes Prisma en parallele.
+ * Optimise : les requetes Prisma partent en parallele.
  */
 export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
-  const [users, saisons, allProgress, customSaisons] = await Promise.all([
-    db.user.findMany({
-      where: { tenantId, isActive: true, role: "LEARNER" },
-      select: { id: true, role: true },
-    }),
-    db.saison.findMany({
-      where: {
-        isPublished: true,
-        OR: [{ tenantId: null }, { tenantId }],
-      },
-      include: { episodes: { select: { id: true } } },
-    }),
-    db.progress.findMany({
-      where: { tenantId },
-      select: {
-        userId: true,
-        episodeId: true,
-        status: true,
-        quizScorePct: true,
-      },
-    }),
-    db.saison.findMany({
-      where: { tenantId, sourceModuleId: { not: null } },
-      select: { sourceModuleId: true },
-    }),
-  ]);
+  const [users, saisons, allProgress, customSaisons, prescribedSeasons] =
+    await Promise.all([
+      db.user.findMany({
+        where: { tenantId, isActive: true, role: "LEARNER" },
+        select: { id: true, role: true },
+      }),
+      db.saison.findMany({
+        where: {
+          isPublished: true,
+          OR: [{ tenantId: null }, { tenantId }],
+        },
+        include: { episodes: { select: { id: true } } },
+      }),
+      db.progress.findMany({
+        where: { tenantId },
+        select: {
+          userId: true,
+          episodeId: true,
+          status: true,
+          quizScorePct: true,
+        },
+      }),
+      db.saison.findMany({
+        where: { tenantId, sourceModuleId: { not: null } },
+        select: { sourceModuleId: true },
+      }),
+      chargerSuiviSaisons(tenantId, SAISONS_JUGEES),
+    ]);
 
   const totalUsers = users.length;
   const totalEpisodes = saisons.reduce(
@@ -161,6 +197,8 @@ export async function computeGrcMetrics(tenantId: string): Promise<GrcMetrics> {
     marketplaceModulesActive,
     modulesBySlug,
     modulesByCategory,
+    prescribedSeasons,
+    strongAuth: await chargerAuthentificationForte(tenantId),
   };
 }
 
@@ -176,16 +214,15 @@ export function resolveMetricValue(
       return metrics.tenantScore;
     case "completion_rate":
       return metrics.completionRate;
+    case "saison_prescrite":
+    case "saison_tous": {
+      const suivi = metrics.prescribedSeasons[String(artifact.filter?.saison)];
+      return suivi ? mesurerSaison(artifact, suivi).rate : null;
+    }
     case "phishing_report_rate":
       return metrics.phishingReportRate;
-    case "marketplace_modules": {
-      const slug = artifact.filter?.slug as string | undefined;
-      const category = artifact.filter?.category as string | undefined;
-      if (slug) return metrics.modulesBySlug[slug] ?? 0;
-      if (category)
-        return (metrics.modulesByCategory[category] ?? 0) > 0 ? 1 : 0;
-      return metrics.marketplaceModulesActive > 0 ? 1 : 0;
-    }
+    case "strong_auth_rate":
+      return metrics.strongAuth.rate;
     default:
       return null;
   }
@@ -208,7 +245,13 @@ export function resolveArtifactUrl(
   // app/api/me/certificate, app/api/admin/pack-nis2/download).
   switch (artifact.source) {
     case "user_certificates":
+    case "strong_auth_rate":
       return `${baseUrl}/admin/utilisateurs`;
+    // Le taux d'une saison se verifie sur la matrice groupes x saisons.
+    case "saison_prescrite":
+    case "saison_tous":
+    case "suivi_par_groupe":
+      return `${baseUrl}/admin/analytics/heatmap`;
     case "pack_nis2_pdf":
       return `${baseUrl}/admin/conformite-nis2`;
     // Ces deux pieces ne sont pas produites par Humanix. Leurs adresses

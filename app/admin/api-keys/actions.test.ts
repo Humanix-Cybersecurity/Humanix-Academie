@@ -7,7 +7,7 @@
 // ADMIN : seul un compte ADMIN (ou SUPERADMIN) peut en creer une. La portee
 // se decide ici, cote serveur : jamais d'apres un champ libre du formulaire.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth: () => session() }));
@@ -145,6 +145,43 @@ describe("createApiKey : la portee", () => {
     const { plain } = await createApiKey(formulaire({ name: "x" }));
     expect(JSON.stringify(cles)).not.toContain(plain);
     expect(JSON.stringify(audit.mock.calls)).not.toContain(plain);
+  });
+});
+
+// Les quatre valeurs que propose la liste du formulaire
+// (components/ApiKeysManager.tsx), dont 90, son choix par defaut.
+describe("createApiKey : la duree de vie", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-25T10:00:00.000Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["30", "2027-01-24T10:00:00.000Z"],
+    ["90", "2027-03-25T10:00:00.000Z"],
+    ["365", "2027-12-25T10:00:00.000Z"],
+  ])(
+    "expiresInDays=%s : la cle expire le %s, et le journal le dit",
+    async (jours, fin) => {
+      connecter("RSSI");
+      await createApiKey(formulaire({ name: "SIEM", expiresInDays: jours }));
+      expect(cles[0].expiresAt).toEqual(new Date(fin));
+      expect(audit.mock.calls[0][0]).toMatchObject({
+        metadata: { expiresAt: fin },
+      });
+    },
+  );
+
+  it("expiresInDays=0 : la cle n'a pas de date de fin", async () => {
+    connecter("RSSI");
+    await createApiKey(formulaire({ name: "SIEM", expiresInDays: "0" }));
+    expect(cles[0].expiresAt).toBeNull();
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      metadata: { expiresAt: null },
+    });
   });
 });
 

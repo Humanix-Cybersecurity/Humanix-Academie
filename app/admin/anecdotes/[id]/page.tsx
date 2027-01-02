@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import AnecdoteEditor from "@/components/AnecdoteEditor";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function EditAnecdotePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerAdministration();
   const session = await auth();
   const role = session!.user.role;
   if (role !== "SUPERADMIN") redirect("/admin");

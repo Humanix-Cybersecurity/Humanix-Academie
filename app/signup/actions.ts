@@ -99,6 +99,18 @@ export async function createStarterAccount(
     };
   }
 
+  // Coupure d'urgence : le gabarit de /signup renvoie déjà la page vers
+  // /demande-abonnement, mais un gabarit ne garde pas une action. Elle se
+  // refuse donc elle-même.
+  if (process.env.SIGNUP_BLOCK_SELF_SERVICE === "true") {
+    return {
+      ok: false,
+      error:
+        "L'inscription en libre-service est suspendue. " +
+        "Pour un abonnement entreprise : /demande-abonnement.",
+    };
+  }
+
   // VERROU PHASE 3 - modèle d'accès 3-layer : un tenant n'est créé QUE
   // pour une organisation qui souscrit un abonnement payant. Les apprenants
   // gratuits passent par /inscription (tenant Communauté, role LEARNER).
@@ -249,7 +261,9 @@ export async function createStarterAccount(
         role: Role.ADMIN,
         passwordHash,
         passwordUpdatedAt: new Date(),
-        emailVerified: new Date(),
+        // emailVerified reste nul : personne n'a encore reçu de courrier à
+        // cette adresse. Elle devient vérifiée à la première connexion par
+        // lien, comme pour un compte invité ou provisionné.
         lastLoginIpHash: ipHash,
       },
     });

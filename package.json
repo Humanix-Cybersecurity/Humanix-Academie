@@ -1,6 +1,6 @@
 {
   "name": "humanix-academie",
-  "version": "1.22.1",
+  "version": "1.22.2",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "description": "Humanix Acad\u00e9mie Community Edition - plateforme fran\u00e7aise open source de cybersensibilisation pour PME.",
@@ -126,9 +126,9 @@
       "postcss": "^8.5.10"
     },
     "gray-matter": {
-      "js-yaml": "^3.15.2"
+      "js-yaml": "^3.15.3"
     },
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "esbuild": "^0.25.0",
     "sharp": "^0.35.5",
     "nanoid": "^3.3.17",

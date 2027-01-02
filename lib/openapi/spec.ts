@@ -280,7 +280,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
           scope_note: {
             type: "string",
             description:
-              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements).",
+              "Ce que le contrôle couvre, et d'où vient son statut quand il repose sur une pièce que l'organisation détient (contrat de sous-traitance, registre des traitements), sur une saison ou sur l'authentification forte des comptes.",
           },
           artifacts: liste(ref("EvidenceArtifact")),
         },
@@ -334,6 +334,66 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
           marketplaceModulesActive: entier,
           modulesBySlug: { type: "object", additionalProperties: entier },
           modulesByCategory: { type: "object", additionalProperties: entier },
+          prescribedSeasons: {
+            type: "object",
+            description:
+              "Par slug, les saisons qu'un contrôle juge à part, sur les personnes à qui elles sont prescrites ou sur toute l'organisation. Une saison absente du catalogue de l'organisation n'y figure pas.",
+            additionalProperties: objet({
+              title: chaine,
+              active: { type: "boolean" },
+              targeted: {
+                type: "boolean",
+                description:
+                  "Vrai si la saison est prescrite à des groupes, faux si elle l'est à toute l'organisation.",
+              },
+              people: {
+                type: "integer",
+                description: "Personnes à qui la saison est prescrite.",
+              },
+              episodes: entier,
+              completedEpisodes: {
+                type: "integer",
+                description: "Modules terminés par ces personnes.",
+              },
+              completionRate: {
+                type: "number",
+                nullable: true,
+                description:
+                  "Pour ces personnes, de 0 à 1. Null quand il n'y a rien à mesurer : saison désactivée ou sans module publié, ou personne à former.",
+              },
+              everyone: {
+                type: "integer",
+                description:
+                  "Personnes à former de toute l'organisation, que la saison leur soit prescrite ou non.",
+              },
+              modules: {
+                type: "object",
+                description:
+                  "Par slug de module publié, combien de personnes l'ont terminé.",
+                additionalProperties: objet({
+                  prescribed: entier,
+                  everyone: entier,
+                }),
+              },
+            }),
+          },
+          strongAuth: objet({
+            activeAccounts: {
+              type: "integer",
+              description:
+                "Comptes actifs de l'organisation, administration comprise.",
+            },
+            strongAccounts: {
+              type: "integer",
+              description:
+                "Parmi eux, ceux qui ont une authentification forte : un mot de passe et un code TOTP, ou une clé d'accès qui vérifie la personne.",
+            },
+            rate: {
+              type: "number",
+              nullable: true,
+              description: "De 0 à 1. Null sans compte actif.",
+            },
+          }),
         }),
         evidences: liste(ref("Evidence")),
       }),
@@ -599,7 +659,7 @@ Pour les **alertes en temps réel**, utilisez les **webhooks** (\`/admin/integra
 - \`splunk-cim-v1\` : NDJSON au modèle Splunk CIM, un événement par contrôle ;
 - \`sentinel-cef-v1\` : lignes CEF (Sentinel, QRadar, Sekoia), une par contrôle.
 
-Statut d'un contrôle : un indicateur, s'il y en a un, le décide par rapport au seuil du contrôle. Un contrôle qui ne repose que sur des documents est \`compliant\` quand Humanix produit lui-même la pièce (journal d'audit, pack NIS2, procédure d'incident) ou quand il en existe une trace. Pour le contrat de sous-traitance : des conditions générales acceptées en ligne en version 1.1 ou suivante, ou un contrat signé à part dont Humanix a enregistré la date. Pour le registre des traitements : l'étape « registre » du parcours RGPD de l'organisation (\`fait\` donne \`compliant\`, \`en_cours\` donne \`partial\`). Sans indicateur, sans seuil ou sans trace, le contrôle est \`not_assessed\`. \`scope_note\` dit d'où vient le statut.
+Statut d'un contrôle : un indicateur, s'il y en a un, le décide par rapport au seuil du contrôle. Un contrôle qui ne repose que sur des documents est \`compliant\` quand Humanix produit lui-même la pièce (journal d'audit, pack NIS2, procédure d'incident) ou quand il en existe une trace. Pour le contrat de sous-traitance : des conditions générales acceptées en ligne en version 1.1 ou suivante, ou un contrat signé à part dont Humanix a enregistré la date. Pour le registre des traitements : l'étape « registre » du parcours RGPD de l'organisation (\`fait\` donne \`compliant\`, \`en_cours\` donne \`partial\`). Pour la formation de la loi Sapin II (\`art-17-II-6\`), l'indicateur est la complétion de la saison Anti-corruption par les personnes à qui elle est prescrite, sans effet du reste du catalogue. Sans indicateur, sans seuil ou sans trace, le contrôle est \`not_assessed\`. \`scope_note\` dit d'où vient le statut.
 
 Limité à 10 appels par heure et par organisation. Chaque appel est journalisé (\`evidence.exported\`) et notifié aux webhooks abonnés.`,
         tags: ["Compliance", "SIEM"],

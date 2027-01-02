@@ -16,6 +16,7 @@ import {
   setClientActive,
   setClientParentManaged,
 } from "../actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function ClientPage({
   params: Promise<{ clientId: string }>;
   searchParams: Promise<{ msg?: string; error?: string }>;
 }) {
+  await exigerAdministration();
   const { clientId } = await params;
   const { msg, error } = await searchParams;
 

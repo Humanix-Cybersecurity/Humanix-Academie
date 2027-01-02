@@ -8,10 +8,12 @@ import Link from "next/link";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { computeTenantRecyf } from "@/lib/nis2/recyf-tenant";
 import RecyfPostureBoard from "@/components/nis2/RecyfPostureBoard";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminNis2Page() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
 
   const data = await computeTenantRecyf(tenantId, { recordSnapshot: true });

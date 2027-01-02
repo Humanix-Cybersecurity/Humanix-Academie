@@ -47,50 +47,108 @@ export function parseScimFilter(raw: string | null): SimpleFilter | null {
 }
 
 /**
+ * Ce que le filtre sait comparer : pour chaque attribut SCIM, la colonne de
+ * User qui le porte, son type, et si elle peut rester vide.
+ *
+ * Une Map, pas un objet : un objet ordinaire repond aussi des noms que tout
+ * objet herite ("constructor"), et cette table ne doit connaitre que ses
+ * propres attributs.
+ */
+type Column = {
+  field: "email" | "id" | "name" | "isActive";
+  type: "string" | "boolean";
+  nullable: boolean;
+};
+
+const COLUMNS: ReadonlyMap<string, Column> = new Map<string, Column>([
+  ["username", { field: "email", type: "string", nullable: false }],
+  ["emails.value", { field: "email", type: "string", nullable: false }],
+  ["externalid", { field: "id", type: "string", nullable: false }],
+  ["id", { field: "id", type: "string", nullable: false }],
+  ["displayname", { field: "name", type: "string", nullable: true }],
+  ["active", { field: "isActive", type: "boolean", nullable: false }],
+]);
+
+// PostgreSQL ne range pas l'octet nul dans un texte : aucune valeur de la base
+// n'en porte, et une requete qui en porte un est refusee.
+const NUL = "\u0000";
+
+/**
+ * La valeur telle que la colonne la compare, ou undefined si elle ne le peut
+ * pas : un nombre face a un texte, un texte face a un booleen, null face a
+ * une colonne toujours renseignee, un texte qui porte l'octet nul.
+ */
+function comparable(
+  column: Column,
+  value: SimpleFilter["value"],
+): string | boolean | null | undefined {
+  if (value === null) return column.nullable ? null : undefined;
+  if (column.type === "boolean") {
+    return typeof value === "boolean" ? value : undefined;
+  }
+  if (typeof value !== "string" || value.includes(NUL)) return undefined;
+  // Les adresses sont enregistrees en minuscules (lib/scim/mapper.ts) : une
+  // egalite se cherche donc en minuscules, quelle que soit la casse recue.
+  return column.field === "email" ? value.trim().toLowerCase() : value;
+}
+
+/**
+ * Recherche d'un texte dans un texte, a la lettre et sans casse.
+ *
+ * La valeur part dans un motif ILIKE, ou PostgreSQL lit "%" et "_" comme des
+ * jokers et "\" comme leur echappement. Laisses tels quels, "_" trouve tous
+ * les comptes et un motif qui finit par "\" est refuse : on echappe les trois.
+ */
+function textSearch(
+  column: Column,
+  operator: "contains" | "startsWith" | "endsWith",
+  value: SimpleFilter["value"],
+): Record<string, unknown> | null {
+  if (column.type !== "string") return null;
+  if (typeof value !== "string" || value.includes(NUL)) return null;
+  return {
+    [column.field]: {
+      [operator]: value.replace(/[\\%_]/g, "\\$&"),
+      mode: "insensitive",
+    },
+  };
+}
+
+/**
  * Traduit un filtre SCIM simple en clause Prisma where pour User.
- * Retourne null si l'attribut ou l'operateur n'est pas supporte.
+ *
+ * Retourne null si l'attribut ou l'operateur n'est pas supporte, ou si la
+ * colonne ne sait pas porter la comparaison demandee : l'appelant repond
+ * alors 400 invalidFilter. Tout ce qui est rendu, la base sait l'evaluer :
+ * une clause qu'elle refuse ferait lever la route au lieu de la faire
+ * repondre.
  */
 export function filterToPrismaWhere(
   filter: SimpleFilter,
 ): Record<string, unknown> | null {
-  const attr = filter.attribute.toLowerCase();
-
-  // Mapping attribute SCIM -> champ Prisma
-  const fieldMap: Record<string, string> = {
-    username: "email",
-    "emails.value": "email",
-    externalid: "id",
-    id: "id",
-    displayname: "name",
-    active: "isActive",
-  };
-
-  const field = fieldMap[attr];
-  if (!field) return null;
-
-  // Les adresses sont enregistrees en minuscules (lib/scim/mapper.ts) : une
-  // egalite se cherche donc en minuscules, quelle que soit la casse recue.
-  const exact =
-    field === "email" && typeof filter.value === "string"
-      ? filter.value.trim().toLowerCase()
-      : filter.value;
+  const column = COLUMNS.get(filter.attribute.toLowerCase());
+  if (!column) return null;
+  const { field } = column;
 
   switch (filter.op) {
-    case "eq":
-      return { [field]: exact };
-    case "ne":
-      return { [field]: { not: exact } };
+    case "eq": {
+      const value = comparable(column, filter.value);
+      return value === undefined ? null : { [field]: value };
+    }
+    case "ne": {
+      const value = comparable(column, filter.value);
+      return value === undefined ? null : { [field]: { not: value } };
+    }
     case "co":
-      if (typeof filter.value !== "string") return null;
-      return { [field]: { contains: filter.value, mode: "insensitive" } };
+      return textSearch(column, "contains", filter.value);
     case "sw":
-      if (typeof filter.value !== "string") return null;
-      return { [field]: { startsWith: filter.value, mode: "insensitive" } };
+      return textSearch(column, "startsWith", filter.value);
     case "ew":
-      if (typeof filter.value !== "string") return null;
-      return { [field]: { endsWith: filter.value, mode: "insensitive" } };
+      return textSearch(column, "endsWith", filter.value);
     case "pr":
-      return { [field]: { not: null } };
+      // Un test de presence ne compare rien. Une colonne toujours renseignee
+      // le passe pour chaque compte : il ne restreint pas la liste.
+      return column.nullable ? { [field]: { not: null } } : {};
     default:
       return null;
   }

@@ -21,7 +21,7 @@ marketing et le rapport d'audit public.
 ## Comment refaire les captures
 
 ```text
-1. Aller sur https://humanix-cybersecurity.fr/securite/audits-externes
+1. Aller sur https://humanix-academie.fr/securite/audits-externes
 2. Cliquer "Vérifier en live →" pour chaque scanner
 3. Attendre la fin du scan (15-60 s selon le scanner)
 4. Capture d'écran de la section "Summary" / "Report"

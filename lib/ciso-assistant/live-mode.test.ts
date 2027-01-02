@@ -219,3 +219,54 @@ describe("mode temps reel par jeton", () => {
     expect(ecrit).toContain(TOKEN_MASK);
   });
 });
+
+describe("un seul regroupement pour tout le processus", () => {
+  it("deux copies du module ne lancent qu'une synchronisation par fenetre", async () => {
+    // Le mode temps reel est declenche par deux routes et par une page, que
+    // Next compile separement : chacune recoit sa copie de ce module.
+    vi.resetModules();
+    const routes = await import("./live-mode");
+    const baseDesRoutes = await import("./instance.test-util");
+    vi.resetModules();
+    const page = await import("./live-mode");
+    const baseDeLaPage = await import("./instance.test-util");
+    expect(page.triggerCisoLiveSync).not.toBe(routes.triggerCisoLiveSync);
+
+    // Selon ce que l'outil de test garde de ses doublures, chaque copie lit
+    // la fausse base de ce fichier ou la sienne. Meme contenu partout : une
+    // connexion sans jeton, qui laisse exactement une entree d'audit par
+    // synchronisation tentee, sans aucune requete.
+    for (const util of [{ base, connexion }, baseDesRoutes, baseDeLaPage]) {
+      util.base.vider();
+      util.base.runs.push({
+        id: "run-ancien",
+        tenantId: "t1",
+        framework: "NIS2",
+        status: "success",
+        logs: "",
+        finishedAt: new Date("2026-11-30T10:00:00.000Z"),
+      });
+      util.connexion({ tokenEnc: null, enableLiveMode: true });
+    }
+
+    vi.useFakeTimers();
+    routes.triggerCisoLiveSync("t1", "episode.completed");
+    await vi.advanceTimersByTimeAsync(1000);
+    page.triggerCisoLiveSync("t1", "phishing.user_clicked");
+    // Bien au-dela des deux fenetres de cinq secondes.
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(audit).toHaveBeenCalled());
+    // Le temps qu'une seconde synchronisation, s'il y en avait une, ecrive
+    // elle aussi son entree.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(audit).toHaveBeenCalledTimes(1);
+    // La fenetre garde le dernier evenement, quelle que soit la copie.
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      action: "CISO_LIVE_SYNC",
+      metadata: { triggerEvent: "phishing.user_clicked" },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});

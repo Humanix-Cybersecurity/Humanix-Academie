@@ -277,7 +277,7 @@ export default async function TarifsPage({
           SIMULATEUR - gardé, branché sur la nouvelle grille
           ===================================================================== */}
         <section className="mb-16">
-          <div className="card bg-gradient-to-br from-primary-50 via-white to-cyan-50 border-2 border-accent-500/30">
+          <div className="card bg-gradient-to-br from-primary-50 via-white to-cyan-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/40 border-2 border-accent-500/30">
             <PricingSimulator />
           </div>
         </section>
@@ -337,9 +337,9 @@ export default async function TarifsPage({
                 Je déploie pour mon organisation
               </h3>
               <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed mb-4 flex-1">
-                Tu crées l&apos;espace de ta structure et tu en deviens
-                l&apos;administrateur : console d&apos;admin, invitation de ton
-                équipe, tableaux de bord, suivi de conformité.{" "}
+                Tu crées l&apos;espace de ta structure et tu l&apos;administres
+                : console d&apos;admin, invitation de ton équipe, tableaux de
+                bord, suivi de conformité.{" "}
                 <strong>Gratuit jusqu&apos;à 5 personnes</strong>, sans CB.
               </p>
               <Link
@@ -349,7 +349,7 @@ export default async function TarifsPage({
                 Créer mon espace gratuit →
               </Link>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                Tu deviens administrateur · forever-free jusqu&apos;à 5 sièges.
+                Tu administres ton espace · forever-free jusqu&apos;à 5 sièges.
               </p>
             </div>
           </div>
@@ -411,8 +411,8 @@ export default async function TarifsPage({
                 <span
                   className={`ml-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
                     billing === "annual"
-                      ? "bg-white text-primary-600"
-                      : "bg-success/10 text-success"
+                      ? "bg-white dark:bg-white text-primary-600"
+                      : "bg-success/10 text-success dark:text-emerald-400"
                   }`}
                 >
                   jusqu&apos;à −21 %
@@ -458,7 +458,7 @@ export default async function TarifsPage({
             {ADD_ONS.map((a) => (
               <div
                 key={a.id}
-                className="card border border-amber-200 bg-amber-50/30"
+                className="card border border-amber-200 dark:border-amber-900/50 bg-amber-50/30 dark:bg-amber-900/15"
               >
                 <div className="flex items-start gap-4 mb-3">
                   <span className="text-4xl shrink-0">{a.emoji}</span>
@@ -472,7 +472,7 @@ export default async function TarifsPage({
                   </div>
                 </div>
                 <p className="text-right">
-                  <span className="font-extrabold text-amber-700">
+                  <span className="font-extrabold text-amber-700 dark:text-amber-300">
                     {a.price.display}
                   </span>
                   <span className="block text-[10px] text-gray-500">

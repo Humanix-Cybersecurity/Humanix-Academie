@@ -72,7 +72,7 @@ export default function BusinessImpactView({
       </div>
 
       {/* Decomposition financiere */}
-      <div className="card bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200">
+      <div className="card bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/15 dark:to-orange-900/15 border-amber-200 dark:border-amber-900/50">
         <h3 className="font-bold text-primary-500 mb-3">
           💰 Calcul d'exposition
         </h3>
@@ -90,7 +90,7 @@ export default function BusinessImpactView({
               label="Espérance de perte (×)"
               value={`${impact.expectedAnnualLoss.toLocaleString("fr-FR")} €`}
               bold
-              color="text-warn"
+              color="text-warn dark:text-red-400"
             />
           </div>
           <div className="bg-white rounded-xl p-3 mt-3">

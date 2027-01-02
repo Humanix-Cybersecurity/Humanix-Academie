@@ -150,9 +150,9 @@ chez plusieurs clients pilotes depuis fin 2025. Elle inclut :
 **Pentest interne v1.1 (7 mai 2026)** : 25+ vecteurs testés depuis Exegol-rootme,
 0 critique exploité. Voir [docs/SECURITY_AUDIT.md](./SECURITY_AUDIT.md) pour
 le rapport d'audit interne complet et la version résumée publique sur
-[/securite/rapport-audit](https://humanix-cybersecurity.fr/securite/rapport-audit).
+[/securite/rapport-audit](https://humanix-academie.fr/securite/rapport-audit).
 
-Programme de divulgation responsable : [/.well-known/security.txt](https://humanix-cybersecurity.fr/.well-known/security.txt) (RFC 9116).
+Programme de divulgation responsable : [/.well-known/security.txt](https://humanix-academie.fr/.well-known/security.txt) (RFC 9116).
 
 ### 12. Comment exposer en HTTPS sur Internet ?
 

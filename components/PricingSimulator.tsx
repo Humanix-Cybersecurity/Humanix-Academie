@@ -85,7 +85,7 @@ export default function PricingSimulator() {
             onClick={() => setBilling("monthly")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
               billing === "monthly"
-                ? "bg-white text-primary-500 shadow"
+                ? "bg-white dark:bg-slate-700 text-primary-500 shadow"
                 : "text-gray-500"
             }`}
           >
@@ -95,7 +95,7 @@ export default function PricingSimulator() {
             onClick={() => setBilling("annual")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition relative ${
               billing === "annual"
-                ? "bg-white text-primary-500 shadow"
+                ? "bg-white dark:bg-slate-700 text-primary-500 shadow"
                 : "text-gray-500"
             }`}
           >
@@ -147,7 +147,7 @@ export default function PricingSimulator() {
                 <strong>{annualTotal.toLocaleString("fr-FR")} €</strong> TTC
               </p>
               {billing === "annual" && savingsAmount > 0 && (
-                <p className="text-xs text-success font-bold mt-1">
+                <p className="text-xs text-success dark:text-emerald-400 font-bold mt-1">
                   Tu économises {savingsAmount.toLocaleString("fr-FR")} €/an 🎉
                 </p>
               )}

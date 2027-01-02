@@ -373,7 +373,7 @@ export default async function ManifestePage() {
               delay={80}
               emoji="🇫🇷"
               title="Souverain par défaut"
-              text="Scaleway Paris. Mistral Voxtral. Scaleway TEM UE. Aucune dépendance Cloud Act US. Conforme RGPD, NIS2 et Loi Sapin II Art. 17 (formation anti-corruption obligatoire) nativement."
+              text="Scaleway Paris. Mistral Voxtral. Scaleway TEM UE. Aucune dépendance Cloud Act US. Conforme RGPD. Preuves de formation prêtes à exporter pour NIS2 et la loi Sapin II."
             />
             <Pilier
               delay={160}
@@ -507,9 +507,8 @@ export default async function ManifestePage() {
                       Format OSCAL v1.1.2 du NIST exporté sur un endpoint
                       simple, valide au schéma officiel. Pour CISO Assistant, un
                       connecteur dédié pousse les preuves. Plus jamais de
-                      copier-coller manuel pour ton audit ISO 27001, NIS2 ou
-                      Sapin II (1 M€ d'amende encourue en cas de défaut de
-                      formation anti-corruption).
+                      copier-coller manuel pour ton audit ISO 27001 ou NIS2, ni
+                      pour la formation anti-corruption de la loi Sapin II.
                     </p>
                   </div>
                   <div className="sm:col-span-2">

@@ -22,6 +22,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AtRiskUsersTable from "@/components/admin/AtRiskUsersTable";
 import RepeatOffendersPanel from "@/components/admin/RepeatOffendersPanel";
 import EmptyState from "@/components/admin/EmptyState";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function AdminUsersAtRiskPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

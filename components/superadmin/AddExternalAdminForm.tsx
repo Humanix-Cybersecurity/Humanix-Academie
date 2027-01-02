@@ -10,8 +10,6 @@ import { useState, useTransition } from "react";
 import { addExternalAdminMembership } from "@/app/superadmin/tenants/[id]/admins/actions";
 
 const ERROR_FR: Record<string, string> = {
-  unauthorized: "Session expirée, reconnecte-toi.",
-  forbidden: "Tu n'as pas les droits SUPERADMIN.",
   tenant_not_found: "Tenant introuvable.",
   user_not_found_neutral:
     "Aucun user trouvé avec cet email (sur la plateforme entière). Utilise « Inviter un nouvel admin » à la place.",

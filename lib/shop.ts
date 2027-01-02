@@ -606,11 +606,19 @@ export const RARITY_STYLE: Record<
   { ring: string; bg: string; label: string }
 > = {
   common: { ring: "ring-gray-300", bg: "bg-gray-50", label: "Commun" },
-  rare: { ring: "ring-cyan-400", bg: "bg-cyan-50", label: "Rare" },
-  epic: { ring: "ring-purple-400", bg: "bg-purple-50", label: "Épique" },
+  rare: {
+    ring: "ring-cyan-400",
+    bg: "bg-cyan-50 dark:bg-cyan-950/50",
+    label: "Rare",
+  },
+  epic: {
+    ring: "ring-purple-400",
+    bg: "bg-purple-50 dark:bg-purple-950/50",
+    label: "Épique",
+  },
   legendary: {
     ring: "ring-amber-400",
-    bg: "bg-gradient-to-br from-amber-50 to-yellow-50",
+    bg: "bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/50 dark:to-yellow-950/40",
     label: "Légendaire",
   },
 };

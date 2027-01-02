@@ -10,12 +10,9 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
-const PROD_HOST = (
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr"
-)
-  .replace(/^https?:\/\//, "")
-  .replace(/\/$/, "");
+const PROD_HOST = new URL(getAppBaseUrl()).host;
 
 export const metadata: Metadata = {
   title: "Audits sécurité externes | Trust Center Humanix",
@@ -199,8 +196,7 @@ export default function AuditsExternesPage() {
           >
             security@humanix-cybersecurity.fr
           </a>{" "}
-          (PGP key dispo, programme de divulgation responsable détaillé dans
-          notre{" "}
+          (programme de divulgation responsable détaillé dans notre{" "}
           <a
             href="/.well-known/security.txt"
             className="text-accent-600 dark:text-accent-300 font-semibold hover:underline"

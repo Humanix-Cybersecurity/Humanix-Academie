@@ -261,7 +261,7 @@ export default function WebhooksDocPage() {
         className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white"
       >
         <h2 id="cta-title" className="text-2xl font-extrabold mb-2">
-          Prêt à brancher votre SIEM ?
+          On branche votre SIEM ?
         </h2>
         <p className="opacity-90 mb-5">
           Compatible Splunk HEC, Sentinel Logs Ingestion API, Sekoia.io, Elastic

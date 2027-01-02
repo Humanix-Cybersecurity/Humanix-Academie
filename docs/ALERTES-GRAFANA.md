@@ -31,6 +31,11 @@ service, donc pas de jeton : la session du navigateur est la seule voie, décrit
 dans `infra/grafana/README.md`. La saisie manuelle reste celle des règles 1 à 7
 et de toute retouche faite dans l'interface.
 
+La règle 19, venue ensuite, se pose par la même voie ; `--seulement 19` limite
+le script à elle seule. Un numéro que le script ne connaît pas est refusé, sans
+rien imprimer ni envoyer : c'est souvent le signe d'un dépôt qui n'a pas encore
+la règle demandée.
+
 ### Le jeu complet, en un fichier
 
 `alertes-grafana.json` (à côté de ce document) contient les **sept règles telles
@@ -106,7 +111,8 @@ Vérifié de bout en bout le 2026-08-14 : `instrumentation.ts` émet, `podman lo
 le montre, Vector l'achemine, et les battements sont visibles dans Grafana. Les
 règles 1 à 7 écoutent depuis août (export dans `alertes-grafana.json`), les
 règles 8 à 18 depuis le 2026-10-08, toutes acheminées vers Telegram selon la
-section « Acheminement ».
+section « Acheminement ». La règle 19 est venue ensuite : elle n'écoute qu'une
+fois posée, ce qui se lit dans Alerting → Alert rules, dossier « Humanix ».
 
 ---
 
@@ -627,6 +633,65 @@ transaction en cours » du tableau de bord d'exploitation.
 
 ---
 
+## Règle 19 — Archive du journal d'audit : aucun passage réussi depuis 26 heures
+
+`scripts/archive-audit-logs.sh` passe chaque nuit à 01:00, avant la purge de
+04:00 (`docs/CRON.md`, §8), et écrit dans `archive.log`. Quand il a réussi, il
+écrit l'une de ces deux lignes : « Aucun mois complet au-dela du seuil. Rien a
+archiver. » tant qu'aucun mois entier n'a atteint le seuil d'archivage,
+« Termine : … » ensuite. Quand il échoue, il n'écrit ni l'une ni l'autre.
+
+```logql
+sum(count_over_time({source="exploitation", fichier="archive.log"} |~ "Rien a archiver|Termine :" [26h]))
+```
+
+| Paramètre            | Valeur                         |
+| -------------------- | ------------------------------ |
+| Type de requête      | `Instant`                      |
+| Condition            | `IS BELOW 1`                   |
+| Évaluation           | toutes les `30m`, pendant `1h` |
+| **Si aucune donnée** | **`Alerting`**                 |
+| Sévérité             | `warning`                      |
+
+**Pourquoi compter les réussites, et pas les échecs.** Le label `resultat` ne
+suffit pas ici : Vector ne range en `echec` qu'une ligne qui contient `ECHEC`,
+`FATAL` ou le mot `error`, et ce script annonce ses échecs par « ERREUR : … »,
+qui part en `info`. Un script qui n'est plus lancé, lui, n'écrit rien du tout.
+Chercher la ligne de réussite couvre les trois pannes d'un coup : le script
+échoue, le script ne tourne plus, le journal n'arrive plus dans Loki. Ces
+lignes de réussite partent elles aussi en `info` : d'où un filtre sur leur
+texte, là où la règle 14 lit `resultat="ok"`.
+
+**Pourquoi 26 heures.** Un passage par nuit, et 25 heures entre deux passages
+la nuit du retour à l'heure d'hiver : la fenêtre garde toujours le dernier
+passage réussi en vue jusqu'au suivant. Une nuit manquée s'annonce avant 06:00.
+
+**Pourquoi « aucune donnée » alerte.** Même réglage que la règle 14, pour la
+même raison : une archive absente et un journal absent sont la même nouvelle.
+Et quand aucune ligne ne correspond, Loki ne renvoie pas `0`, il ne renvoie
+rien : c'est ce réglage, et non le seuil, qui déclenche la règle. Posée sur une
+instance où l'archive ne passe pas, elle se déclenche dans l'heure et demie :
+c'est le signal attendu, pas un défaut de la règle.
+
+**Pourquoi `warning`.** Une nuit manquée se rattrape : le passage suivant
+reprend les mois qui n'ont pas été déposés. Ce qui ne se rattrape pas, c'est
+une suite de nuits manquées que personne ne lit, jusqu'au jour où la purge
+atteint ces lignes. D'où un rappel par jour (section « Acheminement »), et non
+toutes les dix minutes.
+
+**Ce que cette règle ne dit pas.** Elle lit ce que le script annonce, pas ce
+que le seau contient : un dépôt que le script croit réussi, ou une archive qui
+ne se relit pas, ne la déclenche pas. Tant qu'aucun mois n'a atteint le seuil,
+le script ne s'adresse même pas au seau : sa ligne de réussite dit que le
+script passe et que la base répond, rien de plus. L'essai de restauration
+(`docs/CRON.md`, §8) reste la seule preuve qu'une archive sert. Elle ne dit pas
+non plus si l'archive passe à temps avant la purge : cela tient au seuil
+d'archivage, pas à cette règle. Enfin, un passage à blanc (`--dry-run`) écrit
+les mêmes lignes de réussite : envoyé dans ce journal, il la ferait taire
+pendant 26 heures sans qu'aucune archive soit déposée.
+
+---
+
 ## Acheminement
 
 Une alerte qui reste dans Grafana n'a réveillé personne.
@@ -647,10 +712,10 @@ répétition, le rappel d'une alerte qui dure sans changement.
 
 La route enfant, ajoutée le 2026-10-08, évite qu'un disque à 81 % ou un cron en
 échec réveillent le téléphone toutes les dix minutes pendant trois jours : les
-avertissements (règles 8 à 13, 15 et 17) se rappellent une fois par jour. Les
-critiques (14, 16 et 18) et les règles 1 à 7, sans label de sévérité, gardent
-les dix minutes. Une alerte nouvelle prévient toujours aussi vite, et la
-résolution est annoncée dans tous les cas.
+avertissements (règles 8 à 13, 15, 17 et 19) se rappellent une fois par jour.
+Les critiques (14, 16 et 18) et les règles 1 à 7, sans label de sévérité,
+gardent les dix minutes. Une alerte nouvelle prévient toujours aussi vite, et
+la résolution est annoncée dans tous les cas.
 
 Telegram remplit l'exigence de **notification poussée sur téléphone** pour les
 règles critiques : sans elle, le délai réel de connaissance est « demain

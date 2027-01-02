@@ -26,7 +26,7 @@ export default function InviteUserForm() {
             // existe ailleurs. On dit juste qu'un lien a ete envoye.
             setFeedback({
               type: "ok",
-              msg: "Demande envoyée. Si cette adresse est associée à un compte Humanix existant, la personne recevra un lien pour confirmer le rattachement à votre espace. C'est elle qui doit accepter (consentement RGPD).",
+              msg: "Demande envoyée. Si cette adresse est associée à un compte Humanix existant, la personne recevra un lien pour confirmer le rattachement à votre espace, avec le rôle choisi ici. C'est elle qui doit accepter (consentement RGPD).",
             });
           }
           const form = document.querySelector(

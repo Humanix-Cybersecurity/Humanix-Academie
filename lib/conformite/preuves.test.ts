@@ -66,6 +66,7 @@ import {
   statutDeLaPiece,
   type PiecesOrganisation,
 } from "./preuves";
+import { calculerSuiviSaison } from "./saison-prescrite";
 
 const BASE = "https://essai.example";
 
@@ -82,6 +83,8 @@ function metriques(surcharge: Partial<GrcMetrics> = {}): GrcMetrics {
     marketplaceModulesActive: 1,
     modulesBySlug: {},
     modulesByCategory: {},
+    prescribedSeasons: {},
+    strongAuth: { activeAccounts: 10, strongAccounts: 5, rate: 0.5 },
     ...surcharge,
   };
 }
@@ -113,16 +116,20 @@ function ancienneRegle(c: ControlMapping, m: GrcMetrics): EvidenceStatus {
   return isDocumentaryOnly(c) ? "compliant" : "not_assessed";
 }
 
-// Cinq controles n'ont AUCUN artefact : leur propre note les dit hors du
-// perimetre de Humanix (acces Internet, segmentation du reseau...). Comme
-// `[].every(...)` vaut vrai, ils etaient pourtant « conformes par
-// construction » dans tous les exports. Ils ne sont plus evalues, quelles que
-// soient les traces de l'organisation.
+// Neuf controles n'ont AUCUN artefact : leur propre note les dit hors du
+// perimetre de Humanix (acces Internet, segmentation du reseau, regime
+// disciplinaire...). Comme `[].every(...)` vaut vrai, la regle d'avant les
+// dirait « conformes par construction » dans tous les exports. Ils ne sont pas
+// evalues, quelles que soient les traces de l'organisation.
 const SANS_ARTEFACT = [
   { cle: "ANSSI-HG M9", statut: "not_assessed" },
   { cle: "ANSSI-HG M19", statut: "not_assessed" },
+  { cle: "ANSSI-HG M20", statut: "not_assessed" },
   { cle: "ANSSI-HG M22", statut: "not_assessed" },
   { cle: "ANSSI-HG M25", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-3", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-7", statut: "not_assessed" },
+  { cle: "SAPIN2 art-17-II-8", statut: "not_assessed" },
   { cle: "SOC2 CC1.2", statut: "not_assessed" },
 ];
 const parCle = (a: { cle: string }, b: { cle: string }) =>
@@ -220,7 +227,7 @@ describe("statut d'un controle", () => {
     }
   });
 
-  it("avec toutes les traces, seuls ces cinq controles changent", () => {
+  it("avec toutes les traces, seuls ces neuf controles changent", () => {
     expect(CONTROLES.length).toBeGreaterThan(90);
     expect(changements(TOUTES)).toEqual(attendus());
   });
@@ -301,15 +308,25 @@ describe("statut d'un controle", () => {
   });
 
   it("un controle a indicateur ne depend pas des pieces", () => {
-    // NIS2 art-21-2-i cite le registre ET un taux de completion.
+    // NIS2 art-21-2-i cite le registre ET la completion d'un module.
     const c = FRAMEWORKS.NIS2.controls.find((x) => x.ref === "art-21-2-i")!;
-    for (const pieces of [AUCUNE_PIECE, TOUTES]) {
-      const r = evaluerControle(c, metriques({ completionRate: 0.9 }), pieces);
-      expect(r.status).toBe(
-        ancienneRegle(c, metriques({ completionRate: 0.9 })),
-      );
-      expect(r.score).toBe(0.9);
-    }
+    const m = metriques({
+      prescribedSeasons: {
+        "cyber-rh": calculerSuiviSaison({
+          titre: "Cyber pour les RH",
+          episodes: [{ id: "e1", slug: "01-onboarding-cyber" }],
+          desactivee: false,
+          groupes: [],
+          personnes: ["u1", "u2"].map((id) => ({ id, groupes: [] })),
+          terminees: [{ userId: "u1", episodeId: "e1" }],
+        }),
+      },
+    });
+    for (const pieces of [AUCUNE_PIECE, TOUTES])
+      expect(evaluerControle(c, m, pieces)).toEqual({
+        status: ancienneRegle(c, m),
+        score: 0.5,
+      });
   });
 
   it("un controle sans aucun artefact n'est pas « conforme par construction »", () => {
@@ -424,6 +441,19 @@ describe("adresses des preuves", () => {
         resolveArtifactUrl(piece(source), BASE, "t1"),
         source,
       ).not.toBeNull();
+  });
+
+  it("le taux d'une saison mene a la matrice ou il se verifie", () => {
+    for (const source of ["saison_prescrite", "saison_tous"] as const)
+      expect(resolveArtifactUrl(piece(source), BASE, "t1")).toBe(
+        `${BASE}/admin/analytics/heatmap`,
+      );
+  });
+
+  it("le taux d'authentification forte mene a la liste des comptes", () => {
+    expect(resolveArtifactUrl(piece("strong_auth_rate"), BASE, "t1")).toBe(
+      `${BASE}/admin/utilisateurs`,
+    );
   });
 
   it("toute adresse mene a une page ou une route du service, ancre comprise", () => {

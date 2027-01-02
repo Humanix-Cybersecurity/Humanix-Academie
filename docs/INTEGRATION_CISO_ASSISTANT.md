@@ -37,26 +37,24 @@ Connecteur Python autonome qui :
 
 ## Mapping référentiels → données Humanix
 
-Voir [`lib/mapping-grc.ts`](../lib/mapping-grc.ts) - 5 frameworks documentés :
+Voir [`lib/mapping-grc.ts`](../lib/mapping-grc.ts), qui couvre sept référentiels : ISO 27001:2022, NIS2, RGPD, guide d'hygiène informatique de l'ANSSI, NIST CSF v2, Sapin II et SOC 2.
 
-- **ISO 27001:2022** - A.5.1, A.5.24, A.6.3, A.6.6, A.6.8, A.7.7, A.8.7
-- **NIS2** - art. 21.2.a/b/g/i, art. 23
-- **RGPD** - art. 5, 25, 28, 30, 32, 33, 39
-- **ANSSI Hygiène Informatique** - M1, M2, M3, M11, M22, M30, M40
-- **NIST CSF v2** - PR.AT-01/02 (autres en v1.1)
-
-Chaque contrôle est associé à un seuil de conformité explicite et à des artefacts (score, certificats, Pack NIS2, registre, audit trail). Les contrôles hors scope sont listés explicitement par framework - engagement de transparence.
+Chaque contrôle est associé à des artefacts (taux, certificats, Pack NIS2, registre, journal d'audit) et, quand un indicateur le juge, à des seuils explicites. Les contrôles hors du périmètre de Humanix sont listés par référentiel.
 
 ### Statut d'un contrôle
 
 Une seule règle, dans [`lib/conformite/preuves.ts`](../lib/conformite/preuves.ts), que lisent la route d'export, la synchronisation vers CISO Assistant et la console `/admin/conformite` :
 
-1. **Un indicateur** (taux de complétion, score…), s'il y en a un, décide par rapport au seuil du contrôle.
+1. **Un indicateur** (taux de complétion, score…), s'il y en a un, décide par rapport au seuil du contrôle. S'il y en a plusieurs, le premier décide et les autres sont affichés. Un contrôle qui porte sur un sujet précis est jugé sur la saison ou les modules qui en traitent, pas sur tout le catalogue :
+   - s'il vise **tous les utilisateurs** (mots de passe, Wi-Fi, supports amovibles), toute l'organisation compte, même si la saison n'est prescrite qu'à certains groupes ;
+   - s'il vise **un public précis** (administration du SI, ressources humaines, personnes exposées à la corruption), seules comptent les personnes à qui la saison est prescrite. Sans prescription, c'est toute l'organisation ;
+   - sans cette saison au catalogue, ou si l'organisation l'a désactivée, il est `not_assessed` ;
+   - l'**authentification forte** (ANSSI M16, SOC 2 CC6.1) se compte sur tous les comptes actifs, administration comprise, d'après leurs deux facteurs ([`lib/conformite/authentification-forte.ts`](../lib/conformite/authentification-forte.ts)).
 2. **Un contrôle purement documentaire** prend le meilleur statut de ses pièces :
    - une pièce que Humanix produit lui-même pour chaque organisation (journal d'audit, Pack NIS2, procédure d'incident, certificats) existe par construction ;
-   - le **contrat de sous-traitance (DPA)** ne vaut preuve que si l'organisation a accepté les conditions générales en ligne, qui l'emportent. Un contrat signé à part (Enterprise, revendeurs) ne laisse pas de trace dans le produit : la pièce est à joindre par l'organisation ;
+   - le **contrat de sous-traitance (DPA)** ne vaut preuve que si l'organisation a accepté en ligne les conditions générales, qui l'emportent depuis leur version 1.1, ou si Humanix a enregistré la date d'un contrat signé à part (Enterprise, revendeurs) ;
    - le **registre des traitements** est tenu par l'organisation, hors de Humanix. Il vaut selon l'étape « registre » de son parcours RGPD (`/admin/conformite-rgpd`) : `fait` donne `compliant`, `en_cours` donne `partial`.
-3. **Tout le reste est `not_assessed`**, y compris un contrôle sans aucun artefact, que sa note dit hors du périmètre de Humanix.
+3. **Tout le reste est `not_assessed`**, y compris un contrôle sans aucun artefact, que sa note dit hors du périmètre de Humanix, et un contrôle que seul le journal d'audit documente : le journal montre ce qui s'est passé, pas que l'organisation applique la mesure.
 
 La note de portée (`scope_note`) de chaque preuve dit d'où vient le statut.
 

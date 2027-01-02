@@ -23,6 +23,7 @@ import { db } from "@/lib/db";
 import { PHISHING_TEMPLATES } from "@/lib/phishing";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function CampaignDetailPage({
 }: {
   params: Promise<{ campaignId: string }>;
 }) {
+  await exigerAdministration();
   const { campaignId } = await params;
   const tenantId = await getCurrentTenantId();
 

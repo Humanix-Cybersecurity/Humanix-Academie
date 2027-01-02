@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Role } from "@prisma/client";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { supprimerCompte } from "@/lib/suppression-compte";
 import { fireAndForgetAutoAssign } from "@/lib/onboarding/auto-assign";
 import { fireWebhook } from "@/lib/webhooks/dispatcher";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/role-hierarchy";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { canActAsAdminInTenant } from "@/lib/tenant-membership";
+import { libelleRole } from "@/lib/transfer-requests/role";
 import { premierGrapheme } from "@/lib/emoji";
 import {
   decouperGroupes,
@@ -336,7 +338,7 @@ export async function deleteUser(userId: string) {
   // Hierarchie RBAC : impossible de supprimer un user de rang >= soi.
   // Empeche un ADMIN de supprimer un autre ADMIN ou un SUPERADMIN.
   assertCanActOn(ctx.role as Role, target.role);
-  await db.user.delete({ where: { id: userId } });
+  await supprimerCompte(userId);
   await auditLog({
     action: AuditActions.USER_DELETED,
     actor: { userId: ctx.userId, email: ctx.email, role: ctx.role },
@@ -361,6 +363,9 @@ export async function deleteUser(userId: string) {
  *        demande de rattachement a l'adresse. Cote admin, on retourne
  *        un message NEUTRE pour ne pas reveler l'existence d'un compte
  *        ailleurs (RGPD : pas de fuite d'existence par enumeration).
+ *        La demande porte le role choisi ici : c'est lui que le compte
+ *        aura dans l'espace s'il accepte, quel que soit celui qu'il
+ *        avait ailleurs.
  *
  * Le retour distingue les 3 cas pour que l'UI puisse afficher le bon
  * message :
@@ -482,11 +487,15 @@ export async function inviteUser(formData: FormData) {
     data: { status: "REVOKED" },
   });
 
+  // Le role choisi (deja passe par canAssignRole plus haut) voyage avec la
+  // demande : c'est lui que l'acceptation appliquera, comme pour un compte
+  // cree par invitation.
   const transferRequest = await db.tenantTransferRequest.create({
     data: {
       requestedByUserId: ctx.userId,
       requestedByTenantId: ctx.tenantId,
       targetEmail: email,
+      role,
       token,
       expiresAt,
       personalMessage,
@@ -524,6 +533,7 @@ export async function inviteUser(formData: FormData) {
           requestedByUserName:
             requester?.name || requester?.email || "un administrateur",
           requestedByTenantName: tenant?.name || "Humanix Académie",
+          roleLabel: libelleRole(role),
           personalMessage,
           acceptUrl,
           rejectUrl,
@@ -540,7 +550,7 @@ export async function inviteUser(formData: FormData) {
     actor: { userId: ctx.userId, email: ctx.email, role: ctx.role },
     tenantId: ctx.tenantId,
     target: { type: "transfer_request", id: transferRequest.id, label: email },
-    metadata: { expiresAt: expiresAt.toISOString() },
+    metadata: { role, expiresAt: expiresAt.toISOString() },
   });
 
   revalidatePath("/admin/utilisateurs");

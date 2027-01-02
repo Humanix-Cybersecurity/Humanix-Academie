@@ -69,7 +69,7 @@ export default function Nis2ComprendrePage() {
             Comprendre NIS2 en 3 minutes
           </h1>
           <p className="text-base sm:text-lg text-gray-700 dark:text-gray-200 max-w-2xl mx-auto leading-relaxed">
-            Pas besoin d'être expert. Voici l'essentiel, en français simple.
+            Aucune expertise requise. Voici l'essentiel, en français simple.
           </p>
         </section>
       </HexBackdrop>
@@ -107,7 +107,7 @@ export default function Nis2ComprendrePage() {
             href="/nis2/concerne"
             className="inline-flex items-center gap-2 text-accent-600 dark:text-accent-300 font-bold hover:underline underline-offset-4"
           >
-            Vérifier si vous êtes concerné en 3 questions →
+            Vérifier si NIS2 vous concerne, en 3 questions →
           </Link>
         </section>
 
@@ -159,7 +159,7 @@ export default function Nis2ComprendrePage() {
         {/* CTA */}
         <section className="rounded-3xl bg-gradient-to-br from-primary-50 to-accent-50 dark:from-primary-950/40 dark:to-accent-950/40 border-2 border-primary-200 dark:border-primary-900/40 p-6 sm:p-8 text-center">
           <h2 className="font-display text-2xl font-bold text-primary-500 dark:text-accent-300 mb-3">
-            Prêt à voir où vous en êtes ?
+            On regarde où vous en êtes ?
           </h2>
           <p className="text-gray-700 dark:text-gray-200 max-w-xl mx-auto mb-5 leading-relaxed">
             Le diagnostic gratuit vous donne un état des lieux article par

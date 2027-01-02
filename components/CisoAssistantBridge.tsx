@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   FRAMEWORKS,
   SUPPORTED_FRAMEWORKS,
+  type ControlMapping,
   type FrameworkRef,
 } from "@/lib/mapping-grc";
 
@@ -275,45 +276,9 @@ export default function CisoAssistantBridge() {
                   </td>
                 </tr>
               )}
-              {filteredControls.map((c) => {
-                const isCore = (c.thresholdCompliant ?? 0) > 0;
-                return (
-                  <tr
-                    key={c.ref}
-                    className="border-t border-gray-100 dark:border-slate-700 hover:bg-primary-50/30 dark:hover:bg-slate-800/50"
-                  >
-                    <td className="p-3 font-mono text-xs whitespace-nowrap">
-                      {c.ref}
-                    </td>
-                    <td className="p-3 font-semibold">{c.name}</td>
-                    <td className="p-3 text-gray-500 text-xs">{c.category}</td>
-                    <td className="p-3">
-                      <ul className="space-y-1">
-                        {c.artifacts.map((a, i) => (
-                          <li key={i} className="text-xs">
-                            <span
-                              className="inline-block w-2 h-2 rounded-full bg-accent-500 mr-1.5 align-middle"
-                              aria-hidden="true"
-                            />
-                            {a.label}
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
-                    <td className="p-3 text-right">
-                      {isCore ? (
-                        <span className="inline-flex items-center gap-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-bold px-2 py-1 rounded-full">
-                          ★ Cœur
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-bold px-2 py-1 rounded-full">
-                          Documentaire
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredControls.map((c) => (
+                <LigneControle key={c.ref} controle={c} />
+              ))}
             </tbody>
           </table>
         </div>
@@ -337,5 +302,56 @@ export default function CisoAssistantBridge() {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Une ligne de la correspondance. Un controle sans aucune donnee Humanix dit
+ * pourquoi, au lieu de passer pour « documentaire » : c'est le statut « non
+ * evalue » de la console et de l'export.
+ */
+export function LigneControle({ controle: c }: { controle: ControlMapping }) {
+  const isCore = (c.thresholdCompliant ?? 0) > 0;
+  const sansDonnee = c.artifacts.length === 0;
+  return (
+    <tr className="border-t border-gray-100 dark:border-slate-700 hover:bg-primary-50/30 dark:hover:bg-slate-800/50">
+      <td className="p-3 font-mono text-xs whitespace-nowrap">{c.ref}</td>
+      <td className="p-3 font-semibold">{c.name}</td>
+      <td className="p-3 text-gray-500 text-xs">{c.category}</td>
+      <td className="p-3">
+        {sansDonnee ? (
+          <p className="text-xs text-gray-600 dark:text-gray-400">
+            {c.scopeNote}
+          </p>
+        ) : (
+          <ul className="space-y-1">
+            {c.artifacts.map((a, i) => (
+              <li key={i} className="text-xs">
+                <span
+                  className="inline-block w-2 h-2 rounded-full bg-accent-500 mr-1.5 align-middle"
+                  aria-hidden="true"
+                />
+                {a.label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </td>
+      <td className="p-3 text-right">
+        {sansDonnee ? (
+          <span className="inline-flex items-center gap-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400 text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap">
+            Non évalué
+          </span>
+        ) : isCore ? (
+          <span className="inline-flex items-center gap-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs font-bold px-2 py-1 rounded-full">
+            ★ Cœur
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-bold px-2 py-1 rounded-full">
+            Documentaire
+          </span>
+        )}
+      </td>
+    </tr>
   );
 }

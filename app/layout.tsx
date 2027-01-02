@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import Providers from "./providers";
 import HeaderBar from "@/components/HeaderBar";
 import PWAInstallButton from "@/components/PWAInstallButton";
@@ -9,6 +10,7 @@ import PlausibleScript from "@/components/PlausibleScript";
 import PlausibleLoader from "@/components/PlausibleLoader";
 import MatomoScript from "@/components/MatomoScript";
 import DemoBanner from "@/components/DemoBanner";
+import { consigneRobotsParDefaut } from "@/lib/demo-mode/consigne-robots";
 import CookieBanner from "@/components/CookieBanner";
 import CyberMeteoTopBar from "@/components/CyberMeteoTopBar";
 import SiteFooter from "@/components/SiteFooter";
@@ -19,9 +21,15 @@ import {
   getBrandingForSubdomain,
 } from "@/lib/branding/tenant-branding";
 import { buildTenantThemeCss } from "@/lib/branding/theme-css";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import ScrollProgress from "@/components/ScrollProgress";
 import { isHexChatAvailable } from "@/lib/ai/provider";
-import { auth } from "@/lib/auth";
+import { sessionAvantSecondFacteur } from "@/lib/auth";
+import {
+  doitExigerStepUp,
+  verifyMfaFresh,
+  MFA_FRESH_COOKIE,
+} from "@/lib/mfa/step-up";
 // Polices brand self-hostées via Fontsource (npm packages, woff2 dans node_modules).
 // On importe les CSS qui déclarent les @font-face - bundlés au build par Next.js,
 // aucun fetch externe au runtime ni au build (vs next/font/google qui dépend
@@ -70,19 +78,11 @@ export const metadata: Metadata = {
   publisher: "Humanix Cybersecurity",
   generator: "Next.js",
   category: "Cybersecurity",
-  // Indexation par defaut autorisee. Les pages back-office surchargent via
-  // leur propre metadata { robots: { index: false } }.
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-snippet": -1,
-      "max-image-preview": "large",
-      "max-video-preview": -1,
-    },
-  },
+  // Indexation par defaut autorisee, sauf sur la demo, ou la balise dit comme
+  // l'en-tete de proxy.ts. Les pages back-office surchargent via leur propre
+  // metadata { robots: { index: false } }. Lu quand le serveur charge ce
+  // module, donc avec le reglage de l'instance et non celui de la construction.
+  robots: consigneRobotsParDefaut(),
   referrer: "strict-origin-when-cross-origin",
   formatDetection: { email: false, address: false, telephone: false },
   // Pas de canonical global ici : chaque page déclare le sien (sinon toutes
@@ -131,8 +131,7 @@ export const metadata: Metadata = {
 
 // Schema.org Organization - aide Google a comprendre que Humanix est une
 // app cybersecurite française. Permet rich snippets et knowledge panel.
-const SITE_URL_RUNTIME =
-  process.env.NEXT_PUBLIC_APP_URL || "https://humanix-cybersecurity.fr";
+const SITE_URL_RUNTIME = getAppBaseUrl();
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -256,8 +255,39 @@ export default async function RootLayout({
   // compris en mode demo : afficher le bouton aux visiteurs anonymes de
   // la demo leur montrait « Hex est tombe : Non authentifie ». Les comptes
   // de demonstration, une fois connectes, gardent la fonctionnalite.
-  const session = await auth();
-  const hexChatEnabled = isHexChatAvailable() && Boolean(session?.user?.id);
+  //
+  // Le layout lit la session brute, y compris « en attente » de second
+  // facteur : c'est lui qui renvoie vers /connexion/2fa. Le reste du produit
+  // lit `auth()`, qui ne rend rien tant que la preuve manque.
+  const session = await sessionAvantSecondFacteur();
+
+  // Garde du second facteur. Une session « en attente » (connexion par lien
+  // magique ou SSO alors que la 2FA est active, ou 2FA imposee pas encore
+  // configuree) n'ouvre rien tant que le code n'a pas ete prouve : on renvoie
+  // vers /connexion/2fa, sauf sur la page de step-up et le tunnel /connexion
+  // (sinon boucle). La preuve est le cookie signe mfa_fresh. Comme le layout
+  // racine enveloppe toutes les pages, ce garde couvre toutes les aires
+  // authentifiees d'un coup, y compris /apprendre qui n'a pas de layout.
+  // Les routes d'API et les actions serveur, elles, sont fermees par `auth()`.
+  // Cf. lib/mfa/step-up.ts et lib/mfa/session-gardee.ts.
+  let secondFacteurAttendu = false;
+  if (session?.user?.mfaPending) {
+    const pathname = headersList.get("x-pathname") ?? "";
+    const jar = await cookies();
+    const cookieValide = verifyMfaFresh(
+      jar.get(MFA_FRESH_COOKIE)?.value,
+      session.user.id,
+    );
+    if (doitExigerStepUp({ mfaPending: true, cookieValide, pathname })) {
+      redirect(`/connexion/2fa?next=${encodeURIComponent(pathname)}`);
+    }
+    secondFacteurAttendu = !cookieValide;
+  }
+
+  // Pas de chat tant que le second facteur est attendu : sa route le
+  // refuserait.
+  const hexChatEnabled =
+    isHexChatAvailable() && Boolean(session?.user?.id) && !secondFacteurAttendu;
 
   // CSP nonce per-request : genere par proxy.ts (edge), recupere ici
   // pour autoriser les scripts inline (theme init, JSON-LD) avec
@@ -348,6 +378,7 @@ export default async function RootLayout({
             brandName={branding.brandName}
             brandLogoUrl={branding.logoUrl}
             hidePoweredBy={branding.hidePoweredBy}
+            secondFacteurAttendu={secondFacteurAttendu}
           />
           <ScrollProgress />
           <main id="main-content" tabIndex={-1} aria-label="Contenu principal">

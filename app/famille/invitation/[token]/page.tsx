@@ -61,7 +61,7 @@ export default async function InvitationRedeemPage({
         Bienvenue dans Cyber Famille !
       </h1>
 
-      <div className="card text-left mb-6 bg-gradient-to-br from-primary-50 to-pink-50 border-2 border-pink-300">
+      <div className="card text-left mb-6 bg-gradient-to-br from-primary-50 to-pink-50 dark:from-slate-800 dark:to-slate-900 border-2 border-pink-300">
         <p className="text-gray-700 leading-relaxed">
           {result.sponsorUserName ? (
             <>
