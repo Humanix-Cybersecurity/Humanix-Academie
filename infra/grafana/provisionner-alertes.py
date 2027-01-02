@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Cree ou met a jour les regles d'alerte 8 a 18 dans Grafana (Cockpit).
+"""Cree ou met a jour les regles d'alerte 8 a 19 dans Grafana (Cockpit).
 
 Les regles sont decrites dans docs/ALERTES-GRAFANA.md ; ce script en est la
 traduction pour l'API de provisionnement de Grafana, pour ne pas les saisir
-onze fois a la main. Les regles 1 a 7 existent deja (saisies a la main en
+une par une a la main. Les regles 1 a 7 existent deja (saisies a la main en
 aout 2026) et ne sont pas touchees.
 
 Usage :
@@ -140,6 +140,19 @@ REGLES: list[dict] = [
         "op": "gt", "seuil": 80, "pendant": "5m", "intervalle": "1m",
         "sans_donnee": "OK", "severite": "critical",
         "resume": "{{ $labels.conteneur }} : connexions a {{ $values.B | printf \"%.0f\" }} % du maximum",
+    },
+    # Le motif de la regle 19 reprend, mot pour mot, les deux lignes que
+    # scripts/archive-audit-logs.sh ecrit quand il a reussi. Les reformuler
+    # la-bas sans les reprendre ici ferait sonner la regle chaque nuit sur une
+    # archive saine : infra/grafana/provisionner-alertes.test.ts le verifie.
+    {
+        "n": 19,
+        "titre": "Archive du journal d'audit : aucun passage reussi depuis 26 heures",
+        "source": "loki",
+        "expr": 'sum(count_over_time({source="exploitation", fichier="archive.log"} |~ "Rien a archiver|Termine :" [26h]))',
+        "op": "lt", "seuil": 1, "pendant": "1h", "intervalle": "30m",
+        "sans_donnee": "Alerting", "severite": "warning",
+        "resume": "Ni « Rien a archiver » ni « Termine : » dans archive.log depuis 26 h (echec, script non lance ou journal absent)",
     },
 ]
 
@@ -310,15 +323,59 @@ def script_console(regles: list[dict]) -> str:
     )
 
 
+def choisir_regles(seulement: str | None) -> list[dict]:
+    """Toutes les regles, ou celles que --seulement designe, dans l'ordre de la liste.
+
+    Un numero que ce script ne connait pas arrete tout : aucun script imprime,
+    aucun appel a Grafana. Sans ce refus, `--console --seulement 19` lance
+    depuis un depot qui n'a pas encore la regle 19 imprime, sans erreur, un
+    script sans regle : colle dans la console, il ne pose rien et ne le dit pas.
+
+    Une valeur vide est refusee aussi. Elle ne designe aucune regle, et la lire
+    comme « toutes » ferait reecrire chaque regle, retouches faites dans
+    l'interface comprises, a qui passe une variable de shell restee vide.
+    """
+    if seulement is None:
+        return list(REGLES)
+    connus = [r["n"] for r in REGLES]
+    morceaux = [m.strip() for m in seulement.split(",") if m.strip()]
+    numeros: set[int] = set()
+    illisibles: list[str] = []
+    for m in morceaux:
+        if m.isascii() and m.isdigit():
+            numeros.add(int(m))
+        else:
+            illisibles.append(m)
+    inconnus = sorted(numeros - set(connus))
+
+    refus = []
+    if not morceaux:
+        refus.append("aucun numero de regle")
+    if illisibles:
+        refus.append("pas un numero de regle : " + ", ".join(f"« {m} »" for m in illisibles))
+    if inconnus:
+        refus.append("regle(s) absente(s) de ce script : " + ", ".join(str(n) for n in inconnus))
+    if refus:
+        message = [
+            "--seulement : " + " ; ".join(refus) + ".",
+            f"Ce script connait les regles {', '.join(str(n) for n in connus)}.",
+            "Aucun script n'a ete imprime, rien n'a ete envoye a Grafana.",
+        ]
+        if inconnus:
+            message.append("Si la regle est recente, ce depot est peut-etre en retard : le mettre a jour, puis relancer.")
+        sys.exit("\n".join(message))
+    return [r for r in REGLES if r["n"] in numeros]
+
+
 def principal() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="affiche les regles sans rien envoyer")
-    ap.add_argument("--seulement", default="", help="numeros de regles, separes par des virgules (defaut : 8 a 18)")
+    ap.add_argument("--seulement", default=None, help="numeros de regles, separes par des virgules (defaut : 8 a 19) ; un numero inconnu arrete tout")
     ap.add_argument("--console", action="store_true", help="imprime un script a coller dans la console du navigateur connecte a Grafana (sans jeton)")
     args = ap.parse_args()
 
-    retenues = {int(x) for x in args.seulement.split(",") if x.strip()} if args.seulement else {r["n"] for r in REGLES}
-    regles = [r for r in REGLES if r["n"] in retenues]
+    # Avant toute sortie et tout appel : un choix refuse ne produit rien.
+    regles = choisir_regles(args.seulement)
 
     if args.console:
         print(script_console(regles))
