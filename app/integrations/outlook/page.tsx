@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Page publique d'installation du plugin Outlook Humanix.
-// Vise les administrateurs Microsoft 365 qui veulent deployer le bouton
-// "Signaler un phishing" a tous leurs collaborateurs.
+// Page publique du complement Outlook Humanix : le bouton "Signaler un
+// phishing", pour les personnes qui administrent Microsoft 365.
+//
+// Releve du 24 decembre 2026 : le volet ne peut pas se charger dans Outlook.
+// La politique de securite de proxy.ts vaut pour toutes les pages, celles de
+// public/ comprises : elle refuse l'affichage dans un cadre et n'execute ni
+// la bibliotheque de Microsoft ni le script en ligne du volet. La page le dit
+// en tete, et app/integrations/annonces.test.ts le garde tant que c'est vrai.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +14,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Plugin Outlook - Signaler un phishing en 1 clic | Humanix Académie",
   description:
-    "Déployez en 5 minutes le bouton « Signaler un phishing » dans Outlook pour tous vos collaborateurs. Compatible Outlook Web, Desktop, Mobile. Gratuit, RGPD-compliant.",
+    "Le bouton « Signaler un phishing » dans Outlook, pour toute votre organisation. Pas encore utilisable : le volet du complément ne se charge pas dans Outlook.",
   alternates: { canonical: "/integrations/outlook" },
 };
 
@@ -20,17 +25,45 @@ export default function OutlookIntegrationPage() {
         {/* Hero */}
         <header className="text-center mb-12">
           <p className="inline-block text-xs font-bold uppercase tracking-wider text-accent-500 bg-accent-50 dark:bg-accent-900/20 px-3 py-1 rounded-full mb-4">
-            🔌 Plugin Outlook officiel
+            🔌 Complément Outlook · pas encore utilisable
           </p>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-primary-500 dark:text-accent-300 mb-4">
             Bouton « Signaler un phishing » dans Outlook
           </h1>
           <p className="text-lg text-gray-700 dark:text-gray-200 max-w-2xl mx-auto">
-            Vos collaborateurs signalent un mail suspect en 1 clic depuis
-            Outlook. Vous recevez l'alerte en temps réel, l'employé gagne des
-            points sur Humanix. Compatible Outlook Web, Desktop, Mobile.
+            Le but : signaler un mail suspect en 1 clic depuis Outlook. Vous
+            recevez l'alerte en temps réel, la personne qui signale gagne des
+            points sur Humanix.
           </p>
         </header>
+
+        {/* Etat reel du complement, a retirer le jour ou le volet se charge. */}
+        <section
+          aria-labelledby="etat-title"
+          className="rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-6 mb-12"
+        >
+          <h2
+            id="etat-title"
+            className="text-xl font-bold text-amber-900 dark:text-amber-200 mb-2"
+          >
+            Pas encore utilisable
+          </h2>
+          <p className="text-sm text-amber-900 dark:text-amber-100 mb-2">
+            Relevé du 24 décembre 2026 : le volet de ce complément ne se charge
+            pas dans Outlook. La politique de sécurité d'une instance Humanix
+            interdit à ses pages de s'afficher dans une autre application et
+            n'exécute que ses propres scripts. Le volet, lui, s'ouvre dans
+            Outlook et charge la bibliothèque de Microsoft : sur le web, Outlook
+            ne peut pas l'afficher ; ailleurs, son script ne s'exécute pas et le
+            bouton reste sans effet. Le manifeste ne déclare rien pour Outlook
+            mobile.
+          </p>
+          <p className="text-sm text-amber-900 dark:text-amber-100">
+            Ne le déployez pas pour l'instant. La procédure ci-dessous est
+            conservée pour le jour où le volet se chargera ; aucune date n'est
+            annoncée.
+          </p>
+        </section>
 
         {/* CTA principal */}
         <section className="rounded-3xl bg-gradient-to-br from-primary-500 to-accent-500 text-white p-8 mb-12 text-center">
@@ -81,7 +114,7 @@ export default function OutlookIntegrationPage() {
                   avec un compte admin global.
                 </li>
                 <li>
-                  Menu : <strong>Paramètrès</strong> →{" "}
+                  Menu : <strong>Paramètres</strong> →{" "}
                   <strong>Applications intégrées</strong> →{" "}
                   <strong>Charger des applications personnalisées</strong>.
                 </li>
@@ -140,7 +173,7 @@ export default function OutlookIntegrationPage() {
                   .
                 </li>
                 <li>
-                  Cliquez sur l'icône <strong>Paramètrès</strong> (⚙) en haut à
+                  Cliquez sur l'icône <strong>Paramètres</strong> (⚙) en haut à
                   droite.
                 </li>
                 <li>

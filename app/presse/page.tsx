@@ -65,7 +65,7 @@ const FAITS_CLES = [
     // annonces.test.ts echoue s'ils s'en ecartent.
     label: "Connecteurs natifs",
     value:
-      "8 livrés (CISO Assistant, format OSCAL, webhooks signés, Outlook, Gmail, serveur MCP, format CEF, CyberMalveillance.gouv.fr) et 8 en bêta, jamais essayés sur un système réel (SCIM v2, Sentinel, Splunk, Lucca, GLPI, Sekoia.io, HarfangLab, pont pour les filtres de messagerie)",
+      "7 livrés (CISO Assistant, format OSCAL, webhooks signés, Gmail, serveur MCP, format CEF, CyberMalveillance.gouv.fr) et 8 en bêta, jamais essayés sur un système réel (SCIM v2, Sentinel, Splunk, Lucca, GLPI, Sekoia.io, HarfangLab, pont pour les filtres de messagerie)",
   },
   {
     label: "Conformité",
@@ -369,7 +369,7 @@ export default function PressePage() {
               href="/integrations"
               className="font-bold text-accent-500 hover:underline"
             >
-              Hub des connecteurs (8 livrés et 8 en bêta) →
+              Hub des connecteurs (7 livrés et 8 en bêta) →
             </Link>
           </li>
           <li>
