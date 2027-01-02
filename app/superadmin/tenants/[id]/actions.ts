@@ -3,8 +3,12 @@
 //
 // Actions SUPERADMIN sur un tenant : desactiver, reactiver, supprimer.
 //
-// SECURITE : toutes les actions exigent role SUPERADMIN (via auth() server-side).
-// Une UI cote client peut etre bypassee - la verif sert ici, pas dans le form.
+// SÉCURITÉ : chaque action appelle la garde de la console en première
+// instruction, comme la page : session SUPERADMIN, clé de sécurité
+// enregistrée et preuve de clé récente (lib/acces-console.ts). Une action se
+// déclenche sans que sa page soit rendue, elle contrôle donc son accès
+// elle-même. Refusée, elle renvoie vers la présentation de la clé et n'écrit
+// rien.
 //
 // AUDIT : chaque action ecrit une entree dans AuditLog avec le contexte
 // (actor, tenantId cible, raison libre). Conserve indefiniment (RGPD :
@@ -21,7 +25,7 @@
 // du tenant) pour eviter les erreurs de manipulation.
 
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { paiementsAFacturer } from "@/lib/facturation/rattrapage";
@@ -35,14 +39,6 @@ import {
 import { facturerPaiement } from "@/lib/facturation/au-paiement";
 import { notifierFactureEmise } from "@/lib/facturation/notification";
 
-async function requireSuperadminSession() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SUPERADMIN") {
-    throw new Error("UNAUTHORIZED: SUPERADMIN required");
-  }
-  return session;
-}
-
 /**
  * Desactive un tenant : flip isActive=false + meta de tracabilite.
  *
@@ -51,7 +47,7 @@ async function requireSuperadminSession() {
  * reversible via reactivateTenant().
  */
 export async function deactivateTenant(formData: FormData): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -99,7 +95,7 @@ export async function deactivateTenant(formData: FormData): Promise<void> {
  * nouveau se connecter. Conserve l'historique disabledReason pour audit.
  */
 export async function reactivateTenant(formData: FormData): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -153,7 +149,7 @@ export async function reactivateTenant(formData: FormData): Promise<void> {
  * provisionne avant la bascule de plan), mais on le signale dans l'UI.
  */
 export async function setTenantReseller(formData: FormData): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -203,7 +199,7 @@ export async function setTenantReseller(formData: FormData): Promise<void> {
  * plus, la page detail renverrait 404).
  */
 export async function deleteTenant(formData: FormData): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -302,7 +298,7 @@ export async function deleteTenant(formData: FormData): Promise<void> {
  *   qui manque : les coordonnees, qu'on ne devine pas.
  */
 export async function relancerFacturation(formData: FormData): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -393,7 +389,7 @@ export async function relancerFacturation(formData: FormData): Promise<void> {
 export async function enregistrerCoordonneesPourTenant(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -495,7 +491,7 @@ export async function enregistrerCoordonneesPourTenant(
 export async function emettreFacturePourTenant(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -548,7 +544,7 @@ export async function emettreFacturePourTenant(
 export async function renvoyerNotificationFacture(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   const tenantId = String(formData.get("tenantId") ?? "").trim();
@@ -598,7 +594,7 @@ export async function renvoyerNotificationFacture(
 export async function facturerRevendeurAction(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
   const tenantId = String(formData.get("tenantId") ?? "").trim();
   const annee = Number.parseInt(String(formData.get("annee") ?? ""), 10);
@@ -663,7 +659,7 @@ export async function facturerRevendeurAction(
 export async function setTenantParentManaged(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
   const tenantId = String(formData.get("tenantId") ?? "").trim();
   const enable = String(formData.get("enable") ?? "") === "true";

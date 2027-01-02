@@ -11,6 +11,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { DRILL_SCENARIOS } from "@/lib/drill/scenarios";
 import CreateDrillPanel from "@/components/drill/CreateDrillPanel";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function AdminCrisisDrillPage() {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
   // Lancer un exercice est une fonction de l'offre Pro (meme regle que

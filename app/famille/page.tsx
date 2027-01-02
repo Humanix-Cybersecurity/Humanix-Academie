@@ -395,7 +395,7 @@ export default async function FamillePage() {
               n="1"
               emoji="🔗"
               title="Copie le lien"
-              text="Le simple « humanix-cybersecurity.fr/famille » suffit. Pas besoin de présentation longue."
+              text="Le simple « humanix-academie.fr/famille » suffit. Pas besoin de présentation longue."
               delay={0}
             />
             <ShareStep

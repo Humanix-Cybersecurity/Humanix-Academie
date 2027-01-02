@@ -13,13 +13,16 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import SamlConfigForm from "@/components/admin/SamlConfigForm";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSamlPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;
@@ -38,8 +41,7 @@ export default async function AdminSamlPage() {
     }),
   ]);
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+  const baseUrl = getAppBaseUrl();
   const defaultSpEntityId = `${baseUrl}/api/auth/saml/${tenant?.slug ?? ""}/metadata`;
   const acsUrl = `${baseUrl}/api/auth/saml/${tenant?.slug ?? ""}/acs`;
 

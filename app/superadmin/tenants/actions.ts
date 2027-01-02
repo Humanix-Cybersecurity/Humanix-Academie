@@ -5,9 +5,12 @@
 // client signe hors Mollie, revendeur). Une seule porte d'entree, la meme
 // que le webhook Mollie : provisionTenantWithAdmin. Cf. lib/superadmin/
 // creation-tenant.ts pour la lecture du formulaire et les messages.
+//
+// L'action appelle la garde de la console en première instruction, comme la
+// page (lib/acces-console.ts).
 
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { provisionTenantWithAdmin } from "@/lib/tenant-provisioning";
@@ -18,10 +21,7 @@ import {
 } from "@/lib/superadmin/creation-tenant";
 
 export async function creerTenant(formData: FormData): Promise<void> {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SUPERADMIN") {
-    throw new Error("UNAUTHORIZED: SUPERADMIN required");
-  }
+  const { session } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
 
   // Valeurs brutes, renvoyees au formulaire en cas d'erreur pour ne pas

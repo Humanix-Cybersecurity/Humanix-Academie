@@ -2,7 +2,8 @@
 //
 // La page de confirmation d'un rattachement dit à la personne ce qu'elle
 // accepte avant qu'elle ne clique : l'espace rejoint, le rôle qu'elle y
-// aura, et ce qu'elle ne garde pas de l'espace quitté.
+// aura, ce qu'elle ne garde pas de l'espace quitté, et par où elle se
+// reconnecte ensuite.
 
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
@@ -27,7 +28,9 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/BoutonDeconnexion", () => ({ default: () => null }));
 vi.mock("./TransferConfirmClient", () => ({
-  default: () => <div data-testid="boutons" />,
+  default: ({ signInPath }: { signInPath: string }) => (
+    <div data-testid="boutons" data-connexion={signInPath} />
+  ),
 }));
 
 import { base } from "@/lib/transfer-requests/base-factice";
@@ -87,5 +90,44 @@ describe("page de confirmation d'un rattachement", () => {
 
     expect(page).toContain("Vous quittez votre espace actuel");
     expect(page).toContain("ne sont pas conservés");
+  });
+
+  it("dit, avant le clic, que le compte repart d'un lien de connexion", async () => {
+    const page = (await rendre("LEARNER")).replace(/&#x27;/g, "'");
+
+    expect(page).toContain("Votre adresse de connexion reste la même");
+    expect(page).toContain(
+      "Votre mot de passe, vos clés d'accès et votre second facteur sont retirés",
+    );
+    expect(page).toContain("vos sessions se ferment");
+    expect(page).toContain(
+      "vous vous reconnectez par un lien envoyé à cette adresse",
+    );
+    // L'ancienne promesse, que le code ne tient plus.
+    expect(page).not.toMatch(/identifiants restent les mêmes/);
+  });
+
+  it("donne aux boutons la page de connexion de l'instance", async () => {
+    expect(await rendre("LEARNER")).toContain('data-connexion="/connexion"');
+  });
+
+  it("une fois le rattachement accepté, mène à la connexion, plus aux contenus", async () => {
+    await rendre("LEARNER");
+    const [demande] = base.demandesPour("dominique@entreprise.example");
+    await base.db.tenantTransferRequest.updateMany({
+      where: { id: demande.id, status: "PENDING" },
+      data: { status: "ACCEPTED", acceptedAt: new Date() },
+    });
+
+    const page = renderToStaticMarkup(
+      await TransferPage({ params: Promise.resolve({ token: "jeton" }) }),
+    ).replace(/&#x27;/g, "'");
+
+    expect(page).toContain("Vous avez déjà accepté ce rattachement");
+    expect(page).toContain(
+      "reconnectez-vous par un lien envoyé à votre adresse",
+    );
+    expect(page).toContain('<a href="/connexion">Se connecter</a>');
+    expect(page).not.toContain('href="/apprendre"');
   });
 });

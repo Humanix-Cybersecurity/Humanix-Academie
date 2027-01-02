@@ -42,6 +42,7 @@ import RecentActivity, {
   type RecentEntry,
 } from "@/components/admin/dpo/RecentActivity";
 import RessourcesHumanix from "@/components/admin/dpo/RessourcesHumanix";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,7 @@ const RGPD_ACTIONS = [
 ] as const;
 
 export default async function AdminDpoPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

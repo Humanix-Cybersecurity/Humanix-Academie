@@ -4,7 +4,7 @@
 // SECURITE : pas de session NextAuth (les crons ne sont pas auth user).
 // On utilise un secret partagé via header :
 //
-//   curl -H "x-cron-secret: $CRON_SECRET" https://humanix-cybersecurity.fr/api/cron/breaches-refresh
+//   curl -H "x-cron-secret: $CRON_SECRET" https://humanix-academie.fr/api/cron/breaches-refresh
 //
 // Configuration recommandée : 1 fois par 6h via cron host (crontab) ou
 // via un service externe type cron-job.org / GitHub Actions schedule.

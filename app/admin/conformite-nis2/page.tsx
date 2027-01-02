@@ -14,10 +14,12 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import Nis2ScoreCard from "@/components/admin/nis2/Nis2ScoreCard";
 import { computeTenantNis2Score } from "@/lib/nis2/score-tenant";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminConformiteNis2Page() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth déjà appliquée).
   const tenantId = await getCurrentTenantId();
 

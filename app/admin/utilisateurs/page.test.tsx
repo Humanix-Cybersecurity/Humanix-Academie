@@ -47,6 +47,10 @@ vi.mock("@/app/admin/actions", () => ({}));
 vi.mock("@/components/admin/ActiveImpersonationsList", () => ({
   default: () => null,
 }));
+// La garde de la console a ses propres tests (lib/acces-console.test.ts).
+vi.mock("@/lib/acces-console", () => ({
+  exigerAdministration: async () => ({}),
+}));
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({ user: { id: "u1", role: "ADMIN" } }),
 }));

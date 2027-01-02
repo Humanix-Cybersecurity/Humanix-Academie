@@ -41,8 +41,8 @@ export default function Nis2ConcernePage() {
           </h1>
           <p className="text-base sm:text-lg text-gray-700 dark:text-gray-200 max-w-2xl mx-auto leading-relaxed">
             Trois questions suffisent pour une première réponse claire. Pas de
-            panique : être concerné ne veut pas dire être en faute, juste avoir
-            un cap à suivre.
+            panique : entrer dans le périmètre ne veut pas dire être en faute,
+            juste avoir un cap à suivre.
           </p>
         </section>
       </HexBackdrop>

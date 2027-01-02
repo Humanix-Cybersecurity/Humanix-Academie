@@ -337,9 +337,9 @@ export default async function TarifsPage({
                 Je déploie pour mon organisation
               </h3>
               <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed mb-4 flex-1">
-                Tu crées l&apos;espace de ta structure et tu en deviens
-                l&apos;administrateur : console d&apos;admin, invitation de ton
-                équipe, tableaux de bord, suivi de conformité.{" "}
+                Tu crées l&apos;espace de ta structure et tu l&apos;administres
+                : console d&apos;admin, invitation de ton équipe, tableaux de
+                bord, suivi de conformité.{" "}
                 <strong>Gratuit jusqu&apos;à 5 personnes</strong>, sans CB.
               </p>
               <Link
@@ -349,7 +349,7 @@ export default async function TarifsPage({
                 Créer mon espace gratuit →
               </Link>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
-                Tu deviens administrateur · forever-free jusqu&apos;à 5 sièges.
+                Tu administres ton espace · forever-free jusqu&apos;à 5 sièges.
               </p>
             </div>
           </div>

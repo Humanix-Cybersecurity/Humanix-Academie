@@ -9,6 +9,7 @@ import type {
   IncidentType,
   IncidentSeverity,
   IncidentStatus,
+  Prisma,
 } from "@prisma/client";
 
 export type CreateIncidentInput = {
@@ -113,7 +114,7 @@ export async function updateIncidentStatus(
   incidentId: string,
   status: IncidentStatus,
 ) {
-  const updates: Record<string, any> = { status };
+  const updates: Prisma.IncidentResponseUpdateInput = { status };
   if (status === "CONTAINED") updates.containedAt = new Date();
   if (status === "RESOLVED") updates.resolvedAt = new Date();
   if (status === "CLOSED") updates.closedAt = new Date();

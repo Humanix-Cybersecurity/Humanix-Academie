@@ -4,6 +4,7 @@ import Link from "next/link";
 import { listAllTenantsHealth, type TenantHealth } from "@/lib/tenant-health";
 import { messageErreurCreationTenant } from "@/lib/superadmin/creation-tenant";
 import NewTenantForm from "./NewTenantForm";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function SuperadminTenantsPage({
     erreur?: string;
   }>;
 }) {
+  await exigerSuperAdmin();
   const params = await searchParams;
   const allHealths = await listAllTenantsHealth();
 

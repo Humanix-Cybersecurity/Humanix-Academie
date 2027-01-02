@@ -24,10 +24,12 @@ import ActiveLicensePanel from "@/components/admin/license/ActiveLicensePanel";
 import InactiveLicensePanel from "@/components/admin/license/InactiveLicensePanel";
 import LicenseExplainer from "@/components/admin/license/LicenseExplainer";
 import UpdateProcedure from "@/components/admin/license/UpdateProcedure";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminLicensePage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
 

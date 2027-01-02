@@ -90,8 +90,8 @@ export default function BillingActions({
             {pending ? "Ouverture…" : "Mettre à jour mon moyen de paiement"}
           </button>
           <p className="text-xs text-gray-500">
-            Vous serez redirigé vers la page sécurisée Mollie pour modifier
-            votre carte bancaire.
+            La page sécurisée de Mollie s'ouvrira pour modifier votre carte
+            bancaire.
           </p>
         </>
       ) : (

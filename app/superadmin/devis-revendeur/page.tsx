@@ -12,6 +12,7 @@ import {
   LIMITES_DEVIS,
 } from "@/lib/reseller/devis";
 import { GRILLE_REVENDEUR, libelleTranche } from "@/lib/reseller/tarification";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function DevisRevendeurPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await exigerSuperAdmin();
   const session = await auth();
   if (session?.user?.role !== "SUPERADMIN") {
     return (

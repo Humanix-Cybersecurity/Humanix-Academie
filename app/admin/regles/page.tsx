@@ -28,6 +28,7 @@ import {
   VOCABULAIRE,
 } from "@/lib/regles-organisation/regles";
 import { enregistrerReglesAction as enregistrerReglesActionRef } from "./actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -49,6 +50,7 @@ export default async function ReglesAdminPage({
 }: {
   searchParams: Promise<{ msg?: string; erreur?: string }>;
 }) {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

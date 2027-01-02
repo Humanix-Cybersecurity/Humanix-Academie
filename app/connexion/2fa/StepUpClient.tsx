@@ -91,7 +91,7 @@ function VerifierCode({ email, next }: { email: string; next: string }) {
         Confirme avec ton code
       </h1>
       <p className="text-sm text-gray-700 dark:text-gray-200 text-center mb-5">
-        Tu es connecté comme <strong className="break-all">{email}</strong>.
+        Tu te connectes avec <strong className="break-all">{email}</strong>.
         Ouvre ton application d&apos;authentification et saisis le code.
       </p>
 

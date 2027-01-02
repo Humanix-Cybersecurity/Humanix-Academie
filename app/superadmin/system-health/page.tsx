@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCronHealth, type CronHealthRow } from "@/lib/cron/health";
 import { revisionDeployee } from "@/lib/version";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,7 @@ function formatCadence(hours: number): string {
 }
 
 export default async function SystemHealthPage() {
+  await exigerSuperAdmin();
   const health = await getCronHealth();
   const version = revisionDeployee();
   const needsAttention =

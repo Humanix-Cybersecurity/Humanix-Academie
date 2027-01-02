@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // GET /api/superadmin/devis-revendeur?prospect=&espaces=&utilisateurs=
-// Devis revendeur en PDF. SUPERADMIN uniquement. Rien n'est stocke : le devis
-// est recalculable a l'identique tant que la grille ne change pas.
+// Devis revendeur en PDF. Rien n'est stocke : le devis est recalculable a
+// l'identique tant que la grille ne change pas.
+//
+// Route de la console de la plateforme : elle appelle sa garde en première
+// instruction, comme une page (lib/acces-console.ts).
 import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { DevisRevendeurPdf } from "@/lib/reseller/devis-pdf";
 import {
   calculerDevis,
@@ -25,10 +28,7 @@ const frDate = (d: Date) =>
   }).format(d);
 
 export async function GET(req: Request) {
-  const session = await auth();
-  if (session?.user?.role !== "SUPERADMIN") {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
+  await exigerSuperAdmin();
   const sp = new URL(req.url).searchParams;
   const p = lireParametresDevis({
     prospect: sp.get("prospect") ?? undefined,

@@ -4,7 +4,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { auth, sessionAvantSecondFacteur } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   hashPassword,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/password-reset";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
+import { poserMarqueurEnrolement } from "@/lib/mfa/cookie";
 
 const ISSUER = "Humanix Academie";
 
@@ -38,6 +39,34 @@ async function requireAuth() {
     role: (session.user!.role as string) ?? null,
   };
 }
+
+// Session pour l'enrolement du second facteur, et pour lui seul.
+//
+// C'est le seul geste permis a une session « en attente » : quand le second
+// facteur est impose et pas encore configure, c'est en le configurant qu'on
+// en sort (page /connexion/2fa). La session brute est donc lue ici.
+//
+// Les deux actions qui s'en servent refusent un compte dont le second
+// facteur est deja actif. Une session en attente parce qu'un code est
+// attendu ne peut donc rien en faire : il lui reste a saisir ce code.
+async function requireAuthPourEnrolement() {
+  const session = await sessionAvantSecondFacteur();
+  // Sans identifiant de compte, ce n'est pas une session : les requetes
+  // plus bas filtrent sur lui.
+  const userId = session?.user?.id;
+  if (!session?.user || typeof userId !== "string" || userId === "") {
+    throw new Error("unauthorized");
+  }
+  return {
+    userId,
+    email: session.user.email as string,
+    tenantId: (session.user.tenantId as string) ?? null,
+    role: (session.user.role as string) ?? null,
+  };
+}
+
+const DEJA_ACTIVE =
+  "La double authentification est déjà active sur ce compte. Pour la reconfigurer, désactivez-la d'abord ; si elle est imposée, demandez sa réinitialisation à votre administrateur.";
 
 // ----------------------------------------------------
 // 1. SET / CHANGE PASSWORD (par l'user lui-même)
@@ -103,13 +132,20 @@ export async function startMfaEnrollment(): Promise<{
   error?: string;
 }> {
   try {
-    const { userId, email } = await requireAuth();
+    const { userId, email } = await requireAuthPourEnrolement();
     const secret = generateTotpSecret();
-    // On stocke le secret en pending (mfaSecret set, mfaEnabled toujours false)
-    await db.user.update({
-      where: { id: userId },
-      data: { mfaSecret: secret, mfaEnabled: false },
+    // On stocke le secret en pending (mfaSecret set, mfaEnabled toujours
+    // false). Un second facteur actif ne se remplace pas ici : la condition
+    // est dans la requete elle-meme, pour qu'elle tienne aussi face a deux
+    // appels simultanes. Le remplacer passe par disableMfa (mot de passe,
+    // refus si impose) ou par la reinitialisation d'un administrateur.
+    const pose = await db.user.updateMany({
+      where: { id: userId, mfaEnabled: false },
+      data: { mfaSecret: secret },
     });
+    if (pose.count !== 1) {
+      return { ok: false, error: DEJA_ACTIVE };
+    }
     const uri = buildOtpAuthUri({
       secret,
       accountName: email,
@@ -135,7 +171,7 @@ export async function confirmMfaEnrollment(formData: FormData): Promise<{
   error?: string;
 }> {
   try {
-    const { userId, email, role, tenantId } = await requireAuth();
+    const { userId, email, role, tenantId } = await requireAuthPourEnrolement();
     const code = String(formData.get("code") ?? "").trim();
     if (!code) {
       return { ok: false, error: "Saisissez le code à 6 chiffres." };
@@ -144,6 +180,9 @@ export async function confirmMfaEnrollment(formData: FormData): Promise<{
       where: { id: userId },
       select: { mfaSecret: true, mfaEnabled: true },
     });
+    if (user?.mfaEnabled) {
+      return { ok: false, error: DEJA_ACTIVE };
+    }
     if (!user?.mfaSecret) {
       return {
         ok: false,
@@ -181,6 +220,10 @@ export async function confirmMfaEnrollment(formData: FormData): Promise<{
     } catch (e) {
       console.error("[mfa] audit log failed (non-blocking)", e);
     }
+    // Un code vient d'etre verifie pour ce compte : le marqueur le dit a
+    // ouvrirApresEnrolement (app/connexion/2fa/actions.ts), qui ouvre l'acces
+    // une fois les codes de secours lus.
+    await poserMarqueurEnrolement(userId);
     revalidatePath("/profil/securite");
     return { ok: true, backupCodes: plain };
   } catch (e) {

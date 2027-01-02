@@ -12,7 +12,7 @@ import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { auditLog, AuditOutcomes } from "@/lib/audit";
-import { AuditAction } from "@prisma/client";
+import { AuditAction, type Prisma } from "@prisma/client";
 import { planHasFeature } from "@/lib/plans";
 import { isValidHexColor } from "@/lib/branding/tenant-branding";
 import { isReservedSubdomain } from "@/lib/subdomain-tenant";
@@ -102,21 +102,22 @@ export async function saveBranding(
     brandSubdomain = subRaw;
   }
 
-  const data: Record<string, unknown> = {
+  // Typé par le client de base : un nom de colonne inconnu ne compile pas.
+  const data: Prisma.TenantUpdateInput = {
     brandingEnabled,
-    hidePoweredBy,
+    brandHidePoweredBy: hidePoweredBy,
     brandName,
-    emailFromName,
+    brandEmailFromName: emailFromName,
     brandPrimaryColor: primaryColor,
     brandAccentColor: accentColor,
     brandSubdomain,
   };
 
   // Upload logo / favicon (ou suppression explicite via la case <field>_remove).
-  const assets: ReadonlyArray<readonly [string, string, string]> = [
+  const assets = [
     ["logo", "brandLogo", "brandLogoMime"],
     ["favicon", "brandFavicon", "brandFaviconMime"],
-  ];
+  ] as const;
   for (const [field, byteCol, mimeCol] of assets) {
     if (formData.get(`${field}_remove`) === "on") {
       data[byteCol] = null;

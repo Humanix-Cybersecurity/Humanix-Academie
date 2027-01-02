@@ -41,6 +41,7 @@ import IdentiteForm from "@/components/admin/facturation/IdentiteForm";
 import ListeFactures from "@/components/admin/facturation/ListeFactures";
 import PaiementsAFacturer from "@/components/admin/facturation/PaiementsAFacturer";
 import { paiementsAFacturer } from "@/lib/facturation/rattrapage";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,7 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ cgv?: string }>;
 }) {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) {
     throw new Error("Unauthorized: missing tenant context");

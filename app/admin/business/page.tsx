@@ -28,6 +28,7 @@ import BusinessHero from "@/components/admin/business/BusinessHero";
 import ActionPlan from "@/components/admin/business/ActionPlan";
 import PosterCallout from "@/components/admin/business/PosterCallout";
 import ComexCallout from "@/components/admin/business/ComexCallout";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ const VERDICT_TO_CODIR_COLOR = {
 } as const;
 
 export default async function AdminBusinessPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth)
   const tenantId = await getCurrentTenantId();
 

@@ -39,6 +39,7 @@
 // migration triviale (changer le storage).
 
 import { auditLog, AuditActions } from "@/lib/audit";
+import { etatDuProcessus } from "@/lib/etat-processus";
 
 // ============================================================================
 // Storage in-memory : compteur rolling window par (tenantId, userId)
@@ -52,7 +53,12 @@ type ExportTracker = {
 };
 
 // Cle : `${tenantId}:${userId}`
-const trackers = new Map<string, ExportTracker>();
+// Une table pour tout le processus (cf. lib/etat-processus.ts) : les exports
+// d'un compte se comptent ensemble, d'ou qu'ils soient servis.
+const trackers = etatDuProcessus(
+  "exfiltration",
+  () => new Map<string, ExportTracker>(),
+);
 
 // ============================================================================
 // Configuration des seuils

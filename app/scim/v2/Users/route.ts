@@ -7,6 +7,7 @@ import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { SCIM_SCHEMAS, scimError } from "@/lib/scim/types";
+import { scimVisibleUsers } from "@/lib/scim/visibility";
 import { prismaToScim, scimToPrismaCreate } from "@/lib/scim/mapper";
 import { parseScimFilter, filterToPrismaWhere } from "@/lib/scim/filter";
 import { auditScimCreated, scimWriteRefusal } from "@/lib/scim/access";
@@ -92,7 +93,9 @@ export async function GET(req: Request) {
     filterWhere = where;
   }
 
-  const where = { tenantId, ...filterWhere };
+  // Un compte anonymise ne figure ni dans le total ni dans la liste, quel que
+  // soit le filtre (cf. lib/scim/visibility.ts).
+  const where = scimVisibleUsers(tenantId, filterWhere);
   const [total, users] = await Promise.all([
     db.user.count({ where }),
     db.user.findMany({

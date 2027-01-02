@@ -25,6 +25,7 @@ import { auth } from "@/lib/auth";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import AipdTemplateClient from "./AipdTemplateClient";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export const metadata = {
 };
 
 export default async function AipdGeneratorPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

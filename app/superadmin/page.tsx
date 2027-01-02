@@ -2,10 +2,12 @@
 // /superadmin - vue d'ensemble cross-tenant : KPIs globaux + alertes.
 import Link from "next/link";
 import { listAllTenantsHealth, computeGlobalKpis } from "@/lib/tenant-health";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperadminHomePage() {
+  await exigerSuperAdmin();
   const healths = await listAllTenantsHealth();
   const kpis = computeGlobalKpis(healths);
 

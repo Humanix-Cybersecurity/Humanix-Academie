@@ -19,11 +19,11 @@ import {
   DETECTIVE_RANK_THRESHOLDS,
   type DetectiveRank,
 } from "@/lib/investigations/types";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
 
-const PROD_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const PROD_URL = getAppBaseUrl();
 
 type RankMeta = {
   emoji: string;

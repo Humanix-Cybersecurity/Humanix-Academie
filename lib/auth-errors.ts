@@ -74,6 +74,37 @@ export function humanizeAuthError(code: string | null | undefined): string {
 }
 
 /**
+ * Codes metier du fournisseur `password`. Ils voyagent jusqu'au navigateur
+ * dans le champ `code` de la reponse de signIn : lib/auth-erreur-connexion.ts
+ * les leve cote serveur.
+ */
+export const CODES_CONNEXION = [
+  "MfaRequired",
+  "MfaInvalid",
+  "AccountLocked",
+  "RateLimited",
+] as const;
+
+export type CodeConnexion = (typeof CODES_CONNEXION)[number];
+
+/**
+ * Ce que l'ecran doit interpreter apres un signIn sans redirection.
+ *
+ * Auth.js v5 ne rend au navigateur que le TYPE de l'erreur (`error`), pris
+ * dans une courte liste, et pour la famille CredentialsSignin son `code`.
+ * Un code metier connu prime sur le type, qui vaut alors toujours
+ * « CredentialsSignin ». Tout le reste (mauvais mot de passe, erreur
+ * inattendue) se lit dans `error`.
+ */
+export function codeErreurConnexion(
+  res: { error?: string | null; code?: string | null } | null | undefined,
+): string {
+  const code = res?.code ?? "";
+  if ((CODES_CONNEXION as readonly string[]).includes(code)) return code;
+  return res?.error ?? "";
+}
+
+/**
  * Pour les query params `?error=...` poses par Auth.js sur les redirections
  * (page /connexion?error=NoAccount par exemple). Meme logique que humanizeAuthError.
  */

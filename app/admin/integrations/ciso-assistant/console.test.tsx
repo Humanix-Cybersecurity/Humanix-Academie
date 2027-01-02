@@ -36,6 +36,10 @@ vi.mock("./actions", () => ({
   deleteConnection: vi.fn(),
   startSync: vi.fn(),
 }));
+// La garde de la console a ses propres tests (lib/acces-console.test.ts).
+vi.mock("@/lib/acces-console", () => ({
+  exigerAdministration: async () => ({}),
+}));
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({
     user: { id: "u1", email: "admin@entreprise.example", role: "ADMIN" },

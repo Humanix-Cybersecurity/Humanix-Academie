@@ -170,11 +170,21 @@ export function getRootDomain(): string {
  * Ordre de preference (les deux premieres doivent avoir la meme valeur en
  * prod, cf. .env.example) : NEXT_PUBLIC_APP_URL, puis NEXT_PUBLIC_BASE_URL
  * (encore utilisee par SCIM / evidence-export), puis AUTH_URL.
+ *
+ * `||` et non `??` : une variable presente mais vide compte pour absente.
+ * Next fige les NEXT_PUBLIC_* dans le code a la construction, cote serveur
+ * compris. Une image construite avec la variable vide lit donc "" ici, quoi
+ * que dise son environnement : `??` s'arreterait la et rendrait le domaine
+ * par defaut sans consulter AUTH_URL, qui, elle, est lue a l'execution.
+ *
+ * A preferer a une lecture directe suivie d'une valeur par defaut : treize
+ * d'entre elles designaient le site de la societe, qui ne sert pas le
+ * produit (cf. lib/origine-par-defaut.test.ts).
  */
 export function getAppBaseUrl(): string {
   const candidate =
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXT_PUBLIC_BASE_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
     process.env.AUTH_URL;
   if (candidate) {
     try {
