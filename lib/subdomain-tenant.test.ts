@@ -177,4 +177,22 @@ describe("getAppBaseUrl - securite (#739)", () => {
     process.env.NEXT_PUBLIC_APP_URL = "pas-une-url";
     expect(getAppBaseUrl()).toBe("https://humanix-academie.fr");
   });
+
+  // Une image construite avec NEXT_PUBLIC_APP_URL vide lit "" pour de bon :
+  // Next fige la valeur dans le code. Vide vaut donc absente.
+  it("tient une variable vide pour absente et continue jusqu'a AUTH_URL", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "";
+    process.env.NEXT_PUBLIC_BASE_URL = "";
+    process.env.AUTH_URL = "https://auth.acme.fr/api/auth";
+    expect(getAppBaseUrl()).toBe("https://auth.acme.fr");
+    process.env.NEXT_PUBLIC_BASE_URL = "https://base.acme.fr";
+    expect(getAppBaseUrl()).toBe("https://base.acme.fr");
+  });
+
+  it("rend le domaine du produit quand tout est vide", () => {
+    process.env.NEXT_PUBLIC_APP_URL = "";
+    process.env.NEXT_PUBLIC_BASE_URL = "";
+    process.env.AUTH_URL = "";
+    expect(getAppBaseUrl()).toBe("https://humanix-academie.fr");
+  });
 });
