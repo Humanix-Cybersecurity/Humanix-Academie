@@ -23,6 +23,7 @@ import {
 } from "@/lib/scim/access";
 import { retirerMoyensDeConnexion } from "@/lib/moyens-de-connexion";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
+import { supprimerCompte } from "@/lib/suppression-compte";
 
 export const dynamic = "force-dynamic";
 
@@ -290,7 +291,7 @@ export async function DELETE(
   const hard = url.searchParams.get("hard") === "true";
 
   if (hard) {
-    await db.user.delete({ where: { id } });
+    await supprimerCompte(id);
   } else {
     await db.user.update({ where: { id }, data: { isActive: false } });
   }
