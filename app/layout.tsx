@@ -22,7 +22,7 @@ import {
 import { buildTenantThemeCss } from "@/lib/branding/theme-css";
 import ScrollProgress from "@/components/ScrollProgress";
 import { isHexChatAvailable } from "@/lib/ai/provider";
-import { auth } from "@/lib/auth";
+import { sessionAvantSecondFacteur } from "@/lib/auth";
 import {
   doitExigerStepUp,
   verifyMfaFresh,
@@ -262,7 +262,11 @@ export default async function RootLayout({
   // compris en mode demo : afficher le bouton aux visiteurs anonymes de
   // la demo leur montrait « Hex est tombe : Non authentifie ». Les comptes
   // de demonstration, une fois connectes, gardent la fonctionnalite.
-  const session = await auth();
+  //
+  // Le layout lit la session brute, y compris « en attente » de second
+  // facteur : c'est lui qui renvoie vers /connexion/2fa. Le reste du produit
+  // lit `auth()`, qui ne rend rien tant que la preuve manque.
+  const session = await sessionAvantSecondFacteur();
 
   // Garde du second facteur. Une session « en attente » (connexion par lien
   // magique ou SSO alors que la 2FA est active, ou 2FA imposee pas encore
@@ -271,7 +275,9 @@ export default async function RootLayout({
   // (sinon boucle). La preuve est le cookie signe mfa_fresh. Comme le layout
   // racine enveloppe toutes les pages, ce garde couvre toutes les aires
   // authentifiees d'un coup, y compris /apprendre qui n'a pas de layout.
-  // Cf. lib/mfa/step-up.ts.
+  // Les routes d'API et les actions serveur, elles, sont fermees par `auth()`.
+  // Cf. lib/mfa/step-up.ts et lib/mfa/session-gardee.ts.
+  let secondFacteurAttendu = false;
   if (session?.user?.mfaPending) {
     const pathname = headersList.get("x-pathname") ?? "";
     const jar = await cookies();
@@ -282,9 +288,13 @@ export default async function RootLayout({
     if (doitExigerStepUp({ mfaPending: true, cookieValide, pathname })) {
       redirect(`/connexion/2fa?next=${encodeURIComponent(pathname)}`);
     }
+    secondFacteurAttendu = !cookieValide;
   }
 
-  const hexChatEnabled = isHexChatAvailable() && Boolean(session?.user?.id);
+  // Pas de chat tant que le second facteur est attendu : sa route le
+  // refuserait.
+  const hexChatEnabled =
+    isHexChatAvailable() && Boolean(session?.user?.id) && !secondFacteurAttendu;
 
   // CSP nonce per-request : genere par proxy.ts (edge), recupere ici
   // pour autoriser les scripts inline (theme init, JSON-LD) avec
@@ -375,6 +385,7 @@ export default async function RootLayout({
             brandName={branding.brandName}
             brandLogoUrl={branding.logoUrl}
             hidePoweredBy={branding.hidePoweredBy}
+            secondFacteurAttendu={secondFacteurAttendu}
           />
           <ScrollProgress />
           <main id="main-content" tabIndex={-1} aria-label="Contenu principal">

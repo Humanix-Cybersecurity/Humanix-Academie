@@ -3,17 +3,33 @@
 // Contrat des actions du step-up. Le point sensible : le cookie mfa_fresh ne
 // doit etre pose que lorsqu'un second facteur vient d'etre prouve, jamais
 // avant. On verifie aussi le frein anti-enumeration et la trace d'audit.
+//
+// Ces actions servent les sessions « en attente » : elles lisent la session
+// brute (sessionAvantSecondFacteur), pas `auth()`, qui ne les rend pas.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.fn();
-vi.mock("@/lib/auth", () => ({ auth: () => session() }));
+vi.mock("@/lib/auth", () => ({
+  // Le lecteur garde ne rend rien pour une session en attente : si une action
+  // s'en servait, elle refuserait tout le monde ici.
+  auth: async () => null,
+  sessionAvantSecondFacteur: () => session(),
+}));
 
 const cookiePoses: string[] = [];
+// Le marqueur que confirmMfaEnrollment pose apres avoir verifie un code.
+const marqueur = { pourCompte: null as string | null, effacements: 0 };
 vi.mock("@/lib/mfa/cookie", () => ({
   poserCookieMfaFresh: (userId: string) => {
     cookiePoses.push(userId);
     return Promise.resolve();
+  },
+  enrolementVientDEtreConfirme: async (userId: string) =>
+    marqueur.pourCompte === userId,
+  effacerMarqueurEnrolement: async () => {
+    marqueur.effacements += 1;
+    marqueur.pourCompte = null;
   },
 }));
 
@@ -90,6 +106,8 @@ const utilisateurActif: Utilisateur = {
 
 beforeEach(() => {
   cookiePoses.length = 0;
+  marqueur.pourCompte = null;
+  marqueur.effacements = 0;
   base.user = null;
   base.updates = [];
   session.mockReset();
@@ -170,22 +188,51 @@ describe("verifierCodeStepUp", () => {
 describe("ouvrirApresEnrolement", () => {
   it("refuse sans session", async () => {
     session.mockResolvedValue(null);
+    marqueur.pourCompte = "u1";
     const res = await ouvrirApresEnrolement();
     expect(res.ok).toBe(false);
     expect(cookiePoses).toEqual([]);
   });
 
-  it("refuse si la 2FA n'est pas active et ne pose pas de cookie", async () => {
-    base.user = { ...utilisateurActif, mfaEnabled: false };
-    const res = await ouvrirApresEnrolement();
-    expect(res.ok).toBe(false);
-    expect(cookiePoses).toEqual([]);
-  });
-
-  it("pose le cookie une fois la 2FA active", async () => {
+  it("refuse sans marqueur, meme quand la 2FA est active", async () => {
+    // L'action ne verifie aucun code : sans la trace d'un code tout juste
+    // verifie, elle n'ouvre rien. La personne repasse par la saisie.
     base.user = utilisateurActif;
     const res = await ouvrirApresEnrolement();
+    expect(res.ok).toBe(false);
+    expect(cookiePoses).toEqual([]);
+  });
+
+  it("refuse le marqueur d'un autre compte", async () => {
+    base.user = utilisateurActif;
+    marqueur.pourCompte = "u2";
+    const res = await ouvrirApresEnrolement();
+    expect(res.ok).toBe(false);
+    expect(cookiePoses).toEqual([]);
+  });
+
+  it("refuse si la 2FA n'est pas active, marqueur ou non", async () => {
+    base.user = { ...utilisateurActif, mfaEnabled: false };
+    marqueur.pourCompte = "u1";
+    const res = await ouvrirApresEnrolement();
+    expect(res.ok).toBe(false);
+    expect(cookiePoses).toEqual([]);
+  });
+
+  it("avec le marqueur, pose le cookie puis efface le marqueur", async () => {
+    base.user = utilisateurActif;
+    marqueur.pourCompte = "u1";
+    const res = await ouvrirApresEnrolement();
     expect(res.ok).toBe(true);
+    expect(cookiePoses).toEqual(["u1"]);
+    expect(marqueur.effacements).toBe(1);
+  });
+
+  it("le marqueur ne sert qu'une fois", async () => {
+    base.user = utilisateurActif;
+    marqueur.pourCompte = "u1";
+    expect((await ouvrirApresEnrolement()).ok).toBe(true);
+    expect((await ouvrirApresEnrolement()).ok).toBe(false);
     expect(cookiePoses).toEqual(["u1"]);
   });
 });
