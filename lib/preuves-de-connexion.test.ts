@@ -100,6 +100,22 @@ describe("preuve de cle de securite (wac_fresh)", () => {
   it("refuse une preuve absente", () => {
     expect(verifyFreshAuth("", UTILISATEUR)).toBe(false);
   });
+
+  it("vaut trente minutes, pas une de plus", () => {
+    // Les pages, les actions et les routes de la console de la plateforme
+    // lisent toutes cette preuve (lib/acces-console.ts).
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-31T09:00:00.000Z"));
+      const preuve = signFreshAuth(UTILISATEUR);
+      vi.setSystemTime(new Date("2026-12-31T09:29:59.000Z"));
+      expect(verifyFreshAuth(preuve, UTILISATEUR)).toBe(true);
+      vi.setSystemTime(new Date("2026-12-31T09:30:00.001Z"));
+      expect(verifyFreshAuth(preuve, UTILISATEUR)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("preuve de second facteur (mfa_fresh)", () => {

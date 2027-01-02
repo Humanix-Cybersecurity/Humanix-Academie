@@ -341,6 +341,8 @@ Variants disponibles :
 
 Les refus produisent un audit log automatique (outcome=DENIED) → utilisable pour détecter les tentatives d'escalade.
 
+Consoles d'administration : un gabarit (`layout.tsx`) n'est pas un contrôle d'accès. Chaque page de `app/admin` commence par `await exigerAdministration()`. Chaque page, chaque action serveur et chaque route de la console de la plateforme (`app/superadmin`, `app/api/superadmin`) commence par `await exigerSuperAdmin()`. Les deux gardes sont dans `lib/acces-console.ts` ; `lib/acces-console.test.ts` lit les sources et refuse une page, une action ou une route qui ne commence pas par la sienne.
+
 **2. Multi-tenant : toujours filtrer `tenantId`**
 
 Toute query Prisma sur une table contenant `tenantId` DOIT inclure le filtre. Si vous ajoutez une route qui prend un `tenantId` en URL/body, utilisez `requireTenantMember()` pour vérifier l'appartenance.
