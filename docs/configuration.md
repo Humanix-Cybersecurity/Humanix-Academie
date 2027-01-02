@@ -84,8 +84,10 @@ Doit correspondre exactement à `NEXT_PUBLIC_APP_URL` (sans slash final).
 
 ### `NEXT_PUBLIC_APP_URL`
 
-URL publique côté client (utilisée pour générer les URLs absolues dans le DOM,
-les emails transactionnels, les exports PDF, etc.).
+Adresse publique de ton instance, lue par le serveur. Il s'en sert pour écrire
+les adresses absolues (liens des emails, exports, adresse canonique des
+pages), pour reconnaître les espaces servis par sous-domaine et pour fixer le
+domaine du cookie de session. Aucun code exécuté dans le navigateur ne la lit.
 
 ```env
 NEXT_PUBLIC_APP_URL="https://academie.tonentreprise.fr"
@@ -96,6 +98,31 @@ NEXT_PUBLIC_APP_URL="https://academie.tonentreprise.fr"
 | Développement local | `http://localhost:3000`                     |
 | Staging             | `https://staging.academie.tonentreprise.fr` |
 | Production          | `https://academie.tonentreprise.fr`         |
+
+Même valeur que `AUTH_URL`. Ton instance doit être jointe sous cette adresse :
+le cookie de session est posé pour ce domaine et ses sous-domaines.
+
+**Où la régler** dépend de la façon dont l'image a été construite. Next.js
+écrit dans le code, à la construction, la valeur de toute variable
+`NEXT_PUBLIC_*` déclarée à ce moment-là :
+
+- **Avec le `docker-compose.yml` du dépôt**, qui construit l'image depuis les
+  sources, le compose passe la valeur de ton `.env` à la construction : elle
+  est écrite dans le code. Pour la changer, modifie `.env` puis reconstruis
+  avec `docker compose up -d --build`. Relancer le conteneur ne suffit pas.
+- **Avec l'image publiée**, construite sans adresse, le serveur lit la
+  variable dans l'environnement du conteneur : c'est là qu'elle se règle, et
+  relancer le conteneur avec la nouvelle valeur suffit.
+
+Dans l'image publiée, deux choses restent écrites à la construction et ne
+portent donc pas ton adresse, mais celle que le code prend par défaut :
+`robots.txt`, et les adresses absolues de six pages (`/nis2`,
+`/nis2/comprendre`, `/nis2/concerne`, `/diagnostic-nis2`, `/exposition`,
+`/maitrise-ia`) : adresse canonique, image de partage, données structurées.
+Le document OpenAPI (`/api/v1/openapi.json`) est écrit à la construction lui
+aussi, puis l'instance le réécrit avec sa propre adresse : seules ses
+premières réponses peuvent encore porter celle de la construction. Pour que
+tout porte ton adresse, construis l'image depuis les sources.
 
 ### `NEXT_PUBLIC_APP_NAME`
 

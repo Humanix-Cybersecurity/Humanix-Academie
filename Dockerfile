@@ -73,14 +73,19 @@ RUN if [ -f content-pro/prisma/catalog-saisons.ts ]; then \
 # ---------------------------------------------------------------------------
 # Build args pour les variables NEXT_PUBLIC_* - INDISPENSABLE pour Next.js.
 # ---------------------------------------------------------------------------
-# Pourquoi : Next.js inline les `process.env.NEXT_PUBLIC_*` dans le bundle JS
-# AU BUILD (next build), pas au runtime. Les passer dans `environment:` cote
+# Pourquoi : Next.js remplace `process.env.NEXT_PUBLIC_*` par sa valeur AU
+# BUILD (next build), pas au runtime, des que la variable est declaree a ce
+# moment-la, MEME VIDE. Il le fait dans le bundle du navigateur, mais aussi
+# dans le code serveur et dans le proxy. Les passer dans `environment:` cote
 # docker-compose les rend visibles UNIQUEMENT au runtime du container - donc
-# invisibles dans le bundle deja construit.
+# invisibles dans le code deja construit.
 # Solution : declarer chaque var en ARG ici (avant `npm run build`) puis la
 # repromouvoir en ENV pour que `next build` la voie. Cote docker-compose,
 # elles sont passees via `build.args:` (cf. docker-compose.yml).
 # Defaut "" pour ne pas casser le build si une var n'est pas fournie.
+#
+# Les deux adresses, NEXT_PUBLIC_APP_URL et NEXT_PUBLIC_BASE_URL, font
+# exception quand elles sont vides : voir l'etape `npm run build` plus bas.
 ARG NEXT_PUBLIC_APP_URL=""
 ARG NEXT_PUBLIC_APP_NAME=""
 ARG NEXT_PUBLIC_BASE_URL=""
@@ -141,8 +146,29 @@ ENV SKIP_ENV_VALIDATION=1
 # (docker-compose / docker run -e). Cf. warning SecretsUsedInArgOrEnv.
 ENV DATABASE_URL="postgresql://placeholder:placeholder@placeholder:5432/placeholder"
 RUN npx prisma generate
+# Une adresse VIDE n'est pas declaree a `next build`.
+#
+# Declaree vide, Next ecrit "" a la place de chaque lecture, cote serveur
+# compris : l'instance ne lit plus jamais son adresse, quoi que dise
+# l'environnement du conteneur. Constate le 2026-12-24 en construisant l'image
+# comme le workflow de publication, sans adresse : le code compile ne
+# contenait plus aucune lecture de ces deux variables. Retiree de
+# l'environnement juste avant la construction, la variable reste une lecture
+# de `process.env`, faite par le serveur quand il tourne : l'adresse se regle
+# dans le conteneur.
+#
+# Une adresse non vide, celle que passe docker-compose, reste figee dans le
+# code construit, comme avant.
+#
+# Ne vaut que pour du code serveur. Le navigateur ne lit aucun environnement :
+# un composant client qui lirait l'une de ces deux variables ne recevrait rien.
+#
+# scripts/image-adresse.test.ts execute cette etape et en verifie l'effet.
+#
 # AUTH_SECRET injecté uniquement le temps du build (pas persisté en layer)
-RUN AUTH_SECRET="build-time-only-not-a-real-secret" npm run build
+RUN [ -n "$NEXT_PUBLIC_APP_URL" ] || unset NEXT_PUBLIC_APP_URL; \
+    [ -n "$NEXT_PUBLIC_BASE_URL" ] || unset NEXT_PUBLIC_BASE_URL; \
+    AUTH_SECRET="build-time-only-not-a-real-secret" npm run build
 
 # ---------------------------------------------------------------------------
 # Compilation des scripts de démarrage
