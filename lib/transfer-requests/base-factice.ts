@@ -18,7 +18,10 @@
 //
 //   Les opérations Prisma que ces actions emploient, avec les filtres
 //   qu'elles passent : égalité, `not`, et la relation `group` d'une
-//   appartenance. Trois propriétés du vrai schéma comptent pour la logique
+//   appartenance. Les moyens de connexion d'un compte y sont aussi : son mot
+//   de passe et son second facteur (des colonnes), ses clés d'accès, ses
+//   jetons de réinitialisation, ses identités liées et ses sessions en base
+//   (des tables). Trois propriétés du vrai schéma comptent pour la logique
 //   et sont reproduites : une demande sans rôle prend LEARNER, comme la
 //   valeur par défaut de la colonne ; un `updateMany` lit et écrit en une
 //   seule opération, comme un UPDATE ... WHERE ; une écriture groupée qui
@@ -26,6 +29,7 @@
 //   mieux vaut un test qui casse qu'un filtre ignoré en silence.
 
 import type { Role } from "@prisma/client";
+import { sessionSuitLeCompte } from "@/lib/session-compte";
 
 type Ligne = Record<string, unknown>;
 type Relations = Record<string, (ligne: Ligne) => Ligne | undefined>;
@@ -45,7 +49,27 @@ export type CompteFactice = {
   name: string | null;
   role: Role;
   isActive: boolean;
+  passwordHash: string | null;
+  passwordUpdatedAt: Date | null;
+  mfaSecret: string | null;
+  mfaEnabled: boolean;
+  mfaEnabledAt: Date | null;
+  mfaBackupCodesHash: string | null;
+  mfaForced: boolean;
 };
+
+/** Ce qu'une connexion écrit dans le jeton de session (lib/auth.ts). */
+export type JetonFactice = { uid: string; tenantId: string; email: string };
+
+/** Les tables qui tiennent un moyen de connexion par ligne. */
+const TABLES_DE_CONNEXION = [
+  "webAuthnCredential",
+  "passwordResetToken",
+  "account",
+  "session",
+] as const;
+type TableDeConnexion = (typeof TABLES_DE_CONNEXION)[number];
+type LigneDeConnexion = { table: TableDeConnexion; userId: string };
 
 export type DemandeFactice = {
   id: string;
@@ -89,12 +113,15 @@ const etat = {
   groupes: [] as GroupeFactice[],
   appartenances: [] as AppartenanceFactice[],
   accesExternes: [] as AccesExterneFactice[],
+  connexions: [] as LigneDeConnexion[],
   journal: [] as EntreeJournal[],
 };
 
 let compteur = 0;
-let connecte: string | null = null;
+let jeton: JetonFactice | null = null;
 let avantEcritureGroupee: (() => void) | null = null;
+// Une table de connexion dont l'effacement doit échouer, pour un test.
+let panne: TableDeConnexion | null = null;
 
 function identifiant(prefixe: string): string {
   compteur += 1;
@@ -178,6 +205,9 @@ const tables = {
     }) => {
       const compte = etat.comptes.find((c) => c.id === a.where.id);
       if (!compte) refuser(`compte introuvable : ${a.where.id}`);
+      for (const cle of Object.keys(a.data)) {
+        if (!(cle in compte)) refuser(`colonne non imitée sur user : ${cle}`);
+      }
       return Object.assign(compte, a.data);
     },
   },
@@ -253,6 +283,28 @@ const tables = {
     },
   },
 
+  // Une table par moyen de connexion tenu en lignes : seul l'effacement de
+  // tout ce qu'un compte y possède est imité.
+  ...(Object.fromEntries(
+    TABLES_DE_CONNEXION.map((table) => [
+      table,
+      {
+        deleteMany: async (a: { where?: Ligne }) => {
+          if (panne === table) throw new Error(`panne provoquée : ${table}`);
+          const avant = etat.connexions.length;
+          etat.connexions = etat.connexions.filter(
+            (l) =>
+              l.table !== table || !correspond({ userId: l.userId }, a.where),
+          );
+          return { count: avant - etat.connexions.length };
+        },
+      },
+    ]),
+  ) as Record<
+    TableDeConnexion,
+    { deleteMany: (a: { where?: Ligne }) => Promise<{ count: number }> }
+  >),
+
   userGroup: {
     deleteMany: async (a: { where?: Ligne }) => {
       const relations: Relations = {
@@ -299,6 +351,7 @@ const db = {
       comptes: etat.comptes,
       demandes: etat.demandes,
       appartenances: etat.appartenances,
+      connexions: etat.connexions,
     });
     try {
       return await travail(tables);
@@ -306,6 +359,7 @@ const db = {
       etat.comptes = copie.comptes;
       etat.demandes = copie.demandes;
       etat.appartenances = copie.appartenances;
+      etat.connexions = copie.connexions;
       throw erreur;
     }
   },
@@ -321,10 +375,12 @@ export const base = {
     etat.groupes = [];
     etat.appartenances = [];
     etat.accesExternes = [];
+    etat.connexions = [];
     etat.journal = [];
     compteur = 0;
-    connecte = null;
+    jeton = null;
     avantEcritureGroupee = null;
+    panne = null;
   },
 
   espace(
@@ -358,10 +414,64 @@ export const base = {
       name: null,
       role,
       isActive: true,
+      passwordHash: null,
+      passwordUpdatedAt: null,
+      mfaSecret: null,
+      mfaEnabled: false,
+      mfaEnabledAt: null,
+      mfaBackupCodesHash: null,
+      mfaForced: false,
       ...options,
     };
     etat.comptes.push(compte);
     return compte;
+  },
+
+  /**
+   * Donne au compte tout ce par quoi on s'y connecte sans passer par son
+   * adresse : mot de passe, second facteur et ses codes de secours, clé
+   * d'accès, jeton de réinitialisation en attente, identité liée d'un
+   * fournisseur externe, session tenue en base.
+   */
+  munir(id: string) {
+    const compte = etat.comptes.find((c) => c.id === id);
+    if (!compte) refuser(`compte introuvable : ${id}`);
+    Object.assign(compte, {
+      passwordHash: "scrypt$essai",
+      passwordUpdatedAt: new Date("2026-01-05T08:00:00Z"),
+      mfaSecret: "secret-essai",
+      mfaEnabled: true,
+      mfaEnabledAt: new Date("2026-01-05T08:00:00Z"),
+      mfaBackupCodesHash: "codes-essai",
+    });
+    for (const table of TABLES_DE_CONNEXION) {
+      etat.connexions.push({ table, userId: id });
+    }
+  },
+
+  /** Fait échouer l'effacement d'une table de connexion (panne de base). */
+  provoquerPanne(table: TableDeConnexion | null) {
+    panne = table;
+  },
+
+  /** Ce qui reste des moyens de connexion du compte, nommé pour un test. */
+  moyensDeConnexion(id: string): string[] {
+    const compte = etat.comptes.find((c) => c.id === id);
+    if (!compte) refuser(`compte introuvable : ${id}`);
+    const colonnes = (
+      [
+        "passwordHash",
+        "passwordUpdatedAt",
+        "mfaSecret",
+        "mfaEnabledAt",
+        "mfaBackupCodesHash",
+      ] as const
+    ).filter((c) => compte[c] !== null);
+    return [
+      ...colonnes,
+      ...(compte.mfaEnabled ? ["mfaEnabled"] : []),
+      ...etat.connexions.filter((l) => l.userId === id).map((l) => l.table),
+    ];
   },
 
   /** Un groupe de l'espace, et l'inscription d'un compte à ce groupe. */
@@ -423,23 +533,41 @@ export const base = {
     avantEcritureGroupee = evenement;
   },
 
-  connecter(id: string | null) {
-    connecte = id;
+  /**
+   * Ouvre une session pour ce compte, comme une connexion : le jeton retient
+   * l'adresse et l'espace du compte à cet instant. Rend le jeton, pour le
+   * reprendre plus tard comme le ferait un navigateur resté ouvert.
+   */
+  connecter(id: string | null): JetonFactice | null {
+    const compte = etat.comptes.find((c) => c.id === id);
+    jeton = compte
+      ? { uid: compte.id, tenantId: compte.tenantId, email: compte.email }
+      : null;
+    return jeton;
+  },
+
+  /** Rejoue un jeton ouvert plus tôt par `connecter`. */
+  reprendre(ancien: JetonFactice | null) {
+    jeton = ancien;
   },
 
   /**
-   * La session du compte connecté. Rôle et espace sont relus en base à
-   * chaque appel, comme le fait le rappel `jwt` de lib/auth.ts : un compte
-   * suspendu n'a plus de session, un compte qui change d'espace ou de rôle
-   * le voit à la requête suivante.
+   * La session que porte le jeton en cours, relue comme le fait le rappel
+   * `jwt` de lib/auth.ts : le rôle et le nom viennent de la base à chaque
+   * appel ; un compte suspendu n'a plus de session ; un compte qui a changé
+   * d'adresse ou d'espace depuis la connexion non plus (c'est la règle de
+   * lib/session-compte.ts, appelée ici telle quelle).
    */
   session() {
-    const compte = etat.comptes.find((c) => c.id === connecte);
+    if (!jeton) return null;
+    const porte = jeton;
+    const compte = etat.comptes.find((c) => c.id === porte.uid);
     if (!compte || !compte.isActive) return null;
+    if (!sessionSuitLeCompte(porte, compte)) return null;
     return {
       user: {
         id: compte.id,
-        email: compte.email,
+        email: porte.email,
         tenantId: compte.tenantId,
         role: compte.role,
         name: compte.name,

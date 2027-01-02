@@ -3,10 +3,10 @@
 // L'objectif : que le message soit immediatement lisible dans le canal,
 // sans avoir besoin de lien externe.
 
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import { WebhookEventKey } from "./events";
 
-const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const APP_URL = getAppBaseUrl();
 
 /**
  * Construit un payload Slack "Incoming Webhook" avec blocks.

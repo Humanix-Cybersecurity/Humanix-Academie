@@ -91,7 +91,7 @@ const RANSOMWARE: DrillScenario = {
         },
       ],
       hexVerdict:
-        "Débrancher, oui ! Mais on n'éteint jamais tout de suite : on garde les preuves pour l'enquête. Et on ne reste pas seul, on alerte.",
+        "Débrancher, oui ! Mais on n'éteint jamais tout de suite : on garde les preuves pour l'enquête. Et on ne gère pas ça en solo, on alerte.",
     },
     {
       num: 2,
@@ -435,7 +435,7 @@ const FRAUDE_PRESIDENT: DrillScenario = {
       choices: [
         {
           id: "signaler",
-          label: "Je signale en interne : si je suis ciblé, d'autres le sont",
+          label: "Je signale en interne : si on me cible, on en cible d'autres",
           emoji: "📣",
           points: 100,
           isBest: true,
@@ -700,7 +700,7 @@ const FUITE_DONNEES: DrillScenario = {
         },
         {
           id: "attendre-sur",
-          label: "J'attends d'être sûr à 100% avant de notifier",
+          label: "J'attends une certitude à 100% avant de notifier",
           emoji: "🐢",
           points: 30,
           isBest: false,
@@ -753,7 +753,7 @@ const FUITE_DONNEES: DrillScenario = {
         },
       ],
       hexVerdict:
-        "Informer les personnes est une obligation quand le risque est élevé, et c'est surtout ce qui les protège. On reste factuel et utile.",
+        "Informer les personnes est une obligation quand le risque est élevé, et c'est surtout ce qui les protège. On s'en tient aux faits et à l'utile.",
     },
     {
       num: 6,

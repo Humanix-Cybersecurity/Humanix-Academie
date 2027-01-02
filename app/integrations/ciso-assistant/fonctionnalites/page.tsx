@@ -1147,9 +1147,9 @@ export default function CisoAssistantFeaturesPage() {
           Activer le connecteur maintenant
         </h2>
         <p className="text-white/90 mb-5 max-w-2xl mx-auto">
-          Si vous êtes administrateur, RSSI ou super-administrateur du compte
-          client, vous pouvez configurer la connexion à CISO Assistant en deux
-          minutes dans la console d'administration.
+          Si vous administrez le compte client ou en êtes RSSI, vous pouvez
+          configurer la connexion à CISO Assistant en deux minutes dans la
+          console d'administration.
         </p>
         <div className="flex flex-wrap gap-3 justify-center">
           <Link

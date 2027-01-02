@@ -136,9 +136,9 @@ const RESULTATS: Record<Nis2Statut, Omit<Nis2EligibilityResult, "statut">> = {
     ton: "info",
   },
   indirecte: {
-    titre: "Vous êtes concerné indirectement",
+    titre: "NIS2 vous concerne indirectement",
     resume:
-      "Vous n'êtes peut-être pas visé directement, mais vos clients réglementés vont vous demander des garanties.",
+      "NIS2 ne vous vise peut-être pas directement, mais vos clients réglementés vont vous demander des garanties.",
     consequence:
       "La directive rend chaque entité responsable de la sécurité de sa chaîne de fournisseurs (article 21.2.d). Vos donneurs d'ordre vont répercuter ces exigences dans leurs contrats. Anticiper devient un argument commercial, pas seulement une contrainte.",
     prochaineEtape:

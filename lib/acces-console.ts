@@ -10,6 +10,14 @@
 // l'accès au plus près de la lecture. Le test lib/acces-console.test.ts
 // refuse toute page de ces arbres qui ne commence pas par sa garde.
 //
+// CONSOLE DE LA PLATEFORME : la règle vaut aussi pour ses actions serveur et
+// pour ses routes. Une action se déclenche sans que sa page soit rendue, une
+// route ne passe par aucune page : chacune appelle `exigerSuperAdmin()` en
+// première instruction et répond comme la page. Sans session, sans clé de
+// sécurité enregistrée ou sans preuve de clé récente, elle renvoie vers la
+// présentation de la clé et ne lit ni n'écrit rien ; la saisie en cours est
+// à refaire une fois la clé présentée. Le même test lit ces fichiers.
+//
 // `cache` : le gabarit et la page partagent un seul contrôle par requête.
 
 import { cache } from "react";
@@ -99,9 +107,9 @@ export type AccesSuperAdmin = {
 };
 
 /**
- * Console de la plateforme. Renvoie l'accès, ou redirige : il faut une
- * session SUPERADMIN, au moins une clé de sécurité enregistrée et une
- * preuve de clé récente.
+ * Console de la plateforme : ses pages, ses actions serveur et ses routes.
+ * Renvoie l'accès, ou redirige : il faut une session SUPERADMIN, au moins
+ * une clé de sécurité enregistrée et une preuve de clé récente.
  */
 export const exigerSuperAdmin = cache(async (): Promise<AccesSuperAdmin> => {
   const session = await auth();

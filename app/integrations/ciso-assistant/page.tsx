@@ -610,7 +610,7 @@ export default function CisoAssistantIntegrationPage() {
           id="cta-title"
           className="text-2xl font-extrabold text-primary-500 mb-2"
         >
-          Prêt à brancher votre outil GRC ?
+          On branche votre outil GRC ?
         </h2>
         <p className="text-gray-600 dark:text-gray-300 mb-5 max-w-xl mx-auto">
           Nous vous accompagnons sur la configuration. Connecteur Python prêt à

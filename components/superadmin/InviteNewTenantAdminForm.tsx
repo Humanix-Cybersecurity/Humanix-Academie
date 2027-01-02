@@ -13,8 +13,6 @@ import { useState, useTransition } from "react";
 import { inviteNewTenantAdmin } from "@/app/superadmin/tenants/[id]/admins/actions";
 
 const ERROR_FR: Record<string, string> = {
-  unauthorized: "Session expirée, reconnecte-toi.",
-  forbidden: "Tu n'as pas les droits SUPERADMIN.",
   tenant_not_found: "Tenant introuvable.",
   invalid_email: "Email invalide.",
   invalid_role: "Rôle invalide. Choisis MANAGER, RSSI ou ADMIN.",

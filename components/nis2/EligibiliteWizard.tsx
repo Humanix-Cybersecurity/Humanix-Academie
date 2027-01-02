@@ -182,7 +182,7 @@ export default function EligibiliteWizard() {
           disabled={!complet}
           className="inline-flex items-center gap-2 bg-primary-500 hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold px-8 py-3 rounded-xl text-lg shadow-md transition-colors"
         >
-          Voir si je suis concerné →
+          Voir si NIS2 me concerne →
         </button>
         {!complet && (
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">

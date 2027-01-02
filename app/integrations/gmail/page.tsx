@@ -189,7 +189,7 @@ export default function GmailIntegrationPage() {
             />
             <Step
               n={3}
-              title="Vous êtes notifié"
+              title="Vous recevez l'alerte"
               text="Webhook Slack/Teams + dashboard Live Attack Map. L'employé gagne des coins."
             />
           </div>

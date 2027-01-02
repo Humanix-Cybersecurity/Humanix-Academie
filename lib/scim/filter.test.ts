@@ -234,3 +234,257 @@ describe("filterToPrismaWhere : une adresse se cherche sans casse", () => {
     ).toEqual({ name: "Camille MARTIN" });
   });
 });
+
+// Un filtre ne rend que ce que la base sait evaluer. Ce que la colonne ne sait
+// pas comparer rend null, et la route repond 400 invalidFilter : une clause
+// que la base refuse ferait lever la route au lieu de la faire repondre. La
+// route elle-meme se joue dans app/scim/v2/Users/filtre.test.ts.
+describe("filterToPrismaWhere : la table ne connaît que ses propres attributs", () => {
+  // Les noms que tout objet et toute Map heritent : aucun n'est un attribut.
+  const herites = [
+    ...new Set(
+      [Object.prototype, Map.prototype].flatMap((p) =>
+        Object.getOwnPropertyNames(p),
+      ),
+    ),
+  ];
+
+  it("aucun nom hérité n'est un attribut, sous aucune casse ni aucun opérateur", () => {
+    expect(herites).toContain("constructor");
+    expect(herites).toContain("__proto__");
+    for (const nom of herites) {
+      for (const attribute of [nom, nom.toLowerCase(), nom.toUpperCase()]) {
+        for (const op of ["eq", "ne", "co", "sw", "ew", "pr"] as const) {
+          expect(
+            filterToPrismaWhere({
+              attribute,
+              op,
+              value: op === "pr" ? null : "x",
+            }),
+            `${attribute} ${op}`,
+          ).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("l'analyse accepte « constructor », la traduction le refuse", () => {
+    for (const texte of [
+      'constructor eq "x"',
+      'Constructor ne "x"',
+      'CONSTRUCTOR co "x"',
+      "constructor pr",
+    ]) {
+      const f = parseScimFilter(texte);
+      expect(f, texte).not.toBeNull();
+      expect(filterToPrismaWhere(f!), texte).toBeNull();
+    }
+  });
+});
+
+describe("filterToPrismaWhere : ce que la colonne ne sait pas comparer rend null", () => {
+  const TEXTES = [
+    "userName",
+    "emails.value",
+    "externalId",
+    "id",
+    "displayName",
+  ];
+  const TOUJOURS_RENSEIGNES = [
+    "userName",
+    "emails.value",
+    "externalId",
+    "id",
+    "active",
+  ];
+
+  it("un nombre ou un booléen face à un texte", () => {
+    for (const attribute of TEXTES) {
+      for (const op of ["eq", "ne", "co", "sw", "ew"] as const) {
+        for (const value of [5, 0, 1.5, Number.NaN, true, false]) {
+          expect(
+            filterToPrismaWhere({ attribute, op, value }),
+            `${attribute} ${op} ${value}`,
+          ).toBeNull();
+        }
+      }
+    }
+  });
+
+  it("autre chose qu'un booléen face à « active »", () => {
+    for (const op of ["eq", "ne"] as const) {
+      for (const value of ["true", "x", "", 1, 0, Number.NaN]) {
+        expect(
+          filterToPrismaWhere({ attribute: "active", op, value }),
+          `active ${op} ${JSON.stringify(value)}`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  it("une recherche de texte dans « active »", () => {
+    for (const op of ["co", "sw", "ew"] as const) {
+      for (const value of ["t", "true", true]) {
+        expect(
+          filterToPrismaWhere({ attribute: "active", op, value }),
+          `active ${op} ${JSON.stringify(value)}`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  it("null face à un attribut toujours renseigné", () => {
+    for (const attribute of TOUJOURS_RENSEIGNES) {
+      for (const op of ["eq", "ne"] as const) {
+        expect(
+          filterToPrismaWhere({ attribute, op, value: null }),
+          `${attribute} ${op} null`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  it("null face à displayName, qui peut rester vide : la comparaison se fait", () => {
+    expect(
+      filterToPrismaWhere({ attribute: "displayName", op: "eq", value: null }),
+    ).toEqual({ name: null });
+    expect(
+      filterToPrismaWhere({ attribute: "displayName", op: "ne", value: null }),
+    ).toEqual({ name: { not: null } });
+  });
+
+  it("un texte qui porte l'octet nul, que PostgreSQL ne range pas", () => {
+    for (const attribute of TEXTES) {
+      for (const op of ["eq", "ne", "co", "sw", "ew"] as const) {
+        expect(
+          filterToPrismaWhere({ attribute, op, value: "a\u0000b" }),
+          `${attribute} ${op}`,
+        ).toBeNull();
+      }
+    }
+  });
+
+  // true, false et null s'ecrivent en minuscules. En majuscules, l'analyse
+  // n'y lit ni un booleen ni null : rien n'en est traduit.
+  it("un littéral écrit en majuscules", () => {
+    for (const texte of [
+      "active eq TRUE",
+      "active ne False",
+      "displayName eq NULL",
+      "displayName ne Null",
+      "userName eq TRUE",
+    ]) {
+      const f = parseScimFilter(texte);
+      expect(f === null ? null : filterToPrismaWhere(f), texte).toBeNull();
+    }
+  });
+});
+
+describe("filterToPrismaWhere : « pr » sur un attribut toujours renseigné", () => {
+  it("ne restreint pas la liste : chaque compte porte cet attribut", () => {
+    for (const attribute of [
+      "userName",
+      "emails.value",
+      "externalId",
+      "id",
+      "active",
+    ]) {
+      expect(
+        filterToPrismaWhere({ attribute, op: "pr", value: null }),
+        attribute,
+      ).toEqual({});
+    }
+  });
+});
+
+// Dans un motif de recherche, PostgreSQL lit "%" et "_" comme des jokers et
+// "\" comme leur echappement. Un filtre SCIM cherche le texte tel quel.
+describe("filterToPrismaWhere : une recherche de texte se fait à la lettre", () => {
+  it("échappe %, _ et \\ dans co, sw et ew", () => {
+    const value = "100%_a\\b";
+    const motif = "100\\%\\_a\\\\b";
+    expect(
+      filterToPrismaWhere({ attribute: "userName", op: "co", value }),
+    ).toEqual({ email: { contains: motif, mode: "insensitive" } });
+    expect(filterToPrismaWhere({ attribute: "id", op: "sw", value })).toEqual({
+      id: { startsWith: motif, mode: "insensitive" },
+    });
+    expect(
+      filterToPrismaWhere({ attribute: "displayName", op: "ew", value }),
+    ).toEqual({ name: { endsWith: motif, mode: "insensitive" } });
+  });
+
+  it("un texte qui finit par \\ ne finit pas le motif par un échappement", () => {
+    expect(
+      filterToPrismaWhere({ attribute: "displayName", op: "ew", value: "a\\" }),
+    ).toEqual({ name: { endsWith: "a\\\\", mode: "insensitive" } });
+  });
+
+  it("eq et ne comparent, ils ne cherchent pas : rien n'y est échappé", () => {
+    expect(
+      filterToPrismaWhere({
+        attribute: "displayName",
+        op: "eq",
+        value: "100%_a\\b",
+      }),
+    ).toEqual({ name: "100%_a\\b" });
+    expect(
+      filterToPrismaWhere({ attribute: "id", op: "ne", value: "a_b" }),
+    ).toEqual({ id: { not: "a_b" } });
+  });
+});
+
+describe("filterToPrismaWhere : ce que la table dit de chaque attribut", () => {
+  it("une adresse se compare en minuscules, sans les espaces qui l'entourent", () => {
+    const value = "  Camille.Martin@Entreprise.Example ";
+    const attendue = "camille.martin@entreprise.example";
+    for (const attribute of ["userName", "emails.value"]) {
+      expect(filterToPrismaWhere({ attribute, op: "eq", value })).toEqual({
+        email: attendue,
+      });
+      expect(filterToPrismaWhere({ attribute, op: "ne", value })).toEqual({
+        email: { not: attendue },
+      });
+    }
+  });
+
+  it("un nom ou un identifiant se compare tel qu'il est écrit", () => {
+    expect(
+      filterToPrismaWhere({
+        attribute: "displayName",
+        op: "eq",
+        value: " Camille MARTIN ",
+      }),
+    ).toEqual({ name: " Camille MARTIN " });
+  });
+
+  it("externalId se cherche dans l'identifiant du compte", () => {
+    expect(
+      filterToPrismaWhere({
+        attribute: "externalId",
+        op: "eq",
+        value: "cmAbC123",
+      }),
+    ).toEqual({ id: "cmAbC123" });
+  });
+
+  it("une comparaison d'ordre (gt, ge, lt, le) n'est traduite pour aucun attribut", () => {
+    for (const attribute of [
+      "userName",
+      "emails.value",
+      "externalId",
+      "id",
+      "displayName",
+      "active",
+    ]) {
+      for (const op of ["gt", "ge", "lt", "le"] as const) {
+        for (const value of ["2026-01-01T00:00:00Z", 5, true]) {
+          expect(
+            filterToPrismaWhere({ attribute, op, value }),
+            `${attribute} ${op} ${value}`,
+          ).toBeNull();
+        }
+      }
+    }
+  });
+});

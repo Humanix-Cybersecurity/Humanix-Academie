@@ -32,6 +32,9 @@ export const USAGES_SIGNATURE = [
   "webauthn-preuve",
   // Preuve qu'un second facteur vient d'etre verifie (cookie mfa_fresh).
   "second-facteur",
+  // Marqueur d'un enrolement de second facteur tout juste confirme par un
+  // code (cookie mfa_enrol), le temps de lire ses codes de secours.
+  "second-facteur-enrolement",
 ] as const;
 
 export type UsageSignature = (typeof USAGES_SIGNATURE)[number];

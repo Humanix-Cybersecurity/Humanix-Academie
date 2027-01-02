@@ -261,7 +261,9 @@ export async function createStarterAccount(
         role: Role.ADMIN,
         passwordHash,
         passwordUpdatedAt: new Date(),
-        emailVerified: new Date(),
+        // emailVerified reste nul : personne n'a encore reçu de courrier à
+        // cette adresse. Elle devient vérifiée à la première connexion par
+        // lien, comme pour un compte invité ou provisionné.
         lastLoginIpHash: ipHash,
       },
     });

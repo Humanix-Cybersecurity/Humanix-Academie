@@ -112,7 +112,7 @@ function friendlyErrorMessage(code: string): string {
     case "timeout":
       return "Mistral est trop lent à répondre. Réessaye dans un moment.";
     case "invalid_question":
-      return "Ta question est trop courte. Sois un peu plus précis ?";
+      return "Ta question est trop courte. Peux-tu préciser un peu ?";
     case "demo_mode":
       return "Mode démo : pas d'appel IA réel.";
     default:

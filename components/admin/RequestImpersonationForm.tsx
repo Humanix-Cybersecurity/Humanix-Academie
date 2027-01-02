@@ -28,7 +28,7 @@ export default function RequestImpersonationForm() {
       if (res.ok) {
         setFeedback({
           type: "ok",
-          msg: "Demande envoyée. L'utilisateur recevra un mail pour autoriser ou refuser. Vous serez notifié de sa réponse.",
+          msg: "Demande envoyée. L'utilisateur recevra un mail pour autoriser ou refuser. Sa réponse vous sera notifiée.",
         });
         const form = document.querySelector(
           "#request-impersonation-form",
@@ -96,7 +96,7 @@ export default function RequestImpersonationForm() {
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Cette raison sera visible par l'utilisateur dans le mail de demande.
-          Soyez clair et précis.
+          Formulez-la de façon claire et précise.
         </p>
       </div>
 

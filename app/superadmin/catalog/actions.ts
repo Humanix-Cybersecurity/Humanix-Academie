@@ -3,8 +3,8 @@
 //
 // Server actions de la page /superadmin/catalog.
 //
-// Permet aux operateurs Humanix Cybersecurity (role SUPERADMIN, deja step-up
-// WebAuthn par le layout parent) de declencher manuellement le seed du catalog
+// Permet aux operateurs Humanix Cybersecurity de declencher manuellement le
+// seed du catalog
 // partage (saisons + episodes + boutique + badges + tenant Communaute) sans
 // passer par la ligne de commande Docker.
 //
@@ -21,24 +21,18 @@
 //   BDD non presents dans le code (ex. badge retire) NE SONT PAS SUPPRIMES
 //   pour ne pas casser les UserAchievement / UserInventory existants.
 //
-// SECURITE :
-//   - Le layout /superadmin/layout.tsx verifie deja role=SUPERADMIN + step-up
-//     WebAuthn frais (< 30 min). Double-check ici en defense en profondeur.
+// SÉCURITÉ :
+//   - L'action appelle la garde de la console en première instruction, comme
+//     la page : session SUPERADMIN, clé de sécurité enregistrée et preuve de
+//     clé récente (lib/acces-console.ts). Une action se déclenche sans que
+//     sa page soit rendue, elle contrôle donc son accès elle-même.
 //   - L'operation est audit-loggee avec AuditAction.CATALOG_RESEEDED.
 
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { type SeedCatalogResult } from "@/lib/catalog-seeder";
 import { reseedCatalogViaTsx } from "@/lib/catalog-runner";
 import { AuditOutcome, AuditSeverity } from "@prisma/client";
-
-async function requireSuperadminSession() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SUPERADMIN") {
-    throw new Error("UNAUTHORIZED: SUPERADMIN required");
-  }
-  return session;
-}
 
 export type ReseedCatalogResponse =
   | {
@@ -57,9 +51,8 @@ export type ReseedCatalogResponse =
  * affichage UI. Audit log obligatoire.
  */
 export async function reseedCatalogAction(): Promise<ReseedCatalogResponse> {
-  const session = await requireSuperadminSession();
+  const { session, userId: actorUserId } = await exigerSuperAdmin();
   const actorEmail = session.user.email ?? "unknown";
-  const actorUserId = session.user.id as string;
 
   try {
     // On NE seede PAS in-process : le bundle Next ne resout pas le symlink du

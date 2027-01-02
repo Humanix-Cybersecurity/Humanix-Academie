@@ -262,7 +262,7 @@ export default async function RevendeurPage({
                     </td>
                     <td className="py-2 whitespace-nowrap">
                       <Link
-                        href={`/admin/revendeur/`}
+                        href={`/admin/revendeur/${c.id}`}
                         className="text-accent-600 dark:text-accent-300 hover:underline"
                       >
                         Fiche →
