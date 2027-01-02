@@ -4,6 +4,7 @@
 // Architecture :
 //  - Le challenge est genere cote serveur, signe HMAC-SHA256 et passe en
 //    cookie HTTPOnly (5 min TTL). Pas de stockage en BDD pour les challenges.
+//    Chaque cookie signe a sa propre cle : cf. lib/signature-par-usage.ts.
 //  - Apres verification, le credential est stocke dans WebAuthnCredential.
 //  - Pour le step-up super-admin, on signe un cookie distinct "webauthn-fresh"
 //    apres login, valide 30 min.
@@ -32,8 +33,13 @@ import type {
   RegistrationResponseJSON,
   AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import {
+  lirePourUsage,
+  signerPourUsage,
+  type UsageSignature,
+} from "@/lib/signature-par-usage";
 
 export type {
   PublicKeyCredentialCreationOptionsJSON,
@@ -102,8 +108,14 @@ export function buildRequestOrigin(headersList: {
 }
 
 // -----------------------------------------------------------------------------
-// HMAC challenge stocké en cookie. On signe { challenge, userId, expiresAt }
-// pour eviter un fetch BDD a chaque /options - /verify.
+// Defis et preuves signes, stockes en cookie. On signe
+// { challenge, userId, expiresAt } pour eviter un fetch BDD a chaque
+// /options - /verify.
+//
+// Trois usages, trois cles de signature (cf. lib/signature-par-usage.ts) : un
+// defi d'enrolement, un defi de connexion et une preuve de cle ne se valent
+// pas. L'usage est un parametre obligatoire, pour que chaque appelant dise ce
+// qu'il emet ou ce qu'il attend.
 // -----------------------------------------------------------------------------
 type ChallengeEnvelope = {
   challenge: string;
@@ -111,46 +123,22 @@ type ChallengeEnvelope = {
   expiresAt: number;
 };
 
-function getSecret(): Buffer {
-  const s = process.env.AUTH_SECRET;
-  if (!s) throw new Error("AUTH_SECRET non defini");
-  return Buffer.from(s, "utf-8");
+export type UsageDefi = Extract<UsageSignature, `webauthn-${string}`>;
+
+export function signChallenge(
+  env: ChallengeEnvelope,
+  usage: UsageDefi,
+): string {
+  return signerPourUsage(usage, env);
 }
 
-export function signChallenge(env: ChallengeEnvelope): string {
-  const payload = Buffer.from(JSON.stringify(env), "utf-8").toString(
-    "base64url",
-  );
-  const mac = createHmac("sha256", getSecret())
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${mac}`;
-}
-
-export function verifyChallenge(token: string): ChallengeEnvelope | null {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const expected = createHmac("sha256", getSecret()).update(parts[0]).digest();
-  let received: Buffer;
-  try {
-    received = Buffer.from(parts[1], "base64url");
-  } catch {
-    return null;
-  }
-  if (
-    expected.length !== received.length ||
-    !timingSafeEqual(expected, received)
-  ) {
-    return null;
-  }
-  let env: ChallengeEnvelope;
-  try {
-    env = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf-8"));
-  } catch {
-    return null;
-  }
-  if (typeof env.expiresAt !== "number" || env.expiresAt < Date.now()) {
+export function verifyChallenge(
+  token: string,
+  usage: UsageDefi,
+): ChallengeEnvelope | null {
+  const env = lirePourUsage<ChallengeEnvelope>(usage, token);
+  if (!env) return null;
+  if (typeof env.challenge !== "string" || typeof env.userId !== "string") {
     return null;
   }
   return env;
@@ -196,7 +184,10 @@ export async function buildRegisterOptions(
     userId,
     expiresAt: Date.now() + CHALLENGE_TTL_MS,
   };
-  return { options, cookieValue: signChallenge(env) };
+  return {
+    options,
+    cookieValue: signChallenge(env, "webauthn-enrolement"),
+  };
 }
 
 // -----------------------------------------------------------------------------
@@ -289,7 +280,10 @@ export async function buildLoginOptions(userId: string): Promise<{
     userId,
     expiresAt: Date.now() + CHALLENGE_TTL_MS,
   };
-  return { options, cookieValue: signChallenge(env) };
+  return {
+    options,
+    cookieValue: signChallenge(env, "webauthn-connexion"),
+  };
 }
 
 // -----------------------------------------------------------------------------
@@ -369,14 +363,14 @@ export function signFreshAuth(userId: string): string {
     userId,
     expiresAt: Date.now() + FRESH_AUTH_TTL_MS,
   };
-  return signChallenge(env);
+  return signChallenge(env, "webauthn-preuve");
 }
 
 export function verifyFreshAuth(
   token: string,
   expectedUserId: string,
 ): boolean {
-  const env = verifyChallenge(token);
+  const env = verifyChallenge(token, "webauthn-preuve");
   if (!env) return false;
   return env.userId === expectedUserId;
 }

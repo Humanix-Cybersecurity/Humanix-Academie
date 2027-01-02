@@ -19,10 +19,12 @@ import RequestImpersonationForm from "@/components/admin/RequestImpersonationFor
 import ActiveImpersonationsList from "@/components/admin/ActiveImpersonationsList";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth déjà appliquée).
   const session = await auth();
   // Resout le tenant ACTIF (sous-domaine + membership) plutot que d'utiliser

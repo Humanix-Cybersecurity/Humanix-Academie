@@ -22,6 +22,7 @@ import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import BoutonImprimer from "@/components/admin/conformite-rgpd/BoutonImprimer";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const metadata = {
   title: "Note d'information aux collaborateurs - Humanix Académie",
@@ -36,6 +37,7 @@ function Champ({ children }: { children: string }) {
 }
 
 export default async function NoteInformationPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

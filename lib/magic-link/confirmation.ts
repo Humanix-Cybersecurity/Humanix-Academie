@@ -20,6 +20,8 @@
 //
 // Ce module ne contient que des fonctions pures, testées sans réseau.
 
+import { CHEMIN_APRES_CONNEXION } from "@/lib/retour-connexion";
+
 export const CHEMIN_CALLBACK = "/api/auth/callback/nodemailer";
 export const CHEMIN_PAGE_CONFIRMATION = "/connexion/lien";
 
@@ -51,6 +53,26 @@ export function versPageDeConfirmation(urlCallback: string): string {
   }
   if (url.pathname !== CHEMIN_CALLBACK) return urlCallback;
   url.pathname = CHEMIN_PAGE_CONFIRMATION;
+  return url.toString();
+}
+
+/**
+ * Donne au lien de connexion son adresse de retour : /post-login, un chemin,
+ * quelle que soit celle qu'il portait. C'est cette page qui renvoie chaque
+ * compte vers le sous-domaine de son espace. Le lien ne porte pas l'adresse
+ * d'un sous-domaine : Auth.js ne rend que des adresses de l'origine de
+ * l'instance, et réduirait celle-là à l'accueil (cf. lib/retour-connexion).
+ * Toute URL qui n'est pas un callback nodemailer est rendue telle quelle.
+ */
+export function versRetourApresConnexion(urlCallback: string): string {
+  let url: URL;
+  try {
+    url = new URL(urlCallback);
+  } catch {
+    return urlCallback;
+  }
+  if (url.pathname !== CHEMIN_CALLBACK) return urlCallback;
+  url.searchParams.set("callbackUrl", CHEMIN_APRES_CONNEXION);
   return url.toString();
 }
 

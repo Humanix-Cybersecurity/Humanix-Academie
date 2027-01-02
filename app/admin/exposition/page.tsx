@@ -26,10 +26,12 @@ import ExpositionAdminClient, {
   type MonitoringState,
   type PostureState,
 } from "./ExpositionAdminClient";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminExpositionPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth).
   const session = await auth();
   const tenantId = await getCurrentTenantId();

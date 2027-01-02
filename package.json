@@ -126,9 +126,9 @@
       "postcss": "^8.5.10"
     },
     "gray-matter": {
-      "js-yaml": "^3.15.2"
+      "js-yaml": "^3.15.3"
     },
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "esbuild": "^0.25.0",
     "sharp": "^0.35.5",
     "nanoid": "^3.3.17",

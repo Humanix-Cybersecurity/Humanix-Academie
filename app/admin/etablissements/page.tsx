@@ -17,10 +17,12 @@ import { urlAdministration } from "@/lib/reseller/administration";
 import PlanGateGeneric from "@/components/PlanGateGeneric";
 import DeleteWithConfirmButton from "@/components/DeleteWithConfirmButton";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function EtablissementsPage() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
 
   const plan = await getTenantPlan(tenantId);

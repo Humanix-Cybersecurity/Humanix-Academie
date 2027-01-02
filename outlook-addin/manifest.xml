@@ -3,7 +3,8 @@
   Manifeste Office Add-in pour le bouton "Signaler un phishing" Humanix.
 
   À FINALISER AVANT PUBLICATION :
-   - Remplacer humanix-cybersecurity.fr par votre domaine si différent
+   - Remplacer humanix-academie.fr par le domaine de votre instance si vous
+     hébergez Humanix vous-même
    - Générer un GUID unique pour <Id> (ex : crypto.randomUUID() ou guidgen.com)
    - Héberger les icônes 16/32/64/80 px dans /public/outlook/
    - Pour la publication AppSource : passer la validation manifest via
@@ -24,12 +25,12 @@
   <DefaultLocale>fr-FR</DefaultLocale>
   <DisplayName DefaultValue="Humanix - Signaler un phishing" />
   <Description DefaultValue="Bouton 1-clic pour signaler un mail suspect à votre référent cyber et au programme Humanix Académie." />
-  <IconUrl DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-64.png" />
-  <HighResolutionIconUrl DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-128.png" />
-  <SupportUrl DefaultValue="https://humanix-cybersecurity.fr/contact" />
+  <IconUrl DefaultValue="https://humanix-academie.fr/outlook/icon-64.png" />
+  <HighResolutionIconUrl DefaultValue="https://humanix-academie.fr/outlook/icon-128.png" />
+  <SupportUrl DefaultValue="https://humanix-academie.fr/contact" />
 
   <AppDomains>
-    <AppDomain>https://humanix-cybersecurity.fr</AppDomain>
+    <AppDomain>https://humanix-academie.fr</AppDomain>
   </AppDomains>
 
   <Hosts>
@@ -45,7 +46,7 @@
   <FormSettings>
     <Form xsi:type="ItemRead">
       <DesktopSettings>
-        <SourceLocation DefaultValue="https://humanix-cybersecurity.fr/outlook/taskpane.html" />
+        <SourceLocation DefaultValue="https://humanix-academie.fr/outlook/taskpane.html" />
         <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
@@ -95,12 +96,12 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16x16" DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-16.png" />
-        <bt:Image id="Icon.32x32" DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-32.png" />
-        <bt:Image id="Icon.80x80" DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-80.png" />
+        <bt:Image id="Icon.16x16" DefaultValue="https://humanix-academie.fr/outlook/icon-16.png" />
+        <bt:Image id="Icon.32x32" DefaultValue="https://humanix-academie.fr/outlook/icon-32.png" />
+        <bt:Image id="Icon.80x80" DefaultValue="https://humanix-academie.fr/outlook/icon-80.png" />
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://humanix-cybersecurity.fr/outlook/taskpane.html" />
+        <bt:Url id="Taskpane.Url" DefaultValue="https://humanix-academie.fr/outlook/taskpane.html" />
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GroupLabel" DefaultValue="Humanix" />

@@ -20,10 +20,12 @@ import LegalNotice from "@/components/admin/phishing/LegalNotice";
 import SmtpStatusBanner from "@/components/admin/phishing/SmtpStatusBanner";
 import CrossSellCard from "@/components/admin/phishing/CrossSellCard";
 import CampaignCard from "@/components/admin/phishing/CampaignCard";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPhishingPage() {
+  await exigerAdministration();
   // Auth garantie par app/admin/layout.tsx (defense-in-depth)
   const session = await auth();
   const tenantId = await getCurrentTenantId();

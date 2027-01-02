@@ -52,9 +52,9 @@ const SUJETS = [
   },
   {
     emoji: "✍️",
-    title: "Devenir contributeur expert",
+    title: "Partager ton expertise",
     description:
-      "Tu es RSSI, gendarme cyber, formateur, DPO, consultant. Tu veux signer un module pédagogique dans la marketplace. On te répond sous 7 jours.",
+      "Tu es RSSI, gendarme cyber ou DPO, tu formes ou tu conseilles. Tu veux signer un module pédagogique dans la marketplace. On te répond sous 7 jours.",
     email: "contact@humanix-cybersecurity.fr",
     sujet: "Candidature contributeur expert",
     sujetParam: "expert",

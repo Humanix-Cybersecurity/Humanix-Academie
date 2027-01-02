@@ -14,23 +14,16 @@
 // est conservee, ou son numero). La piece signee reste chez Humanix : le
 // produit n'en garde que la trace, que lit lib/conformite/preuves.ts.
 //
-// SECURITE : role SUPERADMIN exige cote serveur, comme dans ./actions.ts.
+// SÉCURITÉ : chaque action appelle la garde de la console en première
+// instruction, comme dans ./actions.ts (lib/acces-console.ts).
 // AUDIT : chaque ecriture va au journal, avec ce qui etait note avant.
 // Une saisie refusee se lit dans ?error=, que la fiche affiche.
 
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { validerContratSigne } from "@/lib/legal/contrat-sous-traitance";
-
-async function requireSuperadminSession() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SUPERADMIN") {
-    throw new Error("UNAUTHORIZED: SUPERADMIN required");
-  }
-  return session;
-}
 
 const fiche = (tenantId: string) => `/superadmin/tenants/${tenantId}`;
 const jour = (date: Date | null) =>
@@ -56,7 +49,7 @@ async function organisation(tenantId: string) {
 export async function enregistrerContratSousTraitance(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const acteur = session.user.email ?? "unknown";
   const tenant = await organisation(
     String(formData.get("tenantId") ?? "").trim(),
@@ -109,7 +102,7 @@ export async function enregistrerContratSousTraitance(
 export async function retirerContratSousTraitance(
   formData: FormData,
 ): Promise<void> {
-  const session = await requireSuperadminSession();
+  const { session } = await exigerSuperAdmin();
   const acteur = session.user.email ?? "unknown";
   const tenant = await organisation(
     String(formData.get("tenantId") ?? "").trim(),

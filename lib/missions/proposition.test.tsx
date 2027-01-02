@@ -60,7 +60,7 @@ describe("le lien « Proposer un scénario par email »", () => {
       "Le message",
       "Trois décisions plausibles",
       "Les trois gestes",
-      "Comment veux-tu être crédité",
+      "Comment veux-tu que l'on te crédite",
       `sous licence ${LICENCE_SCENARIO}`,
     ]) {
       expect(TRAME_PROPOSITION).toContain(attendu);

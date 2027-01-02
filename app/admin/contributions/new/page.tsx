@@ -3,10 +3,12 @@
 import Link from "next/link";
 import ModuleEditor from "@/components/marketplace/ModuleEditor";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewContributionPage() {
+  await exigerAdministration();
   return (
     <>
       <AdminPageHeader

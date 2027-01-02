@@ -89,7 +89,7 @@ export default async function ClassementPage() {
           </h2>
           {byService.length === 0 ? (
             <div className="card text-center py-8 text-gray-500 italic">
-              Sois le premier à marquer des points !
+              Marque les premiers points !
             </div>
           ) : (
             <div className="space-y-3">

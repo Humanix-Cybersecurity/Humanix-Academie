@@ -1,31 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Export CSV de l'inventaire des comptes a privileges.
-// Reserve SUPERADMIN authentifie + step-up WebAuthn (heritage du layout
-// /superadmin). L'auth est verifiee independamment ici car les Route Handlers
-// ne passent PAS par le layout React.
+//
+// Une route ne passe pas par le gabarit ni par une page : elle appelle la
+// garde de la console en première instruction, comme elles
+// (lib/acces-console.ts).
 
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { auth } from "@/lib/auth";
-import { verifyFreshAuth, WEBAUTHN_FRESH_COOKIE } from "@/lib/webauthn";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 import { listPrivilegedAccounts, toCsv } from "@/lib/anssi/admins-inventory";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "SUPERADMIN") {
-    return new NextResponse("forbidden", { status: 403 });
-  }
-  const cookieStore = await cookies();
-  const fresh = cookieStore.get(WEBAUTHN_FRESH_COOKIE)?.value;
-  const isFresh = fresh
-    ? verifyFreshAuth(fresh, session.user.id as string)
-    : false;
-  if (!isFresh) {
-    return new NextResponse("step-up required", { status: 401 });
-  }
+  await exigerSuperAdmin();
 
   const accounts = await listPrivilegedAccounts();
   const csv = toCsv(accounts);

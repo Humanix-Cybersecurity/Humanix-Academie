@@ -125,8 +125,8 @@ export default function UrgenceCyberPage() {
           >
             Pas de panique. Cinq scénarios, cinq fiches courtes : les{" "}
             <strong>réflexes des 60 premières minutes</strong>, les erreurs à
-            éviter, et qui appeler ensuite. Conçu pour être lu vite, même
-            paniqué.
+            éviter, et qui appeler ensuite. Conçu pour être lu vite, même en
+            pleine panique.
           </p>
 
           <div

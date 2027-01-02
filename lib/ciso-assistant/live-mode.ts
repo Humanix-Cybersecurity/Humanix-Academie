@@ -58,6 +58,7 @@
 import { AuditAction, AuditOutcome, AuditSeverity } from "@prisma/client";
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/audit";
+import { etatDuProcessus } from "@/lib/etat-processus";
 import { SUPPORTED_FRAMEWORKS, type FrameworkRef } from "@/lib/mapping-grc";
 import { buildCisoBundle } from "./build-bundle";
 import {
@@ -73,16 +74,20 @@ export type LiveEvent =
 const DEBOUNCE_MS = 5000;
 const COVERAGE_DAYS = 365;
 
+// Les deux etats ci-dessous valent pour tout le processus (cf.
+// lib/etat-processus.ts) : ce module est appele par des routes et par une
+// page, que Next compile separement, chacune avec sa copie.
+//
 // Debouncer en memoire (par tenantId -> timer). En multi-instance Node
 // chaque pod aura son propre debouncer ; OK car upsertEvidence est
 // idempotent et CISO Assistant tolere les writes concurrents.
-const debouncers = new Map<
-  string,
-  { timer: NodeJS.Timeout; lastEvent: LiveEvent }
->();
+const debouncers = etatDuProcessus(
+  "ciso-live.debouncers",
+  () => new Map<string, { timer: NodeJS.Timeout; lastEvent: LiveEvent }>(),
+);
 // Drapeau "en cours" par tenant pour eviter une re-entree pendant qu'une
 // live sync est deja en train de tourner pour ce tenant.
-const inFlight = new Set<string>();
+const inFlight = etatDuProcessus("ciso-live.en-cours", () => new Set<string>());
 
 /**
  * Point d'entree public. Non-bloquant, ne throw jamais.

@@ -10,8 +10,10 @@
 //   - Retirer un membership externe
 //
 // Toutes les actions :
-//   - Exigent role=SUPERADMIN cote server (defense en profondeur ; le
-//     layout /superadmin redirige deja, mais on revalide)
+//   - Appellent la garde de la console en première instruction, comme la
+//     page : session SUPERADMIN, clé de sécurité enregistrée et preuve de
+//     clé récente (lib/acces-console.ts). Refusée, une action renvoie vers
+//     la présentation de la clé et n'écrit rien.
 //   - Auditees dans AuditLog avec AuditAction dediee
 //   - Respectent la hierarchie RBAC (lib/role-hierarchy.ts)
 //
@@ -20,22 +22,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { exigerSuperAdmin, type AccesSuperAdmin } from "@/lib/acces-console";
 import { db } from "@/lib/db";
 import type { Role } from "@prisma/client";
 import { auditLog, AuditActions } from "@/lib/audit";
 import { canAssignRole } from "@/lib/role-hierarchy";
 import { sendInviteMagicLink } from "@/lib/invite-email";
 
-async function requireSuperadmin() {
-  const session = await auth();
-  if (!session?.user) throw new Error("unauthorized");
-  const role = session.user!.role as string;
-  if (role !== "SUPERADMIN") throw new Error("forbidden");
+/** L'acteur, tel que le journal l'écrit. */
+function acteurDe({ session, userId }: AccesSuperAdmin) {
   return {
-    userId: session.user!.id as string,
-    email: session.user!.email as string | undefined,
-    role: role as Role,
+    userId,
+    email: session.user.email ?? undefined,
+    role: "SUPERADMIN" as Role,
   };
 }
 
@@ -60,8 +59,6 @@ export async function addExternalAdminMembership(
   | {
       ok: false;
       error:
-        | "unauthorized"
-        | "forbidden"
         | "tenant_not_found"
         | "user_not_found_neutral"
         | "already_native"
@@ -70,16 +67,8 @@ export async function addExternalAdminMembership(
         | "forbidden_role_hierarchy";
     }
 > {
-  let actor: Awaited<ReturnType<typeof requireSuperadmin>>;
-  try {
-    actor = await requireSuperadmin();
-  } catch (e) {
-    return {
-      ok: false,
-      error:
-        (e as Error).message === "forbidden" ? "forbidden" : "unauthorized",
-    };
-  }
+  const acces = await exigerSuperAdmin();
+  const actor = acteurDe(acces);
 
   const tenant = await db.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) return { ok: false, error: "tenant_not_found" };
@@ -136,7 +125,7 @@ export async function addExternalAdminMembership(
   // NB : on n'applique PAS assertCanChangeRole(actor.role, user.role, roleRaw)
   // ici. La regle canModifyRoleOf qui exige rank(actor) > rank(target) est
   // faite pour empecher un ADMIN de modifier le role d'un autre ADMIN. Mais
-  // seul SUPERADMIN peut atteindre cette action (requireSuperadmin), donc
+  // seul SUPERADMIN peut atteindre cette action (exigerSuperAdmin), donc
   // la check serait vide en pratique. canAssignRole (deja applique ligne 94)
   // suffit comme defense en profondeur.
   if (user.tenantId === tenantId) {
@@ -211,20 +200,9 @@ export async function addExternalAdminMembership(
 export async function revokeExternalAdminMembership(
   tenantId: string,
   membershipUserId: string,
-): Promise<
-  | { ok: true }
-  | { ok: false; error: "unauthorized" | "forbidden" | "not_found" }
-> {
-  let actor: Awaited<ReturnType<typeof requireSuperadmin>>;
-  try {
-    actor = await requireSuperadmin();
-  } catch (e) {
-    return {
-      ok: false,
-      error:
-        (e as Error).message === "forbidden" ? "forbidden" : "unauthorized",
-    };
-  }
+): Promise<{ ok: true } | { ok: false; error: "not_found" }> {
+  const acces = await exigerSuperAdmin();
+  const actor = acteurDe(acces);
 
   const m = await db.tenantMembership.findUnique({
     where: { userId_tenantId: { userId: membershipUserId, tenantId } },
@@ -260,24 +238,11 @@ export async function updateExternalAdminMembershipRole(
   | { ok: true }
   | {
       ok: false;
-      error:
-        | "unauthorized"
-        | "forbidden"
-        | "not_found"
-        | "invalid_role"
-        | "forbidden_role_hierarchy";
+      error: "not_found" | "invalid_role" | "forbidden_role_hierarchy";
     }
 > {
-  let actor: Awaited<ReturnType<typeof requireSuperadmin>>;
-  try {
-    actor = await requireSuperadmin();
-  } catch (e) {
-    return {
-      ok: false,
-      error:
-        (e as Error).message === "forbidden" ? "forbidden" : "unauthorized",
-    };
-  }
+  const acces = await exigerSuperAdmin();
+  const actor = acteurDe(acces);
 
   if (!["MANAGER", "RSSI", "ADMIN"].includes(newRole)) {
     return { ok: false, error: "invalid_role" };
@@ -334,8 +299,6 @@ export async function inviteNewTenantAdmin(
   | {
       ok: false;
       error:
-        | "unauthorized"
-        | "forbidden"
         | "tenant_not_found"
         | "invalid_email"
         | "invalid_role"
@@ -344,16 +307,8 @@ export async function inviteNewTenantAdmin(
         | "email_send_failed";
     }
 > {
-  let actor: Awaited<ReturnType<typeof requireSuperadmin>>;
-  try {
-    actor = await requireSuperadmin();
-  } catch (e) {
-    return {
-      ok: false,
-      error:
-        (e as Error).message === "forbidden" ? "forbidden" : "unauthorized",
-    };
-  }
+  const acces = await exigerSuperAdmin();
+  const actor = acteurDe(acces);
 
   const tenant = await db.tenant.findUnique({ where: { id: tenantId } });
   if (!tenant) return { ok: false, error: "tenant_not_found" };

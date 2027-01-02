@@ -144,7 +144,7 @@ export default function ModuleEditor(props: {
         await submitForReview(props.moduleId!);
         setFeedback({
           type: "ok",
-          msg: "🎉 Soumis à la modération. Tu seras notifié de la décision.",
+          msg: "🎉 Soumis à la modération. La décision te sera notifiée.",
         });
         setTimeout(() => router.refresh(), 600);
       } catch (e) {

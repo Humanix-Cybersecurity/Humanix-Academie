@@ -17,10 +17,12 @@ import { getTenantPlan } from "@/lib/plans";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { computeAllFrameworksCoverage } from "@/lib/conformite/coverage";
 import ConformiteHub, { type FrameworkCoverageView } from "./ConformiteHub";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function ConformitePage() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
   const plan = await getTenantPlan(tenantId);
 

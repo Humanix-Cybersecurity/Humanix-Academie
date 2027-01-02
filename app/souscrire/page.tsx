@@ -6,7 +6,8 @@
 // envoie un magic link de bienvenue. Aucune action humaine côté Humanix.
 //
 // Pour les plans non self-service (enterprise, instance dédiée), on redirige
-// vers /demande-abonnement (workflow founder).
+// vers /demande-abonnement (workflow founder). L'offre Starter s'ouvre sans
+// paiement : elle part vers /signup.
 //
 // Si Mollie n'est pas configuré (env vars absentes), on affiche une
 // note explicite + lien /demande-abonnement (fallback gracieux).
@@ -19,6 +20,7 @@ import { TIERS } from "@/lib/pricing";
 import { isMollieConfigured, MOLLIE_BUYABLE_PLANS } from "@/lib/mollie";
 import { isPlanId } from "@/lib/plans";
 import { isDevMode } from "@/lib/dev-mode";
+import { planOuvreUnEspace } from "@/lib/tenant-provisioning";
 import SouscrireForm from "./SouscrireForm";
 
 // force-dynamic : DEMO_MODE n'est pas set au build → éviter le prerender
@@ -51,6 +53,13 @@ export default async function SouscrirePage({
   const planRaw = String(params.plan ?? "").trim();
   const billing: BillingCycle =
     params.billing === "annual" ? "annual" : "monthly";
+
+  // Une offre qui n'ouvre pas d'espace payant ne passe pas par le paiement :
+  // il serait encaissé, puis l'ouverture refuserait. Aujourd'hui c'est
+  // Starter, qui s'ouvre par l'inscription.
+  if (isPlanId(planRaw) && !planOuvreUnEspace(planRaw)) {
+    redirect(`/signup?plan=${planRaw}`);
+  }
 
   // Plan inconnu ou non self-service → renvoyer vers /tarifs ou enterprise.
   //

@@ -27,10 +27,12 @@ import { PHISHING_TEMPLATES } from "@/lib/phishing";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import EmptyState from "@/components/admin/EmptyState";
 import HeatmapMatrix from "@/components/admin/HeatmapMatrix";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminHeatmapPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

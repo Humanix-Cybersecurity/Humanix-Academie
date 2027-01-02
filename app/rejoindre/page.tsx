@@ -50,7 +50,7 @@ const PERSONAS: Persona[] = [
   {
     slug: "curieux",
     icon: "🦊",
-    title: "Je suis simple curieux ou particulier",
+    title: "Je viens par curiosité, à titre personnel",
     shortDescription:
       "Je veux apprendre la cybersécurité pour moi, à mon rythme, sans engagement.",
     longDescription:
@@ -114,7 +114,7 @@ const PERSONAS: Persona[] = [
     icon: "🔑",
     title: "J'ai déjà un compte, je veux changer d'espace",
     shortDescription:
-      "Je me suis inscrit en solo, mon employeur ouvre un espace, je veux le rejoindre.",
+      "J'ai créé mon compte en solo, mon employeur ouvre un espace, je veux le rejoindre.",
     longDescription:
       "Demandez à l'administrateur de l'espace cible (votre RSSI, votre conjoint, votre employeur) d'envoyer une demande de rattachement à votre email. Vous recevrez un mail clair décrivant la demande et pourrez accepter ou refuser en un clic. Vos progrès, certificats et badges sont conservés.",
     ctaHref: "/connexion",
@@ -178,8 +178,8 @@ export default async function RejoindrePage() {
         </h1>
         <p className="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
           Six profils, six parcours. Choisissez celui qui correspond le mieux à
-          votre situation - vous serez orienté vers la bonne formule, en
-          quelques secondes.
+          votre situation - on vous oriente vers la bonne formule, en quelques
+          secondes.
         </p>
       </header>
 
@@ -247,7 +247,7 @@ export default async function RejoindrePage() {
         <div className="space-y-3">
           <details className="rounded-lg bg-white dark:bg-slate-900 p-4 border border-gray-200 dark:border-slate-700">
             <summary className="cursor-pointer font-bold text-primary-500 dark:text-accent-300">
-              Je me suis inscrit comme particulier, je devais en fait créer un
+              J'ai créé un compte de particulier, je devais en fait créer un
               espace pour mon équipe
             </summary>
             <p className="mt-3 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -267,8 +267,8 @@ export default async function RejoindrePage() {
 
           <details className="rounded-lg bg-white dark:bg-slate-900 p-4 border border-gray-200 dark:border-slate-700">
             <summary className="cursor-pointer font-bold text-primary-500 dark:text-accent-300">
-              Ma conjointe / mon conjoint s'est inscrit, je veux qu'elle ou il
-              rejoigne mon espace
+              Ma conjointe / mon conjoint a créé son compte, je veux qu'elle ou
+              il rejoigne mon espace
             </summary>
             <p className="mt-3 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
               Depuis votre console admin (
@@ -340,7 +340,7 @@ export default async function RejoindrePage() {
 
           <details className="rounded-lg bg-white dark:bg-slate-900 p-4 border border-gray-200 dark:border-slate-700">
             <summary className="cursor-pointer font-bold text-primary-500 dark:text-accent-300">
-              Je suis indépendant / consultant, je gère plusieurs clients
+              Je travaille à mon compte ou en conseil, je gère plusieurs clients
             </summary>
             <p className="mt-3 text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
               Le plan <strong>RSSI externalisé</strong> (cf.{" "}

@@ -44,7 +44,7 @@ const OSINT_PHASES: OsintPhase[] = [
       },
       { text: "Ton numéro de téléphone entre guillemets." },
       {
-        text: "Recherche d'images : les photos où tu es identifié (toi et tes proches).",
+        text: "Recherche d'images : les photos où l'on t'identifie (toi et tes proches).",
         link: { label: "Google Images", href: "https://images.google.com" },
       },
       {
@@ -109,7 +109,7 @@ const OSINT_PHASES: OsintPhase[] = [
     emoji: "🛡️",
     steps: [
       {
-        text: "Crée une alerte sur ton nom pour être prévenu des nouvelles publications.",
+        text: "Crée une alerte sur ton nom pour qu'on te prévienne des nouvelles publications.",
         link: { label: "Google Alerts", href: "https://www.google.com/alerts" },
       },
       {
@@ -517,8 +517,8 @@ export default function ExpositionChecker() {
                   ✅ Aucune fuite connue liée à ton domaine
                 </p>
                 <p className="text-sm text-emerald-800 dark:text-emerald-300 mt-1">
-                  Dans notre observatoire souverain. Reste vigilant : l'absence
-                  de fuite connue n'est pas une garantie absolue.
+                  Dans notre observatoire souverain. La vigilance reste de mise
+                  : l'absence de fuite connue n'est pas une garantie absolue.
                 </p>
               </div>
             )}

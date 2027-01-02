@@ -4,6 +4,7 @@
 // dediee : urn:humanix:scim:schemas:extension:User:1.0
 
 import { SCIM_SCHEMAS, type ScimUser, type ScimName } from "./types";
+import { hasUnstorableText } from "./storable";
 
 type PrismaUser = {
   id: string;
@@ -124,7 +125,8 @@ export function prismaToScim(user: PrismaUser, baseUrl: string): ScimUser {
 
 /**
  * Convertit un payload SCIM POST/PUT en update Prisma.
- * Retourne null si payload invalide.
+ * Retourne null si payload invalide, ou si un de ses textes ne peut pas etre
+ * range en base (cf. ./storable.ts).
  */
 export function scimToPrismaCreate(payload: unknown): {
   email: string;
@@ -165,13 +167,16 @@ export function scimToPrismaCreate(payload: unknown): {
   const service =
     (ext && typeof ext.service === "string" && ext.service.trim()) || null;
 
-  return {
+  const user = {
     email: normalizeScimEmail(email),
     name,
     role,
     service,
     isActive: active,
   };
+  // Un texte que la base ne sait pas ranger : la charge est refusee ici,
+  // plutot que de laisser l'ecriture echouer.
+  return hasUnstorableText(user) ? null : user;
 }
 
 /**
@@ -216,9 +221,10 @@ export function scimToPrismaReplace(payload: unknown): {
  * valeur porte ces memes attributs. Tout autre chemin (name.givenName,
  * emails[type eq "work"].value, extension enterprise) est ignore sans erreur.
  *
- * Leve ScimPatchError si une operation est mal formee ou si "active" ne
- * recoit ni vrai ni faux : rien n'est alors applique, pas meme les
- * operations valides du meme lot.
+ * Leve ScimPatchError si une operation est mal formee, si "active" ne recoit
+ * ni vrai ni faux, ou si un texte a ecrire ne peut pas etre range en base
+ * (cf. ./storable.ts) : rien n'est alors applique, pas meme les operations
+ * valides du meme lot.
  */
 export function applyScimPatch(
   current: PrismaUser,
@@ -295,6 +301,13 @@ export function applyScimPatch(
         if (typeof ext.service === "string") update.service = ext.service;
       }
     }
+  }
+
+  if (hasUnstorableText(update)) {
+    throw new ScimPatchError(
+      "A value contains a null character or an unpaired surrogate",
+      "invalidValue",
+    );
   }
 
   return update as Partial<{

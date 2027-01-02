@@ -26,6 +26,7 @@ import {
   RETENTION_RECOMMENDED_DAYS,
 } from "@/lib/data-retention";
 import { saveRetentionConfig, runPurgeNow } from "./actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function RetentionPage({
 }: {
   searchParams: Promise<{ ok?: string; msg?: string; error?: string }>;
 }) {
+  await exigerAdministration();
   const sp = await searchParams;
   const flash = sp.error
     ? { kind: "error" as const, text: sp.error }

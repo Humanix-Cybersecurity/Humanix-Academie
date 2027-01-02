@@ -195,7 +195,7 @@ réservé aux abus manifestes et répétés.
 Les assets de marque officiels téléchargeables (logos, palettes,
 typographies, kit presse) sont disponibles sur :
 
-**`humanix-cybersecurity.fr/presse`**
+**`humanix-academie.fr/presse`**
 
 Tout autre asset trouvé sur Internet n'est pas garanti officiel -
 référez-vous à la page presse pour la version courante.

@@ -39,10 +39,12 @@ import {
 import { chargerEtatParcours, statutsSeuls } from "@/lib/conformite-rgpd/etat";
 import EtapeCarte from "@/components/admin/conformite-rgpd/EtapeCarte";
 import OutilsConformite from "@/components/admin/conformite-rgpd/OutilsConformite";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const metadata = { title: "Mise en conformité RGPD — Humanix" };
 
 export default async function ParcoursPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

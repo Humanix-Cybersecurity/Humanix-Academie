@@ -34,7 +34,7 @@ export const TRAME_PROPOSITION = [
   "",
   "6. D'où vient ce cas (ton métier, sans nommer d'organisation ni de personne) :",
   "",
-  "7. Comment veux-tu être crédité (nom et fonction, ou sans nom) :",
+  "7. Comment veux-tu que l'on te crédite (nom et fonction, ou sans nom) :",
   "",
   `J'accepte que ce scénario, s'il est retenu, soit publié sous licence ${LICENCE_SCENARIO}.`,
 ].join("\n");

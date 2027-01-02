@@ -16,6 +16,7 @@ import {
   groupByTenant,
   detectDormantAccounts,
 } from "@/lib/anssi/admins-inventory";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ const ROLE_BADGE: Record<string, string> = {
 };
 
 export default async function SuperadminAdminsByTenantPage() {
+  await exigerSuperAdmin();
   const accounts = await listPrivilegedAccounts();
   const byTenant = groupByTenant(accounts);
   const dormant = detectDormantAccounts(accounts);
@@ -131,7 +133,7 @@ export default async function SuperadminAdminsByTenantPage() {
             ⚠ Comptes à risque - revue immédiate recommandée
           </h2>
           <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-            Critères : MFA désactivé + email non vérifié, OU jamais connecté
+            Critères : MFA désactivé + email non vérifié, OU aucune connexion
             depuis 90 jours, OU dernier login &gt; 180 jours.
           </p>
           <ul className="space-y-2">
@@ -153,7 +155,7 @@ export default async function SuperadminAdminsByTenantPage() {
                   {!a.mfaEnabled && "MFA OFF · "}
                   {!a.emailVerified && "email non vérifié · "}
                   {a.lastLoginAt === null
-                    ? `jamais connecté (créé ${daysAgo(a.grantedAt)})`
+                    ? `aucune connexion (créé ${daysAgo(a.grantedAt)})`
                     : `dernier login ${daysAgo(a.lastLoginAt)}`}
                 </p>
               </li>

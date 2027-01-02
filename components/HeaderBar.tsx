@@ -225,11 +225,17 @@ export default function HeaderBar({
   brandName = "Humanix Académie",
   brandLogoUrl = "/logo-humanix-academie-192.png",
   hidePoweredBy = false,
+  secondFacteurAttendu = false,
 }: {
   demoMode?: boolean;
   brandName?: string;
   brandLogoUrl?: string;
   hidePoweredBy?: boolean;
+  /**
+   * La session attend encore son second facteur (page /connexion/2fa) : les
+   * routes d'API la refusent, on ne leur demande donc rien.
+   */
+  secondFacteurAttendu?: boolean;
 }) {
   const { data: session } = useSession();
   const user = session?.user;
@@ -255,7 +261,7 @@ export default function HeaderBar({
 
   // Charge stats + mascotte de l'user (1 seul fetch)
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || secondFacteurAttendu) return;
     fetch("/api/me/stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -269,7 +275,7 @@ export default function HeaderBar({
         if (data.mascotSpecies) setMascotSpecies(data.mascotSpecies);
       })
       .catch(() => {});
-  }, [user?.id]);
+  }, [user?.id, secondFacteurAttendu]);
 
   // Click outside pour refermer le menu user
   useEffect(() => {

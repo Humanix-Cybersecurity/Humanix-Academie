@@ -5,8 +5,9 @@
 // Endpoint ANONYME (pas d'auth requise) pour démarrer une souscription
 // Mollie avant la création du tenant. Workflow :
 //
-//   1. User sur /tarifs → choisit un plan payant (starter ou pro) et
-//      remplit email + organisation sur /souscrire.
+//   1. User sur /tarifs → choisit le plan Pro et remplit email +
+//      organisation sur /souscrire. L'offre Starter s'ouvre sans paiement,
+//      par /signup : elle est refusée ici.
 //   2. Le form POST ici → on crée un Mollie Customer (via createCustomer)
 //      puis une Subscription pour ce customer (createCheckoutSession).
 //      L'organisation est stockée en metadata côté Mollie.
@@ -21,6 +22,9 @@
 //   - Rate limit par IP : 5 starts / heure
 //   - Validation des inputs côté serveur
 //   - Refuse les plans non buyable (enterprise → /demande-abonnement)
+//   - Refuse, AVANT tout paiement, ce que l'ouverture de l'espace refuserait
+//     (verifierOuverture, lib/tenant-provisioning.ts) : sans cela le refus
+//     tombait dans le webhook, une fois le premier paiement encaissé.
 //   - Email écrasable côté Mollie si déjà customer (Mollie gère)
 //
 // Cf. docs/DEPLOYMENT_RUNBOOK.md section D pour la configuration.
@@ -41,8 +45,37 @@ import { memoriserCoordonnees } from "@/lib/facturation/en-attente";
 import { isDevMode } from "@/lib/dev-mode";
 import { provisionTenantWithAdmin } from "@/lib/tenant-provisioning";
 import { signIn } from "@/lib/auth";
+import {
+  verifierOuverture,
+  type AvisOuverture,
+  type RefusAvantOuverture,
+} from "@/lib/tenant-provisioning";
 
 export const dynamic = "force-dynamic";
+
+// Ce que la personne lit quand l'ouverture de l'espace serait refusée. Elle
+// le lit avant de payer : chaque motif dit quoi faire à la place.
+const REFUS_OUVERTURE: Record<
+  RefusAvantOuverture,
+  { status: number; error: string }
+> = {
+  invalid_email: { status: 400, error: "Email invalide." },
+  invalid_plan: {
+    status: 400,
+    error:
+      "L'offre Starter s'ouvre sans paiement, depuis la page d'inscription (/signup).",
+  },
+  community_slug_collision: {
+    status: 400,
+    error:
+      "Ce nom d'organisation ne peut pas servir d'adresse à votre espace. Utilisez des lettres de l'alphabet latin ou des chiffres, ou essayez une variante.",
+  },
+  email_already_on_other_tenant: {
+    status: 409,
+    error:
+      "Un compte existe déjà avec cette adresse. Pour changer d'offre, connectez-vous à la console de votre espace. Pour ouvrir un autre espace, utilisez une autre adresse ou contactez-nous.",
+  },
+};
 
 type StartRequest = {
   plan?: string;
@@ -140,6 +173,32 @@ export async function POST(req: Request) {
     );
   }
 
+  // Ce que l'ouverture de l'espace refuserait est refusé ICI, avant tout
+  // paiement. Les règles sont celles de l'ouverture, lues par ses propres
+  // fonctions : la route ne les recopie pas, elle les suit.
+  let ouverture: AvisOuverture;
+  try {
+    ouverture = await verifierOuverture({
+      email,
+      organizationName: organization,
+      plan: planRaw,
+    });
+  } catch (e) {
+    // Base injoignable : l'ouverture échouerait aussi. On n'encaisse pas.
+    console.error("[checkout/start] controle d'ouverture impossible", e);
+    return NextResponse.json(
+      {
+        error:
+          "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
+      },
+      { status: 503 },
+    );
+  }
+  if (!ouverture.ok) {
+    const refus = REFUS_OUVERTURE[ouverture.reason];
+    return NextResponse.json({ error: refus.error }, { status: refus.status });
+  }
+
   // === DEV_MODE : bypass Mollie, provisionnement immediat + auto-login ===
   // Cf. lib/dev-mode.ts. Garde-fou NODE_ENV != "production" déjà en place.
   // On ne fait AUCUN appel Mollie : on cree directement tenant + ADMIN
@@ -192,10 +251,9 @@ export async function POST(req: Request) {
     "http://localhost:3000";
 
   // Mollie veut un nombre de sieges concret pour calculer le montant Pro.
-  // Si l'utilisateur n'a pas precise (Starter forfait, ou choix tardif),
-  // on assume seats=1 pour starter, et on rejette pour pro (must specify).
-  const effectiveSeats =
-    planRaw === "starter" ? 1 : seats && seats > 0 ? seats : null;
+  // Sans nombre de sieges precise (choix tardif), on rejette (must specify).
+  // L'offre Starter n'arrive plus ici : elle est refusee plus haut.
+  const effectiveSeats = seats && seats > 0 ? seats : null;
 
   if (planRaw === "pro" && !effectiveSeats) {
     return NextResponse.json(
