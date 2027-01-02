@@ -6,6 +6,445 @@ Toutes les évolutions notables du produit, classées par version. Conforme
 
 ---
 
+## [1.23.0] - 2027-01-02 🔐 Connexion et consoles renforcées, second facteur à toute connexion, grilles de conformité plus justes
+
+Quarante-trois commits depuis la 1.22.2 (PR 1134 à 1136, 1143, 1146, 1150 à
+1166 et 1170 à 1190). Le premier motif de cette version est la sécurité de la
+connexion et des consoles : chaque preuve signée ne vaut plus que pour son
+usage, chaque page de `/admin` et de `/superadmin` contrôle son accès
+elle-même, comme les actions et les routes de la console de la plateforme, et
+la session d'un compte suspendu se ferme partout. **Toute instance est
+concernée depuis la 1.0.0 : mise à jour recommandée sans attendre.** Un compte
+qui change d'adresse ou d'espace repart d'un lien de connexion. Un compte
+protégé par un code TOTP le saisit désormais aussi après un lien de connexion
+ou un compte externe, « Forcer la 2FA » s'applique dès la connexion, et le
+second facteur attendu ferme aussi les routes et les actions. Les routes SCIM
+répondent par un refus là où elles levaient une erreur, et un compte anonymisé
+n'existe plus pour l'annuaire. Trois lots remettent les grilles de conformité
+d'accord avec leurs libellés : **le statut de plusieurs contrôles change à la
+mise à jour, dans la console puis dans CISO Assistant.** Un achat encaissé ne
+reste plus sans espace ni alerte, l'enregistrement d'une marque aboutit, une
+connexion faite sur le sous-domaine d'un espace arrive dans cet espace, le
+mode sombre retrouve les couleurs que sa feuille de style lui prévoyait, et la
+page de sécurité a une place pour remercier les personnes qui signalent une
+faille. `next` passe en 16.5.3, avec sa version de sécurité du 15 décembre
+2026, et l'image publiée lit son adresse dans le conteneur. **Aucun changement
+de schéma.**
+
+### Security
+
+- **Chaque preuve signée de la connexion ne vaut que pour son usage.** Quatre
+  cookies portent une preuve signée à partir de `AUTH_SECRET` : le défi
+  d'enrôlement d'une clé de sécurité, le défi de connexion par clé, la preuve
+  qu'une clé vient d'être présentée et la preuve qu'un second facteur vient
+  d'être vérifié. Chacun a maintenant sa propre clé de signature, dérivée de
+  `AUTH_SECRET`, et son enveloppe porte le nom de son usage : une preuve n'est
+  acceptée que là où elle est attendue. Les noms des cookies, leurs durées et
+  `AUTH_SECRET` ne changent pas. (#1164)
+- **Chaque page des consoles contrôle son accès elle-même.** Les 70 pages de
+  `/admin` et de `/superadmin` vérifient en première instruction, avant toute
+  lecture, la session, le rôle et l'espace actif, et pour la console de la
+  plateforme la clé de sécurité et sa preuve récente. Ce contrôle vivait dans
+  le gabarit de chaque console, que Next ne rejoue pas à chaque navigation. Un
+  test lit les sources et refuse une page de console qui ne commence pas par
+  sa garde. L'action d'inscription en libre-service respecte aussi la coupure
+  d'urgence `SIGNUP_BLOCK_SELF_SERVICE`. Rien ne change à l'écran. (#1165)
+- **Les actions et les routes de la console de la plateforme contrôlent leur
+  accès.** La règle des pages vaut maintenant pour ce que la console exécute
+  sans rendre de page : ses 18 actions serveur et ses deux routes commencent
+  par la même garde, qui demande une session de la plateforme, une clé de
+  sécurité enregistrée et une preuve de clé récente. Un refus répond comme une
+  page, sans rien lire ni écrire. Un test lit les sources et refuse une action
+  ou une route de la console qui ne commence pas par sa garde. La console d'un
+  espace n'est pas modifiée. (#1177)
+- **La session d'un compte suspendu ou supprimé se ferme partout.** Dès la
+  requête suivante, les pages renvoient vers la connexion, les routes
+  répondent par un refus (401), et le cookie de session est retiré. (#1166)
+- **Un compte qui change d'adresse ou d'espace repart d'un lien de
+  connexion.** Les moyens de connexion d'un compte valent pour l'adresse et
+  l'espace où ils ont été posés. Quand le compte est rattaché à un autre
+  espace, ou que l'annuaire change son adresse (SCIM, `PUT` et `PATCH`), il ne
+  garde que son adresse : mot de passe, second facteur, codes de secours, clés
+  d'accès, jetons de réinitialisation et identités externes liées sont retirés
+  dans la même écriture que le changement, et les sessions ouvertes se
+  ferment. L'adresse n'est plus réputée vérifiée tant que personne n'a reçu de
+  lien à la nouvelle adresse. Un compte qui détient un accès à un autre espace
+  ne change pas d'adresse par SCIM : la demande reçoit une erreur 403. À
+  l'inscription en libre-service, l'adresse devient vérifiée à la première
+  connexion par lien, comme pour un compte invité ou provisionné. (#1175)
+- **Le second facteur est demandé quel que soit le moyen de connexion.** Un
+  compte qui a activé le code TOTP le saisit aussi après un lien de connexion
+  reçu par e-mail ou un compte externe, sur la page `/connexion/2fa`, par un
+  code de son application ou un code de secours. « Forcer la 2FA » s'applique
+  à la connexion : un compte à qui elle est imposée, et qui ne l'a pas encore
+  configurée, le fait avant d'entrer. Rien ne change pour une connexion par mot
+  de passe et code, ni par clé d'accès : le second facteur y est déjà vérifié.
+  La preuve vaut douze heures, la durée d'une session. Les essais sont limités
+  à dix par quart d'heure et par compte, et inscrits au journal d'audit.
+  (#1136)
+- **Le second facteur attendu ferme aussi les routes et les actions.** Tant
+  que le code n'est pas prouvé, la lecture de session ne rend pas de session :
+  les routes d'API et les actions serveur sont couvertes comme les pages, sans
+  garde à ajouter dans chacune. Quand le second facteur est imposé, la session
+  ne s'ouvre qu'après un code vérifié. Un second facteur actif ne se remplace
+  pas par un nouvel enrôlement : il se désactive d'abord, ou se fait
+  réinitialiser par une personne qui administre l'espace. À la déconnexion,
+  les preuves du second facteur et de la clé sont effacées avec la session,
+  sur l'hôte principal comme sur le sous-domaine d'un espace. (#1176)
+- **La destination après le second facteur reste sur le site.** Une fois le
+  code vérifié, l'écran du second facteur renvoie vers une destination. Elle
+  est désormais lue comme le navigateur la lira, avec l'analyse d'adresse de
+  la norme URL, et rendue sous sa forme normalisée : seule une adresse de ce
+  site est gardée, et toute autre valeur mène à la page d'orientation, comme
+  une destination absente. Une destination ordinaire du site est suivie comme
+  avant. (#1174)
+- **`js-yaml` 3.15.3 et 4.3.3.** L'avis GHSA-2xrw-5p2q-h55j
+  (CVE-2026-162278), de gravité haute, vise les versions précédentes.
+  L'analyse planifiée le signalait depuis le 31 décembre 2026. Le produit ne
+  lit du YAML que dans l'en-tête de ses propres fichiers de contenu, par
+  `gray-matter` ; l'autre copie sert à ESLint. (#1172)
+- **`next` 16.5.3.** Elle apporte la version de sécurité 16.5.2 du 15 décembre
+  2026, que la 1.22.2 annonçait : huit avis, cinq de gravité haute et trois de
+  gravité moyenne (CVE-2026-154798 à CVE-2026-154801 et CVE-2026-154807 à
+  CVE-2026-154810). Trois étaient parés depuis la 1.22.1 : les routes à flux
+  répondent elles-mêmes à `HEAD`, et l'optimiseur d'images ne lit que les
+  images statiques du produit. Un ne vise que les applications hébergées chez
+  Vercel. Trois demandent une configuration que le produit n'a pas : un
+  dossier de sortie déplacé dans un dossier servi, des polices téléchargées à
+  la construction, un proxy qui décide sur des paramètres de requête. Le
+  dernier, GHSA-v7pf-f7p7-pj9g, de gravité moyenne, vise un lien dont la cible
+  suivrait une saisie : la montée le ferme. `eslint-config-next` suit en
+  16.5.3. (#1143)
+
+### Added
+
+- **Une place pour remercier qui signale une faille.** `SECURITY.md` promet à
+  qui signale une faille son nom au Hall of Fame, et la page
+  `/securite/rapport-audit` un crédit : aucune des deux n'avait de place pour
+  un nom. Une seule liste alimente désormais une section « Signalements et
+  remerciements » sur `/securite`, un bloc « Personnes remerciées » sur
+  `/securite/rapport-audit`, le tableau de `SECURITY.md` et le journal de la
+  version corrigée. Première entrée : Ahmad Mubarak Alanazi, pour le
+  signalement corrigé dans la 1.22.2 (avis GHSA-3w49-4mmv-h797). Son nom mène à
+  la page qu'il a choisie. Un test tient ces textes ensemble, et refuse une
+  adresse enrobée par une messagerie. (#1150, #1156)
+- **Une alerte quand l'archive du journal d'audit ne passe plus.** Le script
+  d'archive passe chaque nuit, et rien ne lisait son journal : une archive en
+  échec, ou qui n'est plus lancée, ne prévenait personne pendant que la purge
+  continuait. La règle 19 de `infra/grafana/provisionner-alertes.py`, décrite
+  dans `docs/ALERTES-GRAFANA.md`, alerte quand aucune réussite n'est vue
+  depuis 26 heures. Le script refuse aussi un numéro de règle inconnu, au
+  lieu d'imprimer un script sans règle. (#1170)
+
+### Changed
+
+- **Sapin II : seule la formation est jugée, sur la saison Anti-corruption.**
+  La grille jugeait quatre mesures de l'article 17 avec des données de
+  cybersécurité : une organisation pouvait afficher et exporter des mesures
+  couvertes sans un seul module anti-corruption terminé. La mesure de
+  formation est maintenant jugée sur la saison Anti-corruption et sur les
+  personnes à qui elle est prescrite ; les trois autres sont « non évaluées »,
+  avec la raison. La carte Sapin II affiche au mieux 25 %. Le document Sapin II
+  et le manifeste, qui promettaient plus que le produit, sont repris d'après la
+  loi et les recommandations de l'Agence française anticorruption. (#1134)
+- **Dix-sept contrôles sont jugés sur leur propre saison.** Dans les grilles
+  ANSSI, RGPD, NIST et NIS2, ils annonçaient une saison ou un public précis et
+  affichaient tous le taux du catalogue entier. Chacun est maintenant jugé sur
+  la saison, ou les modules, qui en traitent : toute l'organisation s'il vise
+  tout le monde, les seules personnes à qui la saison est prescrite s'il vise
+  un public précis. Sans la saison au catalogue, ou si elle est désactivée, la
+  mesure est « non évaluée ». La note de la preuve nomme la saison et dit sur
+  qui porte le taux. Références, noms et seuils ne changent pas. (#1155)
+- **Douze indicateurs mesurent ce qu'ils annoncent.** Neuf contrôles des
+  grilles ISO 27001, ANSSI et SOC 2 cherchaient un module de la marketplace
+  qui n'existe pas et affichaient 0 % pour tout le monde ; trois autres
+  affichaient le score de maturité sous un autre libellé. Sept sont maintenant
+  jugés sur la saison ou le module qui en traite. L'authentification forte
+  (ANSSI M16, SOC 2 CC6.1) compte les comptes actifs qui ont un mot de passe et
+  un code TOTP, ou une clé d'accès qui vérifie la personne. Un code TOTP sans
+  mot de passe n'est pas compté : il vient après un lien reçu par e-mail ou un
+  compte externe, et le lien comme le code sont des choses que l'on possède,
+  pas deux facteurs différents. M11 et M12 deviennent « non évalués », M20
+  rejoint les mesures hors périmètre. La page `/admin/utilisateurs` compte
+  avec la même règle, pour que le chiffre s'y vérifie. (#1159)
+- **La démo sort des moteurs de recherche.** Elle sert les mêmes pages que la
+  production et se déclarait indexable. Une instance en `DEMO_MODE=true`
+  répond maintenant avec l'en-tête `X-Robots-Tag: noindex`, images et PDF
+  compris, et son plan du site n'annonce plus rien. La balise robots de ses
+  pages dit le même mot que l'en-tête ; les pages construites avec l'image
+  gardent la balise de la construction, et l'en-tête les couvre. `robots.txt`
+  laisse toujours lire les pages, sans quoi cette consigne resterait
+  invisible. Rien ne change en production. (#1135, #1185)
+- **Le complément Outlook n'est plus annoncé livré.** Son volet ne peut pas se
+  charger dans Outlook : la politique de sécurité de l'instance refuse son
+  affichage dans un cadre et ses scripts. Le hub des connecteurs, la page du
+  complément, `/presse`, `/comparatif` et le README le disent « pas encore
+  utilisable », et le hub compte 7 connecteurs livrés au lieu de 8. Un test
+  garde ce statut tant que la cause est là. Aucun en-tête de sécurité n'est
+  modifié. (#1187)
+- **87 formulations deviennent épicènes.** Elles accordaient au masculin la
+  personne à qui l'interface s'adresse : « Vous êtes connecté avec un autre
+  compte » devient « Votre session est ouverte avec un autre compte », « Vous
+  serez notifié de sa réponse » devient « Sa réponse vous sera notifiée ».
+  Pages publiques, console, composants, parcours des enfants, test NIS2,
+  exercices de crise et courriels sont repris. Le sens, le tutoiement ou le
+  vouvoiement de chaque écran ne changent pas. (#1183, #1184)
+
+### Fixed
+
+- **Un achat encaissé ne reste plus sans espace ni alerte.** Le paiement d'un
+  achat en ligne pouvait être encaissé alors que l'ouverture de l'espace était
+  refusée ensuite : offre Starter, adresse qui a déjà un compte dans un
+  espace, nom d'organisation sans lettre latine ni chiffre. Ces trois cas sont
+  refusés avant tout paiement, avec leur message, et `/souscrire` renvoie
+  l'offre Starter vers `/signup`. Si un premier paiement encaissé ne peut pas
+  être appliqué, l'abonnement est arrêté chez Mollie et la plateforme reçoit
+  un courrier qui dit quoi vérifier. Le remboursement reste un geste humain.
+  (#1171)
+- **L'enregistrement d'une marque aboutit.** Enregistrer la marque blanche
+  d'un espace, sur `/admin/marque-blanche`, ou celle d'un client du portail
+  revendeur échouait à chaque fois depuis la création des deux écrans, le
+  13 juin 2026 : la page laissait place à l'écran d'erreur, et rien n'était
+  écrit. L'enregistrement aboutit, avec sa confirmation et son entrée au
+  journal d'audit, et l'envoi d'un logo et d'un favicon fonctionne. Dans le
+  portail revendeur, le lien « Fiche » ouvre de nouveau la fiche du client, et
+  la gestion déléguée revient sur cette fiche avec sa confirmation. Un test
+  lit chaque écriture en base du dépôt et refuse un nom de colonne inconnu.
+  (#1173)
+- **La connexion par mot de passe demande le code du second facteur.** Un
+  compte qui a un mot de passe et un code TOTP ne pouvait pas se connecter par
+  mot de passe : après un mot de passe juste, l'écran affichait une erreur de
+  configuration au lieu de demander le code. Il fallait passer par un lien de
+  connexion ou une clé d'accès. Le champ du code s'affiche désormais, et trois
+  autres messages retrouvent leur texte : code invalide, compte verrouillé,
+  trop de tentatives. Rien ne change à ce qui est vérifié. (#1163)
+- **Une connexion faite sur le sous-domaine d'un espace arrive dans cet
+  espace.** Sur une instance où `AUTH_URL` désigne l'adresse racine, ce que
+  règle toujours le compose, une connexion par mot de passe faite sur le
+  sous-domaine d'un espace arrivait sur l'accueil public de la racine, session
+  ouverte ; une connexion par lien aussi. Les cinq connexions de la page (mot
+  de passe, clé, lien, Microsoft, Google) confient maintenant un chemin,
+  `/post-login`, la page qui renvoie déjà chaque compte vers son espace.
+  Aucune adresse de retour n'est élargie. (#1178)
+- **Un compte supprimé quitte les listes de destinataires.** Une liste de
+  destinataires de simulation garde en clair l'adresse, le nom et le service
+  lus dans le fichier importé. Quand le compte d'une personne était supprimé,
+  ses lignes étaient détachées, pas retirées. La suppression d'un compte, par
+  la console de l'espace, par la personne depuis son profil ou par l'annuaire,
+  retire maintenant ses lignes dans la même écriture. Aucune campagne ne
+  visait ces lignes. Celles que des suppressions antérieures ont laissées ne
+  sont pas reprises : rien ne les distingue d'un destinataire importé sans
+  compte. (#1179)
+- **SCIM : un compte anonymisé n'existe plus pour l'annuaire.** La purge de
+  rétention anonymise un compte resté inactif et garde sa ligne, que les
+  routes SCIM traitaient comme un compte ordinaire. Comme le prévoit la RFC
+  7644 (section 3.6) pour une ressource supprimée que le service conserve,
+  toute opération qui la vise répond 404, et elle ne figure plus dans la liste
+  des comptes ni parmi les membres d'un groupe. La page `/integrations/scim`
+  dit ce que l'annuaire reçoit et le geste à faire si la personne revient.
+  (#1180)
+- **SCIM : un filtre que le serveur ne sait pas évaluer répond 400.**
+  Plusieurs familles de filtres bien formés faisaient répondre la liste des
+  comptes par une erreur du serveur : une valeur d'un autre type que
+  l'attribut, `null` ou le test de présence `pr` face à un attribut toujours
+  renseigné, un texte que la base ne range pas. Ils répondent 400
+  `invalidFilter`, comme le demande la RFC 7644 (section 3.4.2.2), ou 200 pour
+  `pr`. Les recherches `co`, `sw` et `ew` se font à la lettre : `%` et `_` n'y
+  sont plus des jokers. (#1181)
+- **SCIM : un texte que la base ne sait pas ranger est refusé.** Un
+  identifiant ou un texte à écrire qui porte l'octet nul, ou une moitié de
+  paire UTF-16 sans l'autre, faisait répondre les routes par une erreur du
+  serveur. Un tel identifiant répond 404, comme un identifiant inconnu ; une
+  création, un remplacement ou une modification répond 400 `invalidValue`, et
+  rien n'est écrit. Tout texte que la base range est écrit tel quel, accents
+  et émojis compris. (#1182)
+- **Les compléments Outlook et Gmail désignent le produit.** Ils nommaient le
+  domaine de la vitrine de la société, qui ne sert ni le produit ni son API :
+  le signalement partait vers une adresse qui répond 404. Le volet Outlook
+  poste maintenant sur l'instance qui le sert, et le manifeste comme le module
+  Gmail nomment le domaine du produit. Quatre pages du produit écrites sous le
+  domaine de la vitrine, dans `/famille`, une affiche et deux documents, sont
+  corrigées. (#1186)
+- **L'adresse de l'instance ne retombe plus sur la vitrine.** Treize lectures
+  de `NEXT_PUBLIC_APP_URL` prenaient pour valeur par défaut le domaine de la
+  vitrine de la société, qui ne sert aucune page du produit. Une instance qui
+  ne règle pas la variable écrivait sous ce domaine son plan du site, ses
+  données structurées, les liens de ses webhooks, le QR code de ses affiches
+  de quishing et le lien de ses invitations « famille ». Ces lectures passent
+  par la fonction qui donnait déjà son adresse au webhook de paiement et à
+  SCIM : `NEXT_PUBLIC_APP_URL`, puis `NEXT_PUBLIC_BASE_URL`, puis `AUTH_URL`,
+  une variable vide valant absente, puis le domaine du produit. Un test
+  interdit qu'une adresse de la vitrine revienne en valeur de repli. (#1188)
+- **L'adresse de l'instance se lit à un seul endroit.** Vingt-quatre lectures
+  directes de `NEXT_PUBLIC_APP_URL` portaient chacune sa valeur de repli : le
+  domaine du produit, `http://localhost:3000` ou une chaîne vide. Dans l'image
+  que publie le dépôt, construite avec la variable vide, une instance écrivait
+  des liens vers `http://localhost:3000` dans les courriels de rappel,
+  l'annonce du certificat et la notification de la boucle fermée, et des liens
+  relatifs, donc morts dans un courriel, dans la lettre des anecdotes, les
+  invitations envoyées depuis `/superadmin`, le lien suivi d'une simulation de
+  phishing et l'export DPO. Elle répondait par une erreur 500 après un
+  désabonnement de la lettre des anecdotes, et n'envoyait aucun rapport
+  mensuel au comité de direction. Ces lectures passent par la fonction
+  partagée : `NEXT_PUBLIC_APP_URL`, puis `NEXT_PUBLIC_BASE_URL`, puis
+  `AUTH_URL`, une variable vide valant absente, puis le domaine du produit. Un
+  test tient la liste des endroits où la variable se lit encore, avec leur
+  nombre de lectures, et refuse qu'un module qui la lit parte dans le code
+  envoyé au navigateur. (#1190)
+- **L'image publiée lit son adresse dans le conteneur.** `NEXT_PUBLIC_APP_URL`
+  et `NEXT_PUBLIC_BASE_URL` étaient figées vides à la construction de
+  l'image : les régler dans le conteneur ne changeait rien. Elles y sont
+  maintenant lues par le serveur en service. Une valeur non vide passée à la
+  construction, celle des fichiers compose, reste écrite dans le code comme
+  avant. (#1189)
+- **Le mode sombre retrouve ses couleurs par défaut.** Depuis le passage à
+  Tailwind 4, les couleurs de remplacement prévues par la feuille de style ne
+  s'appliquaient plus : titres bleu marine sur fond sombre, cartes blanches
+  dans une page sombre. Elles s'appliquent de nouveau, survols compris, et
+  vingt-sept fichiers d'écrans sont repris un à un. Mesuré sur 152 pages
+  servies en local, sous le seuil AA de contraste : 1 290 textes avant et 313
+  après en mode sombre, 1 011 avant et 778 après en mode clair. Aucun texte ne
+  passe sous le seuil à cause du changement. (#1154)
+- **Les titres du rapport d'audit et une étiquette du certificat se lisent en
+  mode sombre.** Sur `/securite/rapport-audit`, vingt textes restaient en bleu
+  marine sur le fond sombre, à un contraste de 1,4 à 1,7 pour 1 : ils passent
+  de 7 à 8 pour 1. Sur `/certificat`, l'étiquette de la section NIS2 passe de
+  1,3 à 8,2 pour 1. Un test relit les écrans : un texte dans la couleur
+  primaire que la feuille ne remplace pas dit sa couleur de mode sombre.
+  (#1153, #1158)
+- **Le fil d'Ariane de la console suit le menu et ne mène qu'à des pages.**
+  Trois maillons menaient à une page absente, et 23 des 38 pages du menu
+  s'affichaient sous un autre nom que dans le menu, le plus souvent un morceau
+  d'adresse. Le fil ne garde qu'un maillon par page, et une page n'a plus
+  qu'un nom, lu par la barre latérale et par le fil. Un test compare ces noms
+  aux pages présentes. Sur le tableau de bord, deux maillons de même adresse
+  ne partagent plus la même clé. (#1152, #1157)
+- **Le formulaire des clés d'API garde « 90 jours » par défaut.** Quand on
+  arrivait sur la page par le menu, la liste d'expiration retombait sur « Sans
+  expiration » après chaque création : la clé suivante pouvait ne jamais
+  expirer sans qu'on l'ait choisi. (#1151)
+- **Un seul client de base de données par processus.** Next compile le code du
+  serveur en plusieurs ensembles, et chacun recevait sa propre copie des
+  modules : une version de production ouvrait deux réserves de connexions à la
+  base au lieu d'une, et autant pour le client de lecture seule quand il a sa
+  propre adresse. Le client, le résolveur de secrets, le compteur des exports
+  et le regroupement des synchronisations vers CISO Assistant sont maintenant
+  uniques par processus. (#1162)
+- **Les tests de la licence ne dépendent plus de la date du jour.** Deux tests
+  lisaient l'horloge de la machine et échouaient depuis le 1er janvier 2027.
+  Le code de la licence ne change pas. (#1172)
+
+### Exploitation
+
+- **Aucun changement de schéma**, aucune variable d'environnement nouvelle.
+- **Clés de sécurité : la preuve se représente une fois.** Après la mise à
+  jour, les preuves signées en cours ne sont plus relues : une connexion par
+  clé commencée juste avant se recommence, et la console de la plateforme
+  redemande la clé une fois. `AUTH_SECRET` ne change pas.
+- **Second facteur : prévenir les personnes concernées.** À sa première
+  connexion après la mise à jour par lien ou par compte externe, un compte qui
+  a activé le code TOTP le saisit, et un compte à qui il est imposé le
+  configure. Les sessions ouvertes ne sont pas interrompues : elles durent
+  douze heures au plus. Une personne qui n'a plus son application ni ses codes
+  de secours passe par l'administration de son espace, qui réinitialise son
+  second facteur dans la liste des utilisateurs.
+- **Comptes rattachés ou renommés par l'annuaire : une reconnexion par lien.**
+  Après un rattachement à un autre espace, ou un changement d'adresse fait par
+  l'annuaire, la personne se reconnecte par un lien envoyé à son adresse, puis
+  remet en place son mot de passe, ses clés d'accès et son second facteur.
+  L'obligation de second facteur posée par l'administration reste. Rien ne
+  change en base à la mise à jour, et les sessions en cours restent ouvertes
+  tant que le compte n'a changé ni d'adresse ni d'espace depuis leur
+  ouverture.
+- **Console de la plateforme : la preuve de clé vaut trente minutes, aussi
+  pour les gestes.** Passé ce délai, le geste suivant dans la console (clic,
+  liste déroulante, formulaire) mène à la présentation de la clé. Il n'est pas
+  exécuté, et la saisie en cours est à refaire une fois la clé présentée.
+- **Grilles de conformité : des statuts changent.** Dans la console dès la
+  mise à jour, puis dans CISO Assistant à la synchronisation suivante. Si la
+  création de constats est activée dans le connecteur, une mesure qui devient
+  partielle ou insuffisante en ouvre un ; un constat qui n'a plus lieu d'être
+  reste à fermer à la main, comme avant. Les preuves Sapin II des mesures 3, 7
+  et 8 repassent en brouillon.
+- **M16 devient « insuffisant » sous 30 % de comptes actifs à authentification
+  forte**, « partiel » sous 60 %. Une organisation dont les comptes entrent
+  par un lien reçu par e-mail et un code TOTP le reste tant qu'ils n'ont ni
+  mot de passe, ni clé d'accès qui vérifie la personne.
+- Le format `raw` de `/api/v1/evidence-export` gagne `metrics.prescribedSeasons`
+  et `metrics.strongAuth`. Rien n'est retiré.
+- **Base de données : une réserve de connexions par conteneur au lieu de
+  deux**, à réglage égal. `connection_limit`, dans `DATABASE_URL`, la relève
+  si besoin.
+- Une instance de démonstration n'a rien à faire : l'en-tête suit `DEMO_MODE`.
+- **Achat en ligne : renseigner `FOUNDER_NOTIFICATION_EMAIL`.** Une instance
+  qui encaisse par Mollie y reçoit l'alerte d'un paiement encaissé que
+  l'application n'a pas pu appliquer. Vide, la variable retombe sur l'adresse
+  de contact du projet. L'offre Starter ne s'achète plus sur `/souscrire` :
+  elle passe par `/signup`, qui n'ouvre un espace que si
+  `SIGNUP_ALLOW_SELF_SERVICE=true`.
+- **Alerte d'archive : à poser une fois dans Grafana.**
+  `python3 infra/grafana/provisionner-alertes.py --console --seulement 19`
+  imprime le script à coller dans la console. Tant qu'elle n'est pas posée,
+  rien ne change.
+- **SCIM : ce qu'un annuaire reçoit désormais.** 404 pour un compte
+  anonymisé : d'après leurs documentations, Microsoft Entra ID le signale par
+  l'erreur `InvalidAnchor` et Okta par `No user returned for user`, et elles
+  ne décrivent aucune recréation automatique du compte. 403 pour le changement
+  d'adresse d'un compte qui détient un accès à un autre espace, tant que cet
+  accès n'a pas été retiré par l'administration de la plateforme. 400
+  `invalidFilter` pour un filtre que le serveur ne sait pas évaluer : `active`
+  se compare à un booléen, `active eq true`, et non à un texte entre
+  guillemets. 400 `invalidValue` pour un texte que la base ne range pas. Un
+  annuaire qui se servait de `%` ou de `_` comme jokers obtient une recherche
+  littérale.
+- **Adresse de l'instance : `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_BASE_URL` et
+  `AUTH_URL` à la même valeur.** Une instance réglée ainsi, ce que demande
+  `.env.example`, n'a rien à faire. Sinon, tous les liens suivent désormais le
+  même ordre : `NEXT_PUBLIC_APP_URL`, puis `NEXT_PUBLIC_BASE_URL`, puis
+  `AUTH_URL`. Le paiement et le courriel de bienvenue suivaient `AUTH_URL` en
+  premier, les invitations `NEXT_PUBLIC_BASE_URL`. Une valeur qui porte un
+  chemin ou une barre finale est ramenée à son origine. Quand rien n'est
+  réglé, le repli est le domaine du produit, et non plus `localhost`.
+- **Image publiée : `NEXT_PUBLIC_APP_URL` prend effet dans le conteneur.** Si
+  elle y est déjà réglée, vérifier qu'elle vaut l'adresse publique de
+  l'instance, la même qu'`AUTH_URL`, avec son `https://`. Les cookies
+  d'authentification prennent alors le domaine de l'instance et changent de
+  nom : chaque personne se reconnecte une fois. Une instance construite depuis
+  les sources avec le compose du dépôt n'est pas concernée.
+- Le succès « Anti-ransomware master » a sa description recopiée en base : le
+  nouveau texte y arrive au prochain réimport du catalogue depuis la console
+  de supervision.
+
+### Dépendances
+
+- `js-yaml` 3.15.3 et 4.3.3, par les surcharges de `package.json` (#1172).
+- `next` et `eslint-config-next` 16.5.3, `@types/react` 19.3.4 (#1143).
+- `@simplewebauthn/server` 14.2.1, `nodemailer` 10.6.8 et `papaparse` 5.7.2
+  (#1160).
+- `vite` 8.4.4, outil de développement (#1161).
+- Connecteur MCP : `hono` 4.13.28 dans le verrou, avec les correctifs de
+  sécurité des versions 4.13.18 à 4.13.28, dont celui de l'avis
+  GHSA-fchq-xxfc-3c5m que signalait la 1.22.2. Le connecteur n'importe pas
+  `hono` : le paquet ne sert qu'au transport HTTP du SDK, et le connecteur ne
+  parle qu'en stdio (#1146).
+
+### Connu
+
+- D'autres contrôles des grilles restent à revoir. Le taux de signalement de
+  phishing (ISO 27001 A.6.8) ne compte pas les signalements réels et reste à
+  zéro, et des notes de la grille ANSSI sont datées ou inexactes. Les
+  correctifs suivront.
+- `security.txt` reste un fichier statique : une instance auto-hébergée sert
+  celui du projet, avec le contact d'Humanix Cybersecurity et un `Canonical`
+  qui nomme le service en ligne.
+- Dans l'image publiée, `robots.txt` et six pages rendues à la construction
+  (`/nis2`, `/nis2/comprendre`, `/nis2/concerne`, `/diagnostic-nis2`,
+  `/exposition`, `/maitrise-ia`) gardent le domaine du produit dans leurs
+  adresses. Une instance qui veut que tout porte son adresse construit l'image
+  depuis les sources.
+- Dans la démo et l'édition communautaire, qui n'ont que cinq saisons, les
+  contrôles jugés sur une autre saison sont « non évalués ».
+
 ## [1.22.2] - 2026-12-24 🔒 Le rôle d'un compte rattaché se décide dans l'espace qui l'accueille
 
 Trois commits depuis la 1.22.1 (PR 1145, 1147 et 1148), aucune fonctionnalité.
