@@ -7,6 +7,7 @@ import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { scimError } from "@/lib/scim/types";
+import { scimVisibleUsers } from "@/lib/scim/visibility";
 import {
   prismaToScim,
   scimToPrismaReplace,
@@ -95,8 +96,10 @@ async function loadScopedUser(req: Request, id: string, op: string) {
     };
   }
 
+  // Un compte anonymise n'existe plus pour l'annuaire : il est introuvable,
+  // comme un identifiant inconnu (cf. lib/scim/visibility.ts).
   const user = await db.user.findFirst({
-    where: { id, tenantId: auth.tenantId! },
+    where: scimVisibleUsers(auth.tenantId!, { id }),
   });
   if (!user) {
     return {

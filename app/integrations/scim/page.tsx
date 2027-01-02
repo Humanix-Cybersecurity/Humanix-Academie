@@ -405,6 +405,45 @@ export default function ScimDocPage() {
             </li>
           </ul>
         </div>
+        <div className="card mt-5 text-sm text-gray-600 dark:text-gray-300">
+          <h3 className="font-bold text-primary-500 mb-2">
+            Comptes anonymisés
+          </h3>
+          <ul className="list-disc list-inside space-y-1">
+            <li>
+              Au terme de la durée de conservation réglée dans la console, un
+              compte inactif est anonymisé : sa ligne reste, sans le nom ni
+              l'adresse de la personne. Ce compte n'existe plus pour votre
+              annuaire.
+            </li>
+            <li>
+              Toute demande qui le vise par son identifiant (<code>GET</code>,{" "}
+              <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>) reçoit
+              une erreur 404, comme un identifiant inconnu. Il ne figure ni dans{" "}
+              <code>GET /scim/v2/Users</code>, quel que soit le filtre, ni parmi
+              les membres de <code>GET /scim/v2/Groups</code>. C'est la réponse
+              que prévoit la RFC 7644 (section 3.6) pour une ressource
+              supprimée.
+            </li>
+            <li>
+              D'après leurs documentations, un annuaire qui a gardé
+              l'identifiant de ce compte signale alors une erreur pour cette
+              personne : <code>InvalidAnchor</code> dans les journaux de
+              provisionnement de Microsoft Entra ID,{" "}
+              <code>No user returned for user</code> dans les tâches d'Okta. Ces
+              documentations ne décrivent aucune recréation automatique du
+              compte : elles donnent un geste à faire.
+            </li>
+            <li>
+              Si la personne revient, son compte se recrée à neuf par une
+              création ordinaire (<code>POST</code>), après le geste que décrit
+              la documentation de votre annuaire : redémarrer la tâche de
+              provisionnement par l'API Microsoft Graph pour Microsoft Entra ID,
+              retirer puis réaffecter la personne pour Okta. Son ancien parcours
+              ne lui est pas rendu.
+            </li>
+          </ul>
+        </div>
       </section>
 
       {/* CTA */}
