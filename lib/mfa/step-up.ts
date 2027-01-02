@@ -88,12 +88,31 @@ export function doitExigerStepUp(input: {
  * Nettoie la destination de retour apres le step-up : une adresse interne
  * seulement, jamais un lien externe (anti open-redirect), jamais le tunnel
  * /connexion lui-meme (sinon on y reste).
+ *
+ * La destination est lue comme le navigateur la lira (analyse d'adresse de
+ * la norme URL), et non a son seul debut : une fois resolue, elle doit etre
+ * une adresse de ce site. Elle est rendue sous sa forme normalisee, chemin
+ * et parametres, sans fragment. Cette forme est relue a son tour et doit se
+ * relire a l'identique : ce qui part vers le navigateur est ce qui a ete
+ * verifie.
  */
 export function nettoyerNext(next: string | null | undefined): string {
-  if (!next) return "/post-login";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/post-login";
-  if (next.startsWith("/connexion")) return "/post-login";
-  return next;
+  const repli = "/post-login";
+  // Site fictif : seule compte la comparaison une fois l'adresse resolue.
+  const site = "https://site.invalid";
+  const lire = (valeur: string | null | undefined): string | null => {
+    if (!valeur || !valeur.startsWith("/")) return null;
+    try {
+      const url = new URL(valeur, site);
+      return url.origin === site ? `${url.pathname}${url.search}` : null;
+    } catch {
+      return null;
+    }
+  };
+  const destination = lire(next);
+  if (!destination || lire(destination) !== destination) return repli;
+  if (destination.startsWith("/connexion")) return repli;
+  return destination;
 }
 
 // ---------------------------------------------------------------------------

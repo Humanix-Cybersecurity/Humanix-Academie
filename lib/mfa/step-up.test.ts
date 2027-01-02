@@ -150,6 +150,66 @@ describe("doitExigerStepUp", () => {
   });
 });
 
+// Des destinations qu'un navigateur lirait comme l'adresse d'un autre site,
+// ou qui ne sont pas des adresses de ce site.
+const AUTRES_SITES = [
+  "https://autre.example/",
+  "http://autre.example/",
+  "//autre.example",
+  "///autre.example",
+  "/\\autre.example",
+  "/\\/autre.example",
+  "/\\\\autre.example",
+  "\\/autre.example",
+  "\\\\autre.example",
+  "/\t/autre.example",
+  "/\n/autre.example",
+  "/\r/autre.example",
+  "/\t\\autre.example",
+  "/.//autre.example",
+  "/..//autre.example",
+  "/apprendre/..//autre.example",
+  "/%2e%2e//autre.example",
+  "/apprendre/%2E%2E//autre.example",
+  "javascript:alert(1)",
+  "data:text/html,x",
+  "apprendre",
+  " /apprendre",
+  "",
+  "/\\:",
+];
+
+const TUNNEL = [
+  "/connexion",
+  "/connexion/2fa?next=/apprendre",
+  "/./connexion/2fa",
+  "/apprendre/../connexion/2fa",
+  "/connexion\\2fa",
+];
+
+// Des destinations de ce site, sous des ecritures inhabituelles.
+const DE_CE_SITE = [
+  "/apprendre",
+  "/apprendre?x=1#y",
+  "/a\\b",
+  "/@autre.example",
+  "/:443",
+  "/autre.example",
+  "/%5Cautre.example",
+  "/%2F%2Fautre.example",
+  "/\\site.invalid/apprendre",
+  "/\u0000/autre",
+  "/\u00e9pisode",
+  "/a b?c=d e",
+  "/x?y='z'",
+];
+
+const PAGES_DE_L_ETAPE = [
+  "https://humanix.example/connexion/2fa?next=x",
+  "https://espace.humanix.example/connexion/2fa",
+  "http://hx.localhost:3443/connexion/2fa",
+];
+
 describe("nettoyerNext", () => {
   it("garde une destination interne", () => {
     expect(nettoyerNext("/apprendre/phishing")).toBe("/apprendre/phishing");
@@ -164,6 +224,43 @@ describe("nettoyerNext", () => {
   });
   it("refuse de renvoyer dans le tunnel connexion", () => {
     expect(nettoyerNext("/connexion/2fa")).toBe("/post-login");
+  });
+  it("garde les parametres d'une adresse de ce site", () => {
+    expect(nettoyerNext("/apprendre/phishing?episode=2")).toBe(
+      "/apprendre/phishing?episode=2",
+    );
+    expect(nettoyerNext("/")).toBe("/");
+  });
+  it("rend la forme normalisee, sans fragment", () => {
+    expect(nettoyerNext("/apprendre/../admin")).toBe("/admin");
+    expect(nettoyerNext("/apprendre#fin")).toBe("/apprendre");
+    expect(nettoyerNext("/apprendre?")).toBe("/apprendre");
+    expect(nettoyerNext("/apprendre/mon episode")).toBe(
+      "/apprendre/mon%20episode",
+    );
+  });
+  it.each(AUTRES_SITES)("ne garde qu'une adresse de ce site : %j", (valeur) => {
+    expect(nettoyerNext(valeur)).toBe("/post-login");
+  });
+  it.each(TUNNEL)(
+    "refuse le tunnel connexion sous toutes ses ecritures : %j",
+    (valeur) => {
+      expect(nettoyerNext(valeur)).toBe("/post-login");
+    },
+  );
+  it.each([...AUTRES_SITES, ...TUNNEL, ...DE_CE_SITE])(
+    "ce qu'elle rend est une adresse de ce site, relue a l'identique : %j",
+    (valeur) => {
+      const rendue = nettoyerNext(valeur);
+      for (const page of PAGES_DE_L_ETAPE) {
+        const lue = new URL(rendue, page);
+        expect(lue.origin).toBe(new URL(page).origin);
+        expect(`${lue.pathname}${lue.search}`).toBe(rendue);
+      }
+    },
+  );
+  it("ce qu'elle rend ne depend pas du site de lecture", () => {
+    expect(nettoyerNext("/\\site.invalid/apprendre")).toBe("/apprendre");
   });
 });
 
