@@ -125,7 +125,7 @@ async function InscriptionInner({
           <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-primary-500/30 px-4 py-3 text-sm">
             <span aria-hidden="true">🤔</span>
             <span className="text-gray-700 dark:text-gray-200">
-              Pas sûr de l'option qui vous correspond ?
+              Un doute sur l'option qui vous correspond ?
             </span>
             <Link
               href="/rejoindre"

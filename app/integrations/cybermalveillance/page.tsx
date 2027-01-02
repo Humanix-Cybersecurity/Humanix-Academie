@@ -65,8 +65,8 @@ export default function CybermalveillanceIntegrationPage() {
             réflexes.
           </li>
           <li>
-            Si nécessaire, vous êtes mis en relation avec un prestataire
-            labellisé <strong>ExpertCyber</strong>.
+            Si nécessaire, le diagnostic vous met en relation avec un
+            prestataire labellisé <strong>ExpertCyber</strong>.
           </li>
           <li>
             Déposez plainte auprès de la police ou gendarmerie (procédure dans
