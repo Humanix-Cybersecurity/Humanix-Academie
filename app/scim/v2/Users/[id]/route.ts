@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isStorableText } from "@/lib/scim/storable";
 import { scimError } from "@/lib/scim/types";
 import { scimVisibleUsers } from "@/lib/scim/visibility";
 import {
@@ -52,6 +53,13 @@ function readOperations(body: unknown): unknown[] | null {
   return null;
 }
 
+function userNotFound(id: string) {
+  return NextResponse.json(scimError(404, `User ${id} not found`), {
+    status: 404,
+    headers: SCIM_HEADERS,
+  });
+}
+
 async function loadScopedUser(req: Request, id: string, op: string) {
   const auth = await authenticateApiKey(req);
   if (!auth.ok) {
@@ -95,20 +103,16 @@ async function loadScopedUser(req: Request, id: string, op: string) {
       ),
     };
   }
+  // Un identifiant que la base ne sait pas ranger n'est celui d'aucun compte
+  // (cf. lib/scim/storable.ts) : il est introuvable, sans y etre cherche.
+  if (!isStorableText(id)) return { response: userNotFound(id) };
 
   // Un compte anonymise n'existe plus pour l'annuaire : il est introuvable,
   // comme un identifiant inconnu (cf. lib/scim/visibility.ts).
   const user = await db.user.findFirst({
     where: scimVisibleUsers(auth.tenantId!, { id }),
   });
-  if (!user) {
-    return {
-      response: NextResponse.json(scimError(404, `User ${id} not found`), {
-        status: 404,
-        headers: SCIM_HEADERS,
-      }),
-    };
-  }
+  if (!user) return { response: userNotFound(id) };
   if (op !== "get") {
     const refusal = scimTargetRefusal(user);
     if (refusal) {
