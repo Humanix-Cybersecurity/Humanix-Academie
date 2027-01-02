@@ -95,7 +95,7 @@ export default function DiagnosticRecyfForm({
           ))}
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 px-2">
-          Pas sûr de votre statut ?{" "}
+          Un doute sur votre statut ?{" "}
           <Link
             href="/nis2/concerne"
             className="text-accent-600 dark:text-accent-300 underline hover:no-underline"

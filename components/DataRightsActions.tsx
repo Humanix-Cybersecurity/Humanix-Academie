@@ -38,7 +38,7 @@ export default function DataRightsActions({
   if (done) {
     return (
       <div className="rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 p-3">
-        ✓ Compte effacé. Vous allez être redirigé vers la page de connexion.
+        ✓ Compte effacé. La page de connexion va s'ouvrir.
       </div>
     );
   }

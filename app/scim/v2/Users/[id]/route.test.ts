@@ -26,6 +26,15 @@ vi.mock("@/lib/api-auth", async (original) => ({
   authenticateApiKey: (...a: unknown[]) => auth(...a),
 }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ ok: true }) }));
+// La suppression d'un compte a sa porte, qui a ses propres tests
+// (lib/suppression-compte.test.ts) : ici on verifie que la route la prend.
+const suppression = vi.fn();
+vi.mock("@/lib/suppression-compte", () => ({
+  supprimerCompte: async (id: string) => {
+    suppression(id);
+    comptes.delete(id);
+  },
+}));
 vi.mock("@/lib/subdomain-tenant", () => ({
   getAppBaseUrl: () => "https://essai.example",
 }));
@@ -51,6 +60,14 @@ type Compte = {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  // Ce par quoi on se connecte au compte, et ce que son adresse a prouve.
+  emailVerified?: Date | null;
+  passwordHash?: string | null;
+  passwordUpdatedAt?: Date | null;
+  mfaSecret?: string | null;
+  mfaEnabled?: boolean;
+  mfaEnabledAt?: Date | null;
+  mfaBackupCodesHash?: string | null;
 };
 
 const comptes = new Map<string, Compte>();
@@ -58,8 +75,32 @@ const lectures = vi.fn();
 const ecritures = vi.fn();
 const journal = vi.fn();
 
-vi.mock("@/lib/db", () => ({
-  db: {
+// Les acces a un autre espace (TenantMembership), par compte.
+const accesExternes = new Map<string, number>();
+
+// Les moyens de connexion tenus en lignes : "table:compte".
+const TABLES_DE_CONNEXION = [
+  "webAuthnCredential",
+  "passwordResetToken",
+  "account",
+  "session",
+] as const;
+const lignesDeConnexion = new Set<string>();
+// Une panne a provoquer au milieu de l'ecriture groupee, pour un test.
+let panneSur: string | null = null;
+
+vi.mock("@/lib/db", () => {
+  // La fabrique est remontee en tete de fichier : elle ne lit les variables
+  // du module qu'au moment des appels, jamais a sa construction.
+  const tableDeConnexion = (table: string) => ({
+    deleteMany: async (a: { where: { userId: string } }) => {
+      if (panneSur === table) throw new Error("panne provoquee");
+      ecritures({ table, ...a });
+      lignesDeConnexion.delete(`${table}:${a.where.userId}`);
+      return { count: 1 };
+    },
+  });
+  const tables = {
     user: {
       findFirst: async (a: { where: { id: string; tenantId: string } }) => {
         lectures(a);
@@ -81,14 +122,45 @@ vi.mock("@/lib/db", () => ({
         return {};
       },
     },
+    tenantMembership: {
+      count: async (a: { where: { userId: string } }) => {
+        lectures(a);
+        return accesExternes.get(a.where.userId) ?? 0;
+      },
+    },
+    webAuthnCredential: tableDeConnexion("webAuthnCredential"),
+    passwordResetToken: tableDeConnexion("passwordResetToken"),
+    account: tableDeConnexion("account"),
+    session: tableDeConnexion("session"),
     event: {
       create: (a: unknown) => {
         journal(a);
         return Promise.resolve({});
       },
     },
-  },
-}));
+  };
+  return {
+    db: {
+      ...tables,
+      // Ecriture groupee : tout ou rien, comme un ROLLBACK.
+      $transaction: async <T>(travail: (tx: typeof tables) => Promise<T>) => {
+        const copie = new Map(
+          [...comptes].map(([id, c]) => [id, { ...c }] as const),
+        );
+        const lignes = new Set(lignesDeConnexion);
+        try {
+          return await travail(tables);
+        } catch (erreur) {
+          comptes.clear();
+          for (const [id, c] of copie) comptes.set(id, c);
+          lignesDeConnexion.clear();
+          for (const l of lignes) lignesDeConnexion.add(l);
+          throw erreur;
+        }
+      },
+    },
+  };
+});
 
 import { DELETE, GET, PATCH, PUT } from "./route";
 
@@ -160,6 +232,7 @@ function actionsAuditees(): string[] {
 }
 
 beforeEach(() => {
+  suppression.mockReset();
   auth.mockReset();
   auth.mockResolvedValue(CLE_SCIM);
   lectures.mockReset();
@@ -167,6 +240,9 @@ beforeEach(() => {
   journal.mockReset();
   audit.mockReset();
   comptes.clear();
+  accesExternes.clear();
+  lignesDeConnexion.clear();
+  panneSur = null;
   const base = {
     role: "LEARNER",
     createdAt: new Date("2026-01-05T08:00:00Z"),
@@ -471,8 +547,9 @@ describe("/scim/v2/Users/{id} : cloisonnement et authentification", () => {
 
   it("cherche toujours le compte dans l'organisation de la cle", async () => {
     await patch("u1", desactiver);
+    // La forme entiere de cette lecture se juge dans ../../ancien-compte.test.ts.
     expect(lectures).toHaveBeenCalledWith({
-      where: { id: "u1", tenantId: "t1" },
+      where: expect.objectContaining({ id: "u1", tenantId: "t1" }),
     });
   });
 
@@ -558,6 +635,7 @@ describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
     const res = await DELETE(requete("DELETE", "u1"), contexte("u1"));
     expect(res.status).toBe(204);
     expect(comptes.get("u1")?.isActive).toBe(false);
+    expect(suppression).not.toHaveBeenCalled();
     expect(evenements()).toEqual(["user.scim_deactivated"]);
   });
 
@@ -568,6 +646,7 @@ describe("GET, PUT et DELETE /scim/v2/Users/{id}", () => {
     );
     expect(res.status).toBe(204);
     expect(comptes.has("u1")).toBe(false);
+    expect(suppression.mock.calls).toEqual([["u1"]]);
     expect(evenements()).toEqual(["user.scim_deleted"]);
   });
 });
@@ -802,6 +881,257 @@ describe("/scim/v2/Users/{id} : le journal d'audit des ecritures", () => {
       target: { type: "user", id: "u1", label: "camille@entreprise.example" },
       metadata: { source: "scim", method: "DELETE", apiKeyId: "k1" },
     });
+  });
+});
+
+/** Donne au compte tout ce par quoi on s'y connecte sans passer par son adresse. */
+function munir(id: string) {
+  Object.assign(comptes.get(id)!, {
+    emailVerified: new Date("2026-01-05T08:00:00Z"),
+    passwordHash: "scrypt$essai",
+    passwordUpdatedAt: new Date("2026-01-05T08:00:00Z"),
+    mfaSecret: "secret-essai",
+    mfaEnabled: true,
+    mfaEnabledAt: new Date("2026-01-05T08:00:00Z"),
+    mfaBackupCodesHash: "codes-essai",
+  });
+  for (const table of TABLES_DE_CONNEXION) {
+    lignesDeConnexion.add(`${table}:${id}`);
+  }
+}
+
+/** Ce qui reste au compte de ses moyens de connexion et de sa preuve d'adresse. */
+function resteDeConnexion(id: string): string[] {
+  const c = comptes.get(id)!;
+  const colonnes = (
+    [
+      "emailVerified",
+      "passwordHash",
+      "passwordUpdatedAt",
+      "mfaSecret",
+      "mfaEnabledAt",
+      "mfaBackupCodesHash",
+    ] as const
+  ).filter((cle) => c[cle] != null);
+  return [
+    ...colonnes,
+    ...(c.mfaEnabled ? ["mfaEnabled"] : []),
+    ...[...lignesDeConnexion]
+      .filter((l) => l.endsWith(`:${id}`))
+      .map((l) => l.split(":")[0]),
+  ];
+}
+
+const changerAdresse = (id: string, adresse: string) =>
+  patch(id, operations({ op: "replace", path: "userName", value: adresse }));
+
+describe("/scim/v2/Users/{id} : un compte qui change d'adresse repart d'un lien de connexion", () => {
+  it("PATCH : l'adresse change, et le compte ne garde aucun moyen de connexion", async () => {
+    munir("u1");
+    expect(resteDeConnexion("u1")).toHaveLength(11);
+
+    const res = await changerAdresse("u1", "c.martin@entreprise.example");
+
+    expect(res.status).toBe(200);
+    expect((await lire(res)).userName).toBe("c.martin@entreprise.example");
+    expect(comptes.get("u1")?.email).toBe("c.martin@entreprise.example");
+    expect(resteDeConnexion("u1")).toEqual([]);
+  });
+
+  it("PUT : meme regle", async () => {
+    munir("u1");
+    const res = await PUT(
+      requete("PUT", "u1", {
+        userName: "c.martin@entreprise.example",
+        displayName: "Camille Martin",
+      }),
+      contexte("u1"),
+    );
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")?.email).toBe("c.martin@entreprise.example");
+    expect(resteDeConnexion("u1")).toEqual([]);
+  });
+
+  it("la forme sans path (Okta) : meme regle", async () => {
+    munir("u1");
+    const res = await patch(
+      "u1",
+      operations({
+        op: "replace",
+        value: { userName: "c.martin@entreprise.example" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(resteDeConnexion("u1")).toEqual([]);
+  });
+
+  it("le reste du compte ne bouge pas : role, service, activation, obligation de second facteur", async () => {
+    munir("admin");
+    Object.assign(comptes.get("admin")!, { mfaForced: true });
+    await changerAdresse("admin", "dir@entreprise.example");
+    expect(comptes.get("admin")).toMatchObject({
+      role: "ADMIN",
+      service: "Direction",
+      isActive: true,
+      mfaForced: true,
+    });
+  });
+
+  it("le journal dit que le compte repart d'un lien de connexion", async () => {
+    await changerAdresse("u1", "c.martin@entreprise.example");
+    expect(audit.mock.calls[0][0]).toMatchObject({
+      action: "USER_UPDATED",
+      message:
+        "Adresse de connexion changee, par l'annuaire (SCIM PATCH) : le compte repart d'un lien de connexion",
+      metadata: { field: "email", signIn: "reset" },
+    });
+  });
+
+  it.each([
+    ["la meme adresse", "camille@entreprise.example"],
+    ["la meme adresse, autre casse", "Camille@Entreprise.EXAMPLE"],
+    ["la meme adresse, avec des espaces", "  camille@entreprise.example "],
+  ])("%s : rien n'est retire", async (_nom, adresse) => {
+    munir("u1");
+    const avant = resteDeConnexion("u1");
+
+    const res = await PUT(
+      requete("PUT", "u1", { userName: adresse, displayName: "Camille M." }),
+      contexte("u1"),
+    );
+
+    expect(res.status).toBe(200);
+    expect(comptes.get("u1")?.name).toBe("Camille M.");
+    expect(resteDeConnexion("u1")).toEqual(avant);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("une ecriture qui ne touche pas a l'adresse ne retire rien", async () => {
+    munir("u1");
+    const avant = resteDeConnexion("u1");
+    await patch(
+      "u1",
+      operations(
+        { op: "replace", path: "active", value: false },
+        { op: "replace", path: `${EXT}:role`, value: "MANAGER" },
+        { op: "replace", path: "displayName", value: "Camille Bernard" },
+      ),
+    );
+    expect(resteDeConnexion("u1")).toEqual(avant);
+  });
+
+  it("une panne au milieu ne laisse rien : ni la nouvelle adresse, ni un retrait partiel", async () => {
+    munir("u1");
+    const avant = resteDeConnexion("u1");
+    panneSur = "passwordResetToken";
+
+    await expect(
+      changerAdresse("u1", "c.martin@entreprise.example"),
+    ).rejects.toThrow("panne provoquee");
+
+    expect(comptes.get("u1")?.email).toBe("camille@entreprise.example");
+    expect(resteDeConnexion("u1")).toEqual(avant);
+    expect(audit).not.toHaveBeenCalled();
+  });
+});
+
+describe("/scim/v2/Users/{id} : un compte qui detient un acces a un autre espace ne change pas d'adresse par SCIM", () => {
+  beforeEach(() => {
+    accesExternes.set("u1", 1);
+    munir("u1");
+  });
+
+  it("403 sur PATCH et sur PUT, et rien n'est ecrit", async () => {
+    const avant = { ...comptes.get("u1")! };
+    const appels = [
+      () => changerAdresse("u1", "ailleurs@autre.example"),
+      () =>
+        patch(
+          "u1",
+          operations({
+            op: "replace",
+            value: { userName: "ailleurs@autre.example" },
+          }),
+        ),
+      () =>
+        PUT(
+          requete("PUT", "u1", { userName: "ailleurs@autre.example" }),
+          contexte("u1"),
+        ),
+    ];
+    for (const appel of appels) {
+      const res = await appel();
+      expect(res.status).toBe(403);
+      const j = await lire(res);
+      expect(j.schemas).toEqual([ERREUR]);
+      expect(j.detail).toContain("cannot be changed through SCIM");
+    }
+    expect(comptes.get("u1")).toEqual(avant);
+    expect(ecritures).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it("le refus vaut pour tout le lot : le role demande avec l'adresse n'est pas applique", async () => {
+    const res = await patch(
+      "u1",
+      operations(
+        { op: "replace", path: "userName", value: "ailleurs@autre.example" },
+        { op: "replace", path: `${EXT}:role`, value: "ADMIN" },
+      ),
+    );
+    expect(res.status).toBe(403);
+    expect(comptes.get("u1")).toMatchObject({
+      email: "camille@entreprise.example",
+      role: "LEARNER",
+    });
+  });
+
+  it("le message de refus reste en ASCII", async () => {
+    const res = await changerAdresse("u1", "ailleurs@autre.example");
+    expect((await lire(res)).detail).toMatch(/^[\x00-\x7F]+$/);
+  });
+
+  it("tout le reste se gere comme avant : nom, role, service, suspension, synchronisation a adresse egale", async () => {
+    const avant = resteDeConnexion("u1");
+    expect(
+      (
+        await patch(
+          "u1",
+          operations(
+            { op: "replace", path: "displayName", value: "Camille Bernard" },
+            { op: "replace", path: `${EXT}:role`, value: "MANAGER" },
+            { op: "replace", path: "active", value: false },
+          ),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await PUT(
+          requete("PUT", "u1", {
+            userName: "Camille@entreprise.example",
+            displayName: "Camille Bernard",
+            active: true,
+          }),
+          contexte("u1"),
+        )
+      ).status,
+    ).toBe(200);
+    expect(comptes.get("u1")).toMatchObject({
+      name: "Camille Bernard",
+      role: "MANAGER",
+      isActive: true,
+    });
+    expect(resteDeConnexion("u1")).toEqual(avant);
+    expect((await DELETE(requete("DELETE", "u1"), contexte("u1"))).status).toBe(
+      204,
+    );
+  });
+
+  it("un compte sans acces externe, lui, change d'adresse", async () => {
+    const res = await changerAdresse("admin", "dir@entreprise.example");
+    expect(res.status).toBe(200);
+    expect(comptes.get("admin")?.email).toBe("dir@entreprise.example");
   });
 });
 

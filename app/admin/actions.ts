@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Role } from "@prisma/client";
 import { auditLog, AuditActions } from "@/lib/audit";
+import { supprimerCompte } from "@/lib/suppression-compte";
 import { fireAndForgetAutoAssign } from "@/lib/onboarding/auto-assign";
 import { fireWebhook } from "@/lib/webhooks/dispatcher";
 import {
@@ -337,7 +338,7 @@ export async function deleteUser(userId: string) {
   // Hierarchie RBAC : impossible de supprimer un user de rang >= soi.
   // Empeche un ADMIN de supprimer un autre ADMIN ou un SUPERADMIN.
   assertCanActOn(ctx.role as Role, target.role);
-  await db.user.delete({ where: { id: userId } });
+  await supprimerCompte(userId);
   await auditLog({
     action: AuditActions.USER_DELETED,
     actor: { userId: ctx.userId, email: ctx.email, role: ctx.role },

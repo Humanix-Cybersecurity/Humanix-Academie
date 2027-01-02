@@ -13,11 +13,12 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { codeErreurConnexion, humanizeAuthError } from "@/lib/auth-errors";
 import HexBackdrop from "@/components/HexBackdrop";
 import HexMascot from "@/components/HexMascot";
+import { CHEMIN_APRES_CONNEXION, surCetHote } from "@/lib/retour-connexion";
 
 type SsoProviders = { google: boolean; microsoft: boolean };
 type Mode = "password" | "magic-link" | "webauthn";
@@ -57,6 +58,14 @@ function writeWebauthnPreference(value: boolean): void {
   }
 }
 
+// Apres une connexion reussie, navigation pleine page et non interne : la
+// session vient de changer, et le layout racine doit la relire (c'est lui
+// qui sait si un second facteur est encore attendu, cf. app/layout.tsx).
+// Une navigation interne garderait le layout rendu avant la connexion.
+function apresConnexion(url: string | null | undefined): void {
+  window.location.assign(url ?? "/apprendre");
+}
+
 export default function ConnexionPage() {
   return (
     <Suspense fallback={<ConnexionFallback />}>
@@ -80,7 +89,6 @@ function ConnexionFallback() {
 
 function ConnexionInner() {
   const params = useSearchParams();
-  const router = useRouter();
   const errorCode = params.get("error");
   const stepUp = params.get("step-up") === "1";
 
@@ -126,28 +134,26 @@ function ConnexionInner() {
     e.preventDefault();
     setError(null);
     setSending(true);
-    // BUG FIX 2026-05-23 (Florian) : callbackUrl PATH relatif etait resolu
-    // par NextAuth via AUTH_URL=https://humanix-academie.fr (root). Donc
-    // login depuis humanix-community.humanix-academie.fr -> redirect vers
-    // root au lieu de rester sur le sous-domaine.
-    // Fix : construire l'URL absolue avec window.location.origin pour que
-    // NextAuth conserve le sous-domaine actuel. trustHost: true (lib/auth.ts)
-    // autorise les sous-domaines comme callbackUrl.
-    const callbackUrl = `${window.location.origin}/post-login`;
-    const res = await signIn("password", {
-      email,
-      password,
-      mfaCode,
-      redirect: false,
-      callbackUrl,
-    });
+    // L'adresse de retour est un chemin, et la page n'en suit que le chemin,
+    // sur l'hote courant : la connexion ne rend que des adresses de
+    // l'origine de l'instance, qui feraient quitter le sous-domaine de
+    // l'espace (cf. lib/retour-connexion.ts).
+    const res = surCetHote(
+      await signIn("password", {
+        email,
+        password,
+        mfaCode,
+        redirect: false,
+        callbackUrl: CHEMIN_APRES_CONNEXION,
+      }),
+    );
     setSending(false);
     if (!res) {
       setError("Erreur réseau, réessayez.");
       return;
     }
     if (res.ok && !res.error) {
-      router.push(res.url ?? "/apprendre");
+      apresConnexion(res.url);
       return;
     }
     // Auth.js v5 ne rend que le type de l'erreur dans res.error : nos codes
@@ -187,12 +193,14 @@ function ConnexionInner() {
       }
       // signIn finalise la session NextAuth en s'appuyant sur le cookie
       // wac_fresh pose par /verify
-      const res = await signIn("webauthn", {
-        email,
-        marker: "fido2",
-        redirect: false,
-        callbackUrl: `${window.location.origin}/post-login`,
-      });
+      const res = surCetHote(
+        await signIn("webauthn", {
+          email,
+          marker: "fido2",
+          redirect: false,
+          callbackUrl: CHEMIN_APRES_CONNEXION,
+        }),
+      );
       setSending(false);
       if (!res || res.error) {
         setError("Connexion impossible après vérification de la clé.");
@@ -201,7 +209,7 @@ function ConnexionInner() {
       // Login WebAuthn reussi : on memorise la preference pour la
       // prochaine visite (passkey-first UX).
       writeWebauthnPreference(true);
-      router.push(res.url ?? "/apprendre");
+      apresConnexion(res.url);
     } catch (e: unknown) {
       setSending(false);
       const msg = e instanceof Error ? e.message : "Erreur";
@@ -223,7 +231,7 @@ function ConnexionInner() {
     const res = await signIn("nodemailer", {
       email,
       redirect: false,
-      callbackUrl: `${window.location.origin}/post-login`,
+      callbackUrl: CHEMIN_APRES_CONNEXION,
     });
     if (res?.error) {
       // Surface les erreurs explicites au lieu de "ok" silencieux
@@ -390,7 +398,7 @@ function ConnexionInner() {
                       type="button"
                       onClick={() =>
                         signIn("microsoft-entra-id", {
-                          callbackUrl: `${window.location.origin}/post-login`,
+                          callbackUrl: CHEMIN_APRES_CONNEXION,
                         })
                       }
                       className="w-full flex items-center justify-center gap-3 p-3 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-accent-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:-translate-y-px transition-all font-medium text-sm"
@@ -405,7 +413,7 @@ function ConnexionInner() {
                       type="button"
                       onClick={() =>
                         signIn("google", {
-                          callbackUrl: `${window.location.origin}/post-login`,
+                          callbackUrl: CHEMIN_APRES_CONNEXION,
                         })
                       }
                       className="w-full flex items-center justify-center gap-3 p-3 rounded-xl border-2 border-gray-200 dark:border-slate-700 hover:border-accent-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:-translate-y-px transition-all font-medium text-sm"

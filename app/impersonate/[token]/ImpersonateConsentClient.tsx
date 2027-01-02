@@ -142,7 +142,7 @@ function errorMessage(reason: string): string {
     case "already_processed":
       return "Cette demande a déjà été traitée.";
     case "wrong_account":
-      return "Vous êtes connecté avec un autre compte. Reconnectez-vous avec la bonne adresse.";
+      return "Votre session est ouverte avec un autre compte. Reconnectez-vous avec la bonne adresse.";
     case "unauthorized":
       return "Connectez-vous pour confirmer cette action.";
     default:

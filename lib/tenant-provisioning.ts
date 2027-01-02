@@ -62,6 +62,21 @@ export type ProvisionError =
   | "invalid_state"
   | "db_error";
 
+/**
+ * Les refus que l'ouverture prononce d'après la demande seule. Ils se lisent
+ * sans rien écrire, donc avant tout paiement (cf. verifierOuverture).
+ */
+export type RefusAvantOuverture = Extract<
+  ProvisionError,
+  | "invalid_email"
+  | "invalid_plan"
+  | "email_already_on_other_tenant"
+  | "community_slug_collision"
+>;
+
+export type AvisOuverture =
+  { ok: true } | { ok: false; reason: RefusAvantOuverture };
+
 export type ProvisionInput = {
   /** Email de l'admin du nouveau tenant (sera l'unique user à la création). */
   email: string;
@@ -116,6 +131,85 @@ export async function buildUniqueSlug(name: string): Promise<string | null> {
 }
 
 /**
+ * Une offre ouvre un espace payant, ou non. Starter n'en ouvre pas : il
+ * s'ouvre par l'inscription (app/signup), sans paiement.
+ */
+export function planOuvreUnEspace(plan: PlanId): boolean {
+  return plan !== "starter";
+}
+
+/**
+ * Forme d'adresse que l'ouverture admet : exactement un '@', pas d'espaces,
+ * partie locale et domaine non vides, domaine avec extension (x.yy).
+ * L'adresse est attendue normalisée (sans espaces autour, en minuscules).
+ */
+function adresseAdmise(email: string): boolean {
+  return (
+    email.length > 0 &&
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
+  );
+}
+
+/**
+ * Lit la base pour les deux refus qui en dépendent : l'adresse a déjà un
+ * compte dans un autre espace, ou le nom d'organisation ne donne aucune
+ * adresse d'espace libre. Rend sinon ce que l'ouverture en retient.
+ */
+async function lirePlaceEnBase(email: string, organizationName: string) {
+  // Anti-piratage : si l'email existe déjà sur un autre tenant (PAS le
+  // tenant Communauté), on refuse. Cas typique : un attaquant qui paie
+  // un abonnement avec l'email du DSI d'une PME existante. Dans ce cas
+  // il faut faire passer la demande par le founder.
+  const existingUser = await db.user.findUnique({
+    where: { email },
+    include: { tenant: { select: { slug: true } } },
+  });
+  if (existingUser && !isCommunityTenant(existingUser.tenant)) {
+    return {
+      ok: false as const,
+      reason: "email_already_on_other_tenant" as const,
+    };
+  }
+  const compteCommunaute =
+    existingUser && isCommunityTenant(existingUser.tenant)
+      ? existingUser
+      : null;
+
+  const slug = await buildUniqueSlug(organizationName);
+  if (!slug) {
+    return { ok: false as const, reason: "community_slug_collision" as const };
+  }
+
+  return { ok: true as const, compteCommunaute, slug };
+}
+
+/**
+ * Dit, sans rien écrire, si `provisionTenantWithAdmin` ouvrirait un espace
+ * pour cette demande : les mêmes règles, lues par les mêmes fonctions.
+ *
+ * À appeler AVANT d'ouvrir un paiement. Un refus que l'ouverture est seule à
+ * prononcer tombe après l'encaissement : il laisse un paiement sans espace.
+ *
+ * Ce n'est pas une réservation. Entre ce contrôle et l'ouverture, l'adresse
+ * peut prendre un compte ailleurs : l'ouverture reste seule juge, et le
+ * webhook de paiement rattrape son refus.
+ */
+export async function verifierOuverture(input: {
+  email: string;
+  organizationName: string;
+  plan: PlanId;
+}): Promise<AvisOuverture> {
+  const email = input.email.trim().toLowerCase();
+  if (!adresseAdmise(email)) return { ok: false, reason: "invalid_email" };
+  if (!planOuvreUnEspace(input.plan)) {
+    return { ok: false, reason: "invalid_plan" };
+  }
+  const place = await lirePlaceEnBase(email, input.organizationName);
+  return place.ok ? { ok: true } : { ok: false, reason: place.reason };
+}
+
+/**
  * Provisionne un tenant payant + son ADMIN initial. Idempotent par
  * paymentCustomerId si fourni.
  *
@@ -127,13 +221,10 @@ export async function provisionTenantWithAdmin(
   input: ProvisionInput,
 ): Promise<ProvisionResult> {
   const email = input.email.trim().toLowerCase();
-  // Validation pragmatique: exactement un '@', pas d'espaces,
-  // partie locale + domaine non vides, domaine avec TLD (x.y).
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  if (!email || email.length > 254 || !emailPattern.test(email)) {
+  if (!adresseAdmise(email)) {
     return { ok: false, reason: "invalid_email" };
   }
-  if (input.plan === "starter") {
+  if (!planOuvreUnEspace(input.plan)) {
     // Sécurité : on refuse de créer un tenant payant avec le plan gratuit.
     // L'erreur surface dans les logs pour qu'on s'en aperçoive vite.
     console.error(
@@ -173,24 +264,9 @@ export async function provisionTenantWithAdmin(
     }
   }
 
-  // Anti-piratage : si l'email existe déjà sur un autre tenant (PAS le
-  // tenant Communauté), on refuse. Cas typique : un attaquant qui paie
-  // un abonnement avec l'email du DSI d'une PME existante. Dans ce cas
-  // il faut faire passer la demande par le founder.
-  const existingUser = await db.user.findUnique({
-    where: { email },
-    include: { tenant: { select: { slug: true } } },
-  });
-  if (existingUser && !isCommunityTenant(existingUser.tenant)) {
-    return { ok: false, reason: "email_already_on_other_tenant" };
-  }
-  const compteCommunaute =
-    existingUser && isCommunityTenant(existingUser.tenant)
-      ? existingUser
-      : null;
-
-  const slug = await buildUniqueSlug(input.organizationName);
-  if (!slug) return { ok: false, reason: "community_slug_collision" };
+  const place = await lirePlaceEnBase(email, input.organizationName);
+  if (!place.ok) return { ok: false, reason: place.reason };
+  const { compteCommunaute, slug } = place;
 
   try {
     const result = await db.$transaction(async (tx) => {

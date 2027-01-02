@@ -346,7 +346,7 @@ qu'une fois Vector redémarré avec la configuration qui contient
 ### 8. Provisionner les alertes
 
 Les règles 1 à 7 (`infra/grafana/alerts-cockpit.md`, `docs/ALERTES-GRAFANA.md`)
-ont été saisies à la main en août 2026. Les règles 8 à 18 se créent par l'API
+ont été saisies à la main en août 2026. Les règles 8 à 19 se créent par l'API
 de Grafana avec `infra/grafana/provisionner-alertes.py`, idempotent : relancer
 met à jour sans doubler, et les règles restent modifiables dans l'interface.
 
@@ -363,7 +363,15 @@ règle et par groupe. C'est ainsi que les règles 8 à 18 ont été créées le
 ```bash
 python3 infra/grafana/provisionner-alertes.py --dry-run   # affiche les règles, n'envoie rien
 python3 infra/grafana/provisionner-alertes.py --console | pbcopy   # à coller dans la console du navigateur
+python3 infra/grafana/provisionner-alertes.py --console --seulement 19 | pbcopy   # une seule règle
 ```
+
+`--seulement` ne prend que des numéros que le script connaît. Un numéro
+inconnu, une valeur qui n'est pas un numéro ou une valeur vide arrêtent tout :
+aucun script n'est imprimé, rien n'est envoyé, et le refus s'affiche dans le
+terminal, même quand la sortie part dans `pbcopy`. Le cas à connaître est le
+dépôt en retard, qui n'a pas encore la règle demandée : le mettre à jour, puis
+relancer.
 
 Pour un Grafana auto-hébergé, la voie par jeton reste là : un **compte de
 service Grafana** (pas le jeton Cockpit de Vector, qui ne sait qu'écrire des
@@ -373,7 +381,7 @@ terminal seulement, jamais dans un fichier du dépôt ni dans une discussion.
 ```bash
 export GRAFANA_URL=https://grafana.entreprise.example
 export GRAFANA_TOKEN=glsa_...        # colle-le ici, dans le terminal seulement
-python3 infra/grafana/provisionner-alertes.py             # crée ou met à jour les 11 règles
+python3 infra/grafana/provisionner-alertes.py             # crée ou met à jour les règles 8 à 19
 ```
 
 Dans les deux cas, le script retrouve les data sources Loki et Prometheus

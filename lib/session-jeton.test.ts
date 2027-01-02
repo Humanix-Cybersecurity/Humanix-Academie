@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// La session d'un compte suspendu ou supprimé se ferme partout.
+// La session d'un compte suspendu ou supprimé se ferme partout, comme celle
+// d'un compte qui a changé d'adresse ou d'espace depuis la connexion.
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -37,10 +38,32 @@ describe("rappel jwt de lib/auth.ts", () => {
     expect(fin).toBeGreaterThan(debut);
   });
 
+  // La branche qui relit le compte à chaque requête, après la connexion.
+  const relecture = rappel.slice(rappel.indexOf("} else if (token.uid) {"));
+
   it("retire l'identifiant d'un compte suspendu ou supprimé", () => {
-    expect(rappel).toMatch(
-      /if \(!dbUser \|\| !dbUser\.isActive\) \{\s+delete token\.uid;/,
+    expect(relecture).toMatch(
+      /if \(\s*!dbUser \|\|\s*!dbUser\.isActive \|\|[^)]*\)\s*\) \{\s+delete token\.uid;/,
     );
+  });
+
+  it("retire l'identifiant quand la session ne suit plus le compte", () => {
+    // Même condition, même branche : lib/session-compte.ts décide.
+    expect(relecture).toMatch(
+      /!dbUser\.isActive \|\|\s*!sessionSuitLeCompte\(token, dbUser\)\s*\) \{\s+delete token\.uid;/,
+    );
+    // La relecture demande l'adresse et l'espace du compte, pour comparer.
+    const selection = /select: \{([^}]*)\}/.exec(relecture)?.[1] ?? "";
+    expect(selection).toMatch(/\btenantId: true\b/);
+    expect(selection).toMatch(/\bemail: true\b/);
+  });
+
+  it("ne réécrit jamais l'espace ni l'adresse du jeton après la connexion", () => {
+    // Les réécrire depuis la base ferait suivre la session : c'est à la
+    // connexion, et là seulement, que le jeton les reçoit.
+    expect(relecture).not.toMatch(/token\.tenantId\s*=[^=]/);
+    expect(rappel).not.toMatch(/token\.email\s*=[^=]/);
+    expect(rappel.match(/token\.tenantId\s*=[^=]/g)).toHaveLength(1);
   });
 
   it("ne rend le jeton que par jetonDeSession", () => {

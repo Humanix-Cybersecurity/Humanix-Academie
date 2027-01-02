@@ -121,8 +121,8 @@ export default async function AdminQuishingPage() {
             <strong>annoncés au préalable</strong> aux collaborateurs (charte,
             CSE). Le quishing physique est particulièrement sensible : il
             implique de coller des affiches qui pourraient passer pour de la
-            communication officielle (RH, parking, cantine). Soyez vigilant sur
-            le retrait des posters après l&apos;exercice.
+            communication officielle (RH, parking, cantine). Veillez au retrait
+            des posters après l&apos;exercice.
           </p>
         </article>
 

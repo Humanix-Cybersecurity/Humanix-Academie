@@ -11,6 +11,9 @@
 // Cela evite la creation sauvage de comptes - l'admin doit avoir invite l'user
 // au prealable. Si on veut auto-create plus tard, c'est dans le callback signIn.
 import NextAuth from "next-auth";
+import type { Session } from "next-auth";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import EmailProvider from "next-auth/providers/nodemailer";
 import Credentials from "next-auth/providers/credentials";
@@ -23,6 +26,7 @@ import { verifyPassword } from "@/lib/password";
 import { fireAndForgetAutoAssign } from "@/lib/onboarding/auto-assign";
 import { verifyTotpCode } from "@/lib/totp";
 import { consumeBackupCode } from "@/lib/password";
+import { sessionSuitLeCompte } from "@/lib/session-compte";
 import {
   auditLog,
   AuditActions,
@@ -35,14 +39,23 @@ import {
 } from "@/lib/auth-rate-limit";
 import { ErreurConnexion } from "@/lib/auth-erreur-connexion";
 import { sendEmail, isEmailConfigured } from "@/lib/email";
-import { versPageDeConfirmation } from "@/lib/magic-link/confirmation";
+import {
+  versPageDeConfirmation,
+  versRetourApresConnexion,
+} from "@/lib/magic-link/confirmation";
 import {
   COMMUNITY_TENANT_SLUG,
   getCommunityTenant,
 } from "@/lib/tenant-community";
 import { readInscriptionIntent } from "@/lib/inscription-intent";
 import { isDevMode } from "@/lib/dev-mode";
-import { needsMfaStepUp } from "@/lib/mfa/step-up";
+import {
+  needsMfaStepUp,
+  renvoiVersLeSecondFacteur,
+  MFA_FRESH_COOKIE,
+} from "@/lib/mfa/step-up";
+import { effacerPreuvesDeSession } from "@/lib/mfa/cookie";
+import { garderSession } from "@/lib/mfa/session-gardee";
 import { jetonDeSession } from "@/lib/session-jeton";
 
 const isDemoMode = process.env.DEMO_MODE === "true";
@@ -439,77 +452,21 @@ if (isEmailConfigured()) {
           throw new Error("RateLimited");
         }
         // Verifier que l'utilisateur n'est pas suspendu avant l'envoi.
-        // On recupere AUSSI le slug du tenant home pour reecrire le
-        // callbackUrl du lien (cf. ci-dessous).
         const u = await db.user.findUnique({
           where: { email: identifier },
-          select: {
-            isActive: true,
-            tenantId: true,
-            tenant: { select: { slug: true } },
-          },
+          select: { isActive: true },
         });
         if (u && !u.isActive) {
           throw new Error("Compte suspendu : contactez votre administrateur.");
         }
 
-        // ====================================================================
-        // REECRITURE DU MAGIC LINK : pointer le callbackUrl sur le sous-domaine
-        // du tenant home du user.
-        //
-        // CONTEXTE (bug Florian 2026-05-23) : NextAuth construit l'URL du
-        // magic link comme suit :
-        //   ${AUTH_URL}/api/auth/callback/nodemailer?token=...&callbackUrl=${callbackUrl}
-        //
-        // Le `callbackUrl` est le path/URL passé par le caller (signIn ou
-        // server action). Cote client UI on a fixé pour passer l'URL absolue
-        // avec window.location.origin. Mais cote server (inscription Server
-        // Action, webhook Mollie) on n'a pas le host browser, et les
-        // callbackUrl relatifs sont resolus via AUTH_URL = root.
-        //
-        // Resultat AVANT ce fix : magic links pointent vers
-        // https://humanix-academie.fr/post-login (root), pas vers le
-        // sous-domaine du tenant. L'user atterrit sur root et reste perdu.
-        //
-        // CE FIX : on reecrit le callbackUrl en construisant l'URL absolue
-        // vers le sous-domaine du tenant HOME du user (lookup BDD). Comme
-        // ca, quel que soit le flow declencheur, le lien envoie l'user sur
-        // SON tenant.
-        //
-        // Le callback NextAuth lui-meme reste sur root (rate inevitable :
-        // NextAuth utilise AUTH_URL pour construire son endpoint). Mais ce
-        // n'est pas un probleme : le browser hit root, NextAuth valide le
-        // token, pose le cookie domain-shared (.humanix-academie.fr cf. #600),
-        // puis redirige vers le callbackUrl reecrit = sous-domaine tenant.
-        // L'user atterrit sur son sous-domaine avec session active.
-        // ====================================================================
-        let finalUrl = url;
-        if (u?.tenant?.slug) {
-          try {
-            const urlObj = new URL(url);
-            const authUrl =
-              process.env.AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
-            if (authUrl) {
-              const rootDomain = new URL(authUrl).hostname.replace(
-                /^www\./,
-                "",
-              );
-              // Ne pas reecrire en dev (localhost / IP) - pas de routage par
-              // sous-domaine possible.
-              const isDevHost =
-                rootDomain === "localhost" ||
-                /^\d+\.\d+\.\d+\.\d+$/.test(rootDomain);
-              if (!isDevHost) {
-                const newCallback = `https://${u.tenant.slug}.${rootDomain}/post-login`;
-                urlObj.searchParams.set("callbackUrl", newCallback);
-                finalUrl = urlObj.toString();
-              }
-            }
-          } catch {
-            // En cas d'erreur de parsing, on garde l'URL originale (degrade
-            // gracieusement plutot que d'echouer l'envoi).
-          }
-        }
+        // Le lien revient a /post-login de l'instance, quelle que soit
+        // l'adresse de retour demandee : c'est cette page qui renvoie chaque
+        // compte vers le sous-domaine de son espace. Le lien ne porte pas
+        // l'adresse d'un sous-domaine : la bibliotheque ne rend que des
+        // adresses de l'origine de l'instance, et reduirait celle-la a
+        // l'accueil (cf. lib/retour-connexion.ts).
+        let finalUrl = versRetourApresConnexion(url);
 
         // Le mail pointe sur la page de confirmation, pas sur le callback :
         // le jeton est à usage unique et les messageries d'entreprise
@@ -708,7 +665,7 @@ const csrfTokenName = cookieDomain
   ? `__Secure-authjs.csrf-token${authCookieSuffix}`
   : `__Host-authjs.csrf-token${authCookieSuffix}`;
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   adapter,
   session: {
     strategy: useJwtSessions ? "jwt" : "database",
@@ -721,6 +678,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     updateAge: 60 * 60, // re-signe le token au plus 1x/heure d'activite
   },
   trustHost: true,
+  events: {
+    // Se deconnecter efface aussi les preuves posees dans ce navigateur
+    // (second facteur, presentation de cle, marqueur d'enrolement). Sans
+    // cela, elles survivraient a la session le temps de leur duree de vie.
+    // L'evenement couvre le bouton (POST /api/auth/signout) comme l'appel
+    // serveur signOut() : les deux passent par Auth.js.
+    async signOut() {
+      await effacerPreuvesDeSession();
+    },
+  },
   pages: {
     signIn: isDemoMode ? "/demo" : "/connexion",
     verifyRequest: "/connexion/verification",
@@ -899,20 +866,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           select: {
             id: true,
             tenantId: true,
+            email: true,
             role: true,
             name: true,
             isActive: true,
           },
         });
-        if (!dbUser || !dbUser.isActive) {
+        // La session ne suit pas un compte qui a changé d'adresse ou
+        // d'espace depuis la connexion (cf. lib/session-compte.ts).
+        if (
+          !dbUser ||
+          !dbUser.isActive ||
+          !sessionSuitLeCompte(token, dbUser)
+        ) {
           delete token.uid;
           delete token.tenantId;
           delete token.role;
           delete token.name;
           delete token.mfaPending;
         } else {
+          // Le rôle et le nom se mettent à jour. L'espace et l'adresse du
+          // jeton restent ceux de la connexion : ils viennent d'être
+          // comparés à ceux du compte.
           token.uid = dbUser.id;
-          token.tenantId = dbUser.tenantId;
           token.role = dbUser.role;
           token.name = dbUser.name;
           // On NE recalcule PAS mfaPending ici : il est fige a la connexion.
@@ -920,8 +896,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // ouvre l'acces (cf. le garde du layout racine), pas ce drapeau.
         }
       }
-      // Un jeton sans identifiant n'est pas une session : compte suspendu
-      // ou supprimé depuis la connexion (cf. lib/session-jeton.ts).
+      // Un jeton sans identifiant n'est pas une session : compte suspendu,
+      // supprimé, ou passé à une autre adresse ou à un autre espace depuis
+      // la connexion (cf. lib/session-jeton.ts).
       return jetonDeSession(token);
     },
     async session(params: any) {
@@ -953,6 +930,50 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * La session telle qu'Auth.js la lit, MEME si le second facteur attendu n'a
+ * pas encore ete prouve.
+ *
+ * Reservee au tunnel du second facteur : le layout racine, qui renvoie vers
+ * /connexion/2fa, cette page et ses actions, et l'enrolement impose. Partout
+ * ailleurs, lire la session avec `auth()`. La liste des fichiers qui ont le
+ * droit d'appeler cette fonction est tenue par un test
+ * (lib/mfa/session-gardee.test.ts) : l'allonger se justifie dans la PR.
+ */
+export function sessionAvantSecondFacteur(): Promise<Session | null> {
+  return nextAuth.auth();
+}
+
+/**
+ * La session de la personne connectee, ou null.
+ *
+ * Une session « en attente » de second facteur (connexion sans mot de passe
+ * alors qu'un second facteur est actif ou impose) rend null tant que la
+ * preuve, le cookie signe mfa_fresh, n'est pas la. Pages, routes d'API et
+ * actions serveur la voient donc comme une absence de session, sans avoir a
+ * y penser. Cf. lib/mfa/session-gardee.ts.
+ *
+ * Quand c'est une page qui est demandee, la personne est renvoyee vers
+ * /connexion/2fa (redirection de Next, levee ici) : le garde du layout
+ * racine fait la meme chose, mais il ne tourne pas lors d'une navigation
+ * interne. Une route d'API ou une action serveur recoit null et repond
+ * elle-meme.
+ */
+export const auth = garderSession(
+  sessionAvantSecondFacteur,
+  async () => (await cookies()).get(MFA_FRESH_COOKIE)?.value,
+  async () => {
+    const entetes = await headers();
+    const cible = renvoiVersLeSecondFacteur({
+      pathname: entetes.get("x-pathname") ?? "",
+      action: entetes.has("next-action"),
+    });
+    if (cible) redirect(cible);
+  },
+);
 
 function magicLinkEmailHTML(url: string): string {
   return `

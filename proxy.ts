@@ -229,10 +229,12 @@ export function proxy(req: NextRequest) {
 
   // === 5. LA DEMO HORS DES MOTEURS DE RECHERCHE ===
   // Elle sert les memes pages que la production, sous un autre nom : indexee,
-  // elle lui fait concurrence. L'en-tete couvre tout, images et PDF compris,
-  // et l'emporte sur la balise « index » des pages, car un moteur suit la
-  // consigne la plus stricte. Ne pas la doubler d'un Disallow dans
-  // app/robots.ts : un robot qui n'ouvre pas la page ne lit pas la consigne.
+  // elle lui fait concurrence. L'en-tete couvre tout, images et PDF compris.
+  // La balise des pages dit le meme mot (lib/demo-mode/consigne-robots.ts),
+  // sauf sur celles construites avec l'image et sur celles qui posent la
+  // leur : la, Google ecrit qu'il retient la consigne la plus stricte. Ne pas
+  // doubler l'en-tete d'un Disallow dans app/robots.ts : un robot qui n'ouvre
+  // pas la page ne lit pas la consigne.
   if (estInstanceDeDemo()) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }

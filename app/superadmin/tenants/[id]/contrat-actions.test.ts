@@ -13,8 +13,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const session = vi.fn();
-vi.mock("@/lib/auth", () => ({ auth: () => session() }));
+// La garde de la console, que chaque action appelle en première instruction.
+// Ses propres cas sont dans lib/acces-console.test.ts ; ici elle admet
+// l'opérateur ou renvoie ailleurs, comme elle le fait pour une page.
+const garde = vi.fn();
+vi.mock("@/lib/acces-console", () => ({ exigerSuperAdmin: () => garde() }));
+
+const VERS_LA_CLE = "/connexion?step-up=1&next=/superadmin";
 
 class Redirection extends Error {
   constructor(readonly vers: string) {
@@ -74,12 +79,19 @@ function formulaire(champs: Record<string, string>): FormData {
   return f;
 }
 
-function connecter(role: string | null) {
-  session.mockResolvedValue(
-    role
-      ? { user: { id: "op1", email: "operateur@humanix.example", role } }
-      : null,
-  );
+function connecter(role: "SUPERADMIN" | null) {
+  if (role === null) {
+    garde.mockImplementation(async () => {
+      throw new Redirection(VERS_LA_CLE);
+    });
+    return;
+  }
+  garde.mockResolvedValue({
+    session: {
+      user: { id: "op1", email: "operateur@humanix.example", role },
+    },
+    userId: "op1",
+  });
 }
 
 async function versOu(action: () => Promise<void>): Promise<string> {
@@ -99,7 +111,7 @@ const SAISIE = {
 };
 
 beforeEach(() => {
-  session.mockReset();
+  garde.mockReset();
   audit.mockReset();
   base.ecritures = 0;
   base.organisation = {
@@ -263,19 +275,21 @@ describe("la fiche de l'organisation propose ces deux actions", () => {
   });
 });
 
-describe("seul l'operateur de la plateforme", () => {
-  it.each(["ADMIN", "RSSI", "MANAGER", "LEARNER", null])(
-    "un compte %s ne note ni ne retire rien",
-    async (role) => {
-      connecter(role);
-      await expect(
-        enregistrerContratSousTraitance(formulaire(SAISIE)),
-      ).rejects.toThrow("UNAUTHORIZED");
-      await expect(
+describe("seul l'opérateur de la plateforme, clé présentée", () => {
+  it("une action que la garde refuse répond comme une page : rien n'est noté, rien n'est retiré", async () => {
+    connecter(null);
+    base.organisation!.dpaSignedAt = new Date("2026-08-17T00:00:00.000Z");
+    base.organisation!.dpaReference = "DPA-2026-003";
+    expect(
+      await versOu(() => enregistrerContratSousTraitance(formulaire(SAISIE))),
+    ).toBe(VERS_LA_CLE);
+    expect(
+      await versOu(() =>
         retirerContratSousTraitance(formulaire({ tenantId: "t1" })),
-      ).rejects.toThrow("UNAUTHORIZED");
-      expect(base.ecritures).toBe(0);
-      expect(audit).not.toHaveBeenCalled();
-    },
-  );
+      ),
+    ).toBe(VERS_LA_CLE);
+    expect(base.ecritures).toBe(0);
+    expect(base.organisation!.dpaReference).toBe("DPA-2026-003");
+    expect(audit).not.toHaveBeenCalled();
+  });
 });

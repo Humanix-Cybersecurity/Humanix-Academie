@@ -19,11 +19,20 @@ vi.mock("@/lib/db", () => ({
 
 const ORIGINAL_ENV = { ...process.env };
 
+// L'instant auquel se jouent tous les tests de ce fichier. La licence
+// d'essai de makePayload() vaut du 2026-01-01 au 2027-01-01 : lue a
+// l'horloge de la machine, elle expire avec l'annee 2026, et les tests qui
+// ne passent pas de date a la verification tombaient au 1er janvier 2027.
+const MAINTENANT = new Date("2026-06-01T12:00:00Z");
+
 // On genere une paire de cles fraiche pour les tests, plutot que de
 // hardcoder une cle de demo qui pourrait fuiter de mauvaises pratiques.
 let TEST_KEYS: { publicKeyPem: string; privateKeyPem: string };
 
 beforeEach(() => {
+  // Seule la date est figee : minuteries et promesses restent celles du
+  // moteur.
+  vi.useFakeTimers({ toFake: ["Date"], now: MAINTENANT });
   process.env = { ...ORIGINAL_ENV };
   TEST_KEYS = generateKeyPair();
   process.env.HUMANIX_LICENSE_PUBLIC_KEY = TEST_KEYS.publicKeyPem;
@@ -31,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   process.env = { ...ORIGINAL_ENV };
   resetLicenseCache();
 });
@@ -49,6 +59,19 @@ function makePayload(overrides: Partial<LicensePayload> = {}): LicensePayload {
     ...overrides,
   };
 }
+
+describe("l'horloge de ce fichier", () => {
+  it("est figee : aucun test ne depend de la date du jour", () => {
+    expect(new Date().toISOString()).toBe(MAINTENANT.toISOString());
+    expect(Date.now()).toBe(MAINTENANT.getTime());
+  });
+
+  it("tombe dans la periode de validite de la licence d'essai", () => {
+    const { issuedAt, expiresAt } = makePayload();
+    expect(new Date(issuedAt).getTime()).toBeLessThan(MAINTENANT.getTime());
+    expect(new Date(expiresAt).getTime()).toBeGreaterThan(MAINTENANT.getTime());
+  });
+});
 
 describe("canonicalJson", () => {
   it("trie les clefs alphabetiquement", () => {
@@ -274,6 +297,22 @@ describe("verifyLicenseCached", () => {
     expect(r1.valid).toBe(true);
     expect(r2.valid).toBe(true);
     expect(r1).toBe(r2); // meme reference = cache hit
+  });
+
+  it("relit la licence a l'horloge du moment : refusee une fois echue", () => {
+    const str = signLicense(makePayload(), TEST_KEYS.privateKeyPem);
+    expect(verifyLicenseCached(str).valid).toBe(true);
+
+    // A l'instant exact de l'echeance, la licence vaut encore.
+    vi.setSystemTime(new Date("2027-01-01T00:00:00Z"));
+    expect(verifyLicenseCached(str).valid).toBe(true);
+
+    // Cinq minutes plus tard, le cache est perime : elle est relue, et
+    // refusee.
+    vi.setSystemTime(new Date("2027-01-01T00:05:01Z"));
+    const apres = verifyLicenseCached(str);
+    expect(apres.valid).toBe(false);
+    if (!apres.valid) expect(apres.error).toBe("expired");
   });
 
   it("change le resultat si la string change", () => {

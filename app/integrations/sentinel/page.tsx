@@ -334,9 +334,7 @@ export default function SentinelIntegrationPage() {
       </section>
 
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
-        <h2 className="text-2xl font-extrabold mb-2">
-          Prêt à brancher Sentinel ?
-        </h2>
+        <h2 className="text-2xl font-extrabold mb-2">On branche Sentinel ?</h2>
         <p className="opacity-90 mb-5">
           Le connecteur Python (MIT) + le workbook JSON sont fournis dans le
           repo.
