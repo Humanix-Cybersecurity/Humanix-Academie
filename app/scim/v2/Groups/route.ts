@@ -10,6 +10,7 @@ import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { SCIM_SCHEMAS, scimError, type ScimGroup } from "@/lib/scim/types";
+import { scimVisibleUsers } from "@/lib/scim/visibility";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 
 export const dynamic = "force-dynamic";
@@ -49,9 +50,10 @@ export async function GET(req: Request) {
     );
   }
 
-  // Aggregation : services distincts du tenant + leurs membres
+  // Aggregation : services distincts du tenant + leurs membres. Un compte
+  // anonymise n'est membre d'aucun groupe (cf. lib/scim/visibility.ts).
   const users = await db.user.findMany({
-    where: { tenantId: auth.tenantId!, service: { not: null } },
+    where: scimVisibleUsers(auth.tenantId!, { service: { not: null } }),
     select: {
       id: true,
       name: true,

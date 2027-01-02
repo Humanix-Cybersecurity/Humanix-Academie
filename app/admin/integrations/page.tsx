@@ -13,10 +13,12 @@ import {
 } from "./actions";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function IntegrationsPage() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
 
   const webhooks = await db.tenantWebhook.findMany({

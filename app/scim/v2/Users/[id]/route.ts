@@ -6,7 +6,9 @@ import { NextResponse } from "next/server";
 import { authenticateApiKey } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isStorableText } from "@/lib/scim/storable";
 import { scimError } from "@/lib/scim/types";
+import { scimVisibleUsers } from "@/lib/scim/visibility";
 import {
   prismaToScim,
   scimToPrismaReplace,
@@ -16,10 +18,14 @@ import {
 import {
   auditScimChange,
   auditScimRemoved,
+  scimAddressChanges,
+  scimAddressRefusal,
   scimTargetRefusal,
   scimWriteRefusal,
 } from "@/lib/scim/access";
+import { retirerMoyensDeConnexion } from "@/lib/moyens-de-connexion";
 import { getAppBaseUrl } from "@/lib/subdomain-tenant";
+import { supprimerCompte } from "@/lib/suppression-compte";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +51,13 @@ function readOperations(body: unknown): unknown[] | null {
     }
   }
   return null;
+}
+
+function userNotFound(id: string) {
+  return NextResponse.json(scimError(404, `User ${id} not found`), {
+    status: 404,
+    headers: SCIM_HEADERS,
+  });
 }
 
 async function loadScopedUser(req: Request, id: string, op: string) {
@@ -90,18 +103,16 @@ async function loadScopedUser(req: Request, id: string, op: string) {
       ),
     };
   }
+  // Un identifiant que la base ne sait pas ranger n'est celui d'aucun compte
+  // (cf. lib/scim/storable.ts) : il est introuvable, sans y etre cherche.
+  if (!isStorableText(id)) return { response: userNotFound(id) };
 
+  // Un compte anonymise n'existe plus pour l'annuaire : il est introuvable,
+  // comme un identifiant inconnu (cf. lib/scim/visibility.ts).
   const user = await db.user.findFirst({
-    where: { id, tenantId: auth.tenantId! },
+    where: scimVisibleUsers(auth.tenantId!, { id }),
   });
-  if (!user) {
-    return {
-      response: NextResponse.json(scimError(404, `User ${id} not found`), {
-        status: 404,
-        headers: SCIM_HEADERS,
-      }),
-    };
-  }
+  if (!user) return { response: userNotFound(id) };
   if (op !== "get") {
     const refusal = scimTargetRefusal(user);
     if (refusal) {
@@ -114,6 +125,52 @@ async function loadScopedUser(req: Request, id: string, op: string) {
     }
   }
   return { auth, user };
+}
+
+// Quand un PUT ou un PATCH change l'adresse, le compte passe a qui recoit
+// le courrier a la nouvelle adresse (cf. lib/scim/access.ts). Deux temps :
+// le refus, puis l'ecriture.
+//
+// Le changement garde le type que rend lib/scim/mapper.ts : les colonnes
+// a ecrire s'y lisent par leur nom, jusqu'a l'ecriture en base.
+type ScimChange = ReturnType<typeof applyScimPatch>;
+
+/** Refus (403) du changement d'adresse d'un compte qui detient un acces a un autre espace. */
+async function addressChangeRefusal(
+  user: { id: string; email: string },
+  change: ScimChange,
+) {
+  if (!scimAddressChanges(user, change)) return null;
+  const refusal = scimAddressRefusal(
+    await db.tenantMembership.count({ where: { userId: user.id } }),
+  );
+  return refusal
+    ? NextResponse.json(refusal, { status: 403, headers: SCIM_HEADERS })
+    : null;
+}
+
+/**
+ * Ecrit le changement. Si l'adresse change, elle n'est plus reputee verifiee
+ * et le compte perd ses moyens de connexion, dans la meme ecriture.
+ */
+async function writeScimChange(
+  user: { id: string; email: string },
+  change: ScimChange,
+) {
+  if (!scimAddressChanges(user, change)) {
+    return db.user.update({
+      where: { id: user.id },
+      data: change as Record<string, unknown>,
+    });
+  }
+  return db.$transaction(async (tx) => {
+    const written = await tx.user.update({
+      where: { id: user.id },
+      data: { ...change, emailVerified: null } as Record<string, unknown>,
+    });
+    await retirerMoyensDeConnexion(tx, user.id);
+    return written;
+  });
 }
 
 // ----- GET -----
@@ -157,11 +214,11 @@ export async function PUT(
     );
   }
 
+  const refused = await addressChangeRefusal(r.user!, data);
+  if (refused) return refused;
+
   // Seul ce qui est envoye est remplace (cf. scimToPrismaReplace).
-  const updated = await db.user.update({
-    where: { id },
-    data: data as Record<string, unknown>,
-  });
+  const updated = await writeScimChange(r.user!, data);
   auditScimChange(r.user!, data, "PUT", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {
@@ -214,10 +271,10 @@ export async function PATCH(
     });
   }
 
-  const updated = await db.user.update({
-    where: { id },
-    data: update as Record<string, unknown>,
-  });
+  const refused = await addressChangeRefusal(r.user!, update);
+  if (refused) return refused;
+
+  const updated = await writeScimChange(r.user!, update);
   auditScimChange(r.user!, update, "PATCH", r.auth?.apiKeyId);
 
   return NextResponse.json(prismaToScim(updated, baseUrlOf()), {
@@ -241,7 +298,7 @@ export async function DELETE(
   const hard = url.searchParams.get("hard") === "true";
 
   if (hard) {
-    await db.user.delete({ where: { id } });
+    await supprimerCompte(id);
   } else {
     await db.user.update({ where: { id }, data: { isActive: false } });
   }

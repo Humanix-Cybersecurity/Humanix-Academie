@@ -11,10 +11,12 @@ import PersonalizeWizard from "./PersonalizeWizard";
 import PlanGate from "@/components/PlanGate";
 import { getTenantPlan, planHasFeature, FEATURE_MIN_PLAN } from "@/lib/plans";
 import { isUsingMistralLive } from "@/lib/phishing/personalized";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function PersonalizePhishingPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect(getSignInPath());
   const role = session.user!.role;

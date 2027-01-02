@@ -9,7 +9,7 @@
 // cookie mfa_fresh est pose et la personne repart vers sa destination.
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { auth } from "@/lib/auth";
+import { sessionAvantSecondFacteur } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   verifyMfaFresh,
@@ -31,7 +31,8 @@ export default async function StepUpPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await auth();
+  // Session brute : cette page existe pour les sessions en attente.
+  const session = await sessionAvantSecondFacteur();
   if (!session?.user?.id) redirect("/connexion");
 
   const sp = await searchParams;

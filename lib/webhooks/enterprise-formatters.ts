@@ -16,10 +16,10 @@
 // Le dispatcher gere ces auth en injectant les headers appropries selon
 // type. Cf. lib/webhooks/dispatcher.ts.
 
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import type { WebhookEventKey } from "./events";
 
-const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+const APP_URL = getAppBaseUrl();
 
 /**
  * Severite mappee depuis l'event pour les outils de ticketing /

@@ -16,6 +16,10 @@ import {
   type Compte,
 } from "@/lib/conformite/jeu-population.test-util";
 
+// La garde de la console a ses propres tests (lib/acces-console.test.ts).
+vi.mock("@/lib/acces-console", () => ({
+  exigerAdministration: async () => ({}),
+}));
 vi.mock("@/lib/auth", () => ({
   auth: async () => ({ user: { id: "a1", role: "ADMIN", name: "Camille" } }),
 }));

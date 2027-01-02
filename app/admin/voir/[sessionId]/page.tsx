@@ -17,6 +17,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { auditLog, AuditActions } from "@/lib/audit";
 import EndImpersonationButton from "./EndImpersonationButton";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ function fmtRemaining(endsAt: Date): string {
 }
 
 export default async function ImpersonateAdminViewPage({ params }: Props) {
+  await exigerAdministration();
   const { sessionId } = await params;
 
   const session = await auth();

@@ -10,6 +10,7 @@ import { INCIDENT_TYPE_LABELS } from "@/lib/incident-response/playbooks";
 import { getTenantPlan, planHasFeature } from "@/lib/plans";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ const SEVERITIES = [
 ];
 
 export default async function NewIncidentPage() {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
   const plan = await getTenantPlan(tenantId);

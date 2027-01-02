@@ -5,12 +5,8 @@
 // Cette section est cross-tenant : un SUPERADMIN voit tous les tenants
 // de la plateforme, contrairement a /admin qui est scope au tenant courant.
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { verifyFreshAuth, WEBAUTHN_FRESH_COOKIE } from "@/lib/webauthn";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -19,32 +15,11 @@ export default async function SuperadminLayout({
 }: {
   children: ReactNode;
 }) {
-  const session = await auth();
-  if (!session?.user) redirect("/connexion?step-up=1&next=/superadmin");
-  const role = session.user.role;
-  if (role !== "SUPERADMIN") {
-    // Un admin metier ne doit pas voir cette section.
-    redirect(
-      role === "ADMIN" || role === "MANAGER" || role === "RSSI"
-        ? "/admin"
-        : "/apprendre",
-    );
-  }
-
-  // Step-up : exige une auth WebAuthn datant de moins de 30 minutes.
-  // Si l'user n'a aucune cle enrolee, on redirige vers /profil/sécurité
-  // pour qu'il en enregistre une (lockout preventif).
-  const userId = session.user.id as string;
-  const credCount = await db.webAuthnCredential.count({ where: { userId } });
-  if (credCount === 0) {
-    redirect("/profil/securite?force-webauthn=1");
-  }
-  const cookieStore = await cookies();
-  const fresh = cookieStore.get(WEBAUTHN_FRESH_COOKIE)?.value;
-  const isFresh = fresh ? verifyFreshAuth(fresh, userId) : false;
-  if (!isFresh) {
-    redirect(`/connexion?step-up=1&next=/superadmin`);
-  }
+  // La garde est celle que chaque page de la console appelle en première
+  // instruction (lib/acces-console.ts) : session SUPERADMIN, clé de
+  // sécurité enregistrée et preuve de clé récente. Ce gabarit ne garde pas
+  // les pages.
+  await exigerSuperAdmin();
 
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-gray-50/50 dark:bg-slate-900/50">

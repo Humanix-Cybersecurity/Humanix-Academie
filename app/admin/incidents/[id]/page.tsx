@@ -16,6 +16,7 @@ import {
 import { getIncident } from "@/lib/incident-response/service";
 import { getTenantPlan, planHasFeature } from "@/lib/plans";
 import { addTimelineNote, saveRetex } from "../actions";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function IncidentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerAdministration();
   const session = await auth();
   const tenantId = await getCurrentTenantId();
   const plan = await getTenantPlan(tenantId);

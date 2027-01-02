@@ -38,10 +38,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { db as defaultDb } from "./db";
-
-const globalForPrisma = global as unknown as {
-  prismaReadOnly?: PrismaClient;
-};
+import { etatDuProcessus } from "./etat-processus";
 
 /**
  * Indique si une connection read-only dediee est configuree.
@@ -73,9 +70,9 @@ function buildClient(): PrismaClient {
   });
 }
 
-export const dbReadOnly: PrismaClient =
-  globalForPrisma.prismaReadOnly ?? buildClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prismaReadOnly = dbReadOnly;
-}
+// UN client pour tout le processus, dans tous les modes, comme le client
+// principal (cf. ./db.ts et ./etat-processus.ts).
+export const dbReadOnly: PrismaClient = etatDuProcessus(
+  "prisma-lecture-seule",
+  buildClient,
+);

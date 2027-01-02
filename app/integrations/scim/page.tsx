@@ -384,6 +384,20 @@ export default function ScimDocPage() {
               lui reçoit une erreur 403.
             </li>
             <li>
+              Un changement d'adresse de connexion (<code>userName</code>) fait
+              repartir le compte d'un lien de connexion : son mot de passe, ses
+              clés d'accès et son second facteur sont retirés, ses sessions se
+              ferment, et la personne se reconnecte par un lien envoyé à la
+              nouvelle adresse. Réécrire la même adresse avec une autre casse ne
+              change rien.
+            </li>
+            <li>
+              Un compte qui détient un accès à un autre espace ne change pas
+              d'adresse par SCIM : la demande reçoit une erreur 403, tant que
+              l'administration de la plateforme n'a pas retiré cet accès. Ses
+              autres attributs se gèrent comme ceux de tout compte.
+            </li>
+            <li>
               Création, changement de rôle ou d'adresse de connexion,
               suspension, réactivation et suppression s'écrivent au journal
               d'audit de la console (<code>/admin/audit</code>), avec la clé
@@ -391,11 +405,50 @@ export default function ScimDocPage() {
             </li>
           </ul>
         </div>
+        <div className="card mt-5 text-sm text-gray-600 dark:text-gray-300">
+          <h3 className="font-bold text-primary-500 mb-2">
+            Comptes anonymisés
+          </h3>
+          <ul className="list-disc list-inside space-y-1">
+            <li>
+              Au terme de la durée de conservation réglée dans la console, un
+              compte inactif est anonymisé : sa ligne reste, sans le nom ni
+              l'adresse de la personne. Ce compte n'existe plus pour votre
+              annuaire.
+            </li>
+            <li>
+              Toute demande qui le vise par son identifiant (<code>GET</code>,{" "}
+              <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>) reçoit
+              une erreur 404, comme un identifiant inconnu. Il ne figure ni dans{" "}
+              <code>GET /scim/v2/Users</code>, quel que soit le filtre, ni parmi
+              les membres de <code>GET /scim/v2/Groups</code>. C'est la réponse
+              que prévoit la RFC 7644 (section 3.6) pour une ressource
+              supprimée.
+            </li>
+            <li>
+              D'après leurs documentations, un annuaire qui a gardé
+              l'identifiant de ce compte signale alors une erreur pour cette
+              personne : <code>InvalidAnchor</code> dans les journaux de
+              provisionnement de Microsoft Entra ID,{" "}
+              <code>No user returned for user</code> dans les tâches d'Okta. Ces
+              documentations ne décrivent aucune recréation automatique du
+              compte : elles donnent un geste à faire.
+            </li>
+            <li>
+              Si la personne revient, son compte se recrée à neuf par une
+              création ordinaire (<code>POST</code>), après le geste que décrit
+              la documentation de votre annuaire : redémarrer la tâche de
+              provisionnement par l'API Microsoft Graph pour Microsoft Entra ID,
+              retirer puis réaffecter la personne pour Okta. Son ancien parcours
+              ne lui est pas rendu.
+            </li>
+          </ul>
+        </div>
       </section>
 
       {/* CTA */}
       <section className="card text-center bg-gradient-to-br from-primary-500 to-accent-500 text-white">
-        <h2 className="text-2xl font-extrabold mb-2">Prêt à automatiser ?</h2>
+        <h2 className="text-2xl font-extrabold mb-2">On automatise ?</h2>
         <p className="opacity-90 mb-5">
           Protocole SCIM 2.0 : RFC 7643 (schéma) et RFC 7644 (protocole). Un
           annuaire qui le parle peut s'y brancher ; seules les requêtes de

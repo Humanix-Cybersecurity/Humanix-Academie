@@ -7,6 +7,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
   getResellerGate,
@@ -156,9 +157,10 @@ export async function saveClientBranding(formData: FormData) {
     brandSubdomain = subRaw;
   }
 
-  const data: Record<string, unknown> = {
+  // Typé par le client de base : un nom de colonne inconnu ne compile pas.
+  const data: Prisma.TenantUpdateInput = {
     brandingEnabled,
-    hidePoweredBy,
+    brandHidePoweredBy: hidePoweredBy,
     brandName,
     brandEmailFromName: emailFromName,
     brandPrimaryColor: primaryColor,
@@ -167,10 +169,10 @@ export async function saveClientBranding(formData: FormData) {
   };
 
   // Logo / favicon (upload ou suppression via <field>_remove).
-  const assets: ReadonlyArray<readonly [string, string, string]> = [
+  const assets = [
     ["logo", "brandLogo", "brandLogoMime"],
     ["favicon", "brandFavicon", "brandFaviconMime"],
-  ];
+  ] as const;
   for (const [field, byteCol, mimeCol] of assets) {
     if (formData.get(`${field}_remove`) === "on") {
       data[byteCol] = null;
@@ -288,9 +290,11 @@ export async function setClientParentManaged(formData: FormData) {
       parentManaged: enable,
     },
   }).catch((e) => console.error("[reseller] audit log failed", e));
-  revalidatePath(`/admin/revendeur/`);
+  revalidatePath(`/admin/revendeur/${clientId}`);
   revalidatePath("/admin/revendeur");
-  redirect(`/admin/revendeur/?msg=`);
+  redirect(
+    `/admin/revendeur/${clientId}?msg=${enable ? "delegated-on" : "delegated-off"}`,
+  );
 }
 
 /** Email de l'acteur courant pour l'audit (best-effort). */

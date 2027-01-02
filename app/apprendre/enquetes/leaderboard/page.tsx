@@ -89,7 +89,8 @@ export default async function LeaderboardPage() {
               Aucune enquête complétée ce mois-ci.
             </p>
             <p className="text-sm text-amber-800 dark:text-amber-300 mb-4">
-              Sois le premier détective de ton équipe à valider une enquête !
+              Ouvre le classement de ton équipe : valide la première enquête du
+              mois !
             </p>
             <Link href="/apprendre/enquetes" className="btn-primary">
               Voir les enquêtes →

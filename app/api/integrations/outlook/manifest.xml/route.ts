@@ -3,6 +3,11 @@
 // par celui de l'instance courante (NEXT_PUBLIC_APP_URL).
 // Permet a chaque deploiement self-hosted (Scaleway / OVH / on-prem)
 // de servir son propre manifest sans modification du XML source.
+//
+// Le manifeste source et le manifeste de secours nomment le domaine du
+// produit : c'est lui que la route remplace, et lui qui reste quand la
+// variable manque. Ils ont nomme jusqu'au 24 decembre 2026 le domaine de la
+// vitrine, qui ne sert ni le volet ni les icones.
 
 import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
@@ -11,10 +16,16 @@ import path from "node:path";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+/** Le domaine ecrit dans les deux manifestes, et la valeur par defaut. */
+const PRODUIT = "https://humanix-academie.fr";
+
 export async function GET() {
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr"
-  ).replace(/\/$/, "");
+  // `||` et non `??` : une variable presente mais vide donnerait des adresses
+  // relatives, et un manifeste n'accepte que des adresses HTTPS completes.
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || PRODUIT).replace(
+    /\/$/,
+    "",
+  );
 
   // Le manifest source est dans /outlook-addin/manifest.xml.
   // En build standalone, ce fichier n'est pas copie automatiquement -> fallback inline.
@@ -28,7 +39,7 @@ export async function GET() {
   }
 
   // Remplace toutes les references au domaine par l'instance courante
-  xml = xml.replace(/https:\/\/humanix-cybersecurity\.fr/g, appUrl);
+  xml = xml.replaceAll(PRODUIT, appUrl);
 
   return new NextResponse(xml, {
     status: 200,
@@ -49,11 +60,11 @@ const INLINE_MANIFEST = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <DefaultLocale>fr-FR</DefaultLocale>
   <DisplayName DefaultValue="Humanix - Signaler un phishing" />
   <Description DefaultValue="Bouton 1-clic pour signaler un mail suspect" />
-  <IconUrl DefaultValue="https://humanix-cybersecurity.fr/outlook/icon-64.png" />
-  <SupportUrl DefaultValue="https://humanix-cybersecurity.fr/contact" />
+  <IconUrl DefaultValue="https://humanix-academie.fr/outlook/icon-64.png" />
+  <SupportUrl DefaultValue="https://humanix-academie.fr/contact" />
   <Hosts><Host Name="Mailbox" /></Hosts>
   <Requirements><Sets><Set Name="Mailbox" MinVersion="1.5" /></Sets></Requirements>
-  <FormSettings><Form xsi:type="ItemRead"><DesktopSettings><SourceLocation DefaultValue="https://humanix-cybersecurity.fr/outlook/taskpane.html" /></DesktopSettings></Form></FormSettings>
+  <FormSettings><Form xsi:type="ItemRead"><DesktopSettings><SourceLocation DefaultValue="https://humanix-academie.fr/outlook/taskpane.html" /></DesktopSettings></Form></FormSettings>
   <Permissions>ReadWriteMailbox</Permissions>
   <Rule xsi:type="RuleCollection" Mode="Or"><Rule xsi:type="ItemIs" ItemType="Message" FormType="Read" /></Rule>
 </OfficeApp>`;

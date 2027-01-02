@@ -31,10 +31,12 @@ import {
 import KpiCard from "@/components/admin/forecast/KpiCard";
 import ForecastChart from "@/components/admin/forecast/ForecastChart";
 import MoverList, { EmptyMovers } from "@/components/admin/forecast/MoverList";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function ForecastPage() {
+  await exigerAdministration();
   const session = await auth();
   if (!session?.user) redirect("/connexion");
   const role = session.user.role;

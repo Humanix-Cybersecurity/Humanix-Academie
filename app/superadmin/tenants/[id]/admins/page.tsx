@@ -29,6 +29,7 @@ import { listTenantAdmins } from "@/lib/tenant-membership";
 import AddExternalAdminForm from "@/components/superadmin/AddExternalAdminForm";
 import InviteNewTenantAdminForm from "@/components/superadmin/InviteNewTenantAdminForm";
 import ExternalAdminRow from "@/components/superadmin/ExternalAdminRow";
+import { exigerSuperAdmin } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ export default async function TenantAdminsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await exigerSuperAdmin();
   const session = await auth();
   if (!session?.user || session.user.role !== "SUPERADMIN") {
     redirect("/connexion");

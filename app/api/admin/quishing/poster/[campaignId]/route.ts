@@ -26,6 +26,7 @@ import { auth } from "@/lib/auth";
 import { getCurrentTenantId } from "@/lib/current-tenant";
 import { db } from "@/lib/db";
 import { renderQuishingPosterBuffer } from "@/lib/quishing/poster-pdf";
+import { getAppBaseUrl } from "@/lib/subdomain-tenant";
 import {
   QUISHING_TEMPLATES,
   type QuishingTemplate,
@@ -160,8 +161,7 @@ async function generatePdfResponse(
   logoDataUrl: string | null,
   wifiSsid: string | null,
 ): Promise<NextResponse> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://humanix-cybersecurity.fr";
+  const baseUrl = getAppBaseUrl();
 
   const buffer = await renderQuishingPosterBuffer({
     templateId: template,

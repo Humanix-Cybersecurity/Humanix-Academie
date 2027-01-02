@@ -158,3 +158,37 @@ describe("recordExportAccess", () => {
     expect(EXFILTRATION_THRESHOLDS.ALERT_DEBOUNCE_MS).toBe(60 * 1000);
   });
 });
+
+describe("une seule table pour tout le processus", () => {
+  it("deux copies du module comptent ensemble les exports d'un compte", async () => {
+    // Next compile separement les routes et les pages, chacune avec sa
+    // copie de ce module : les exports d'un compte se comptent quand meme
+    // dans une seule table, d'ou qu'ils soient servis.
+    const UTILISATEUR = "user_deux_copies";
+    vi.resetModules();
+    const routes = await import("./exfiltration-detection");
+    vi.resetModules();
+    const pages = await import("./exfiltration-detection");
+    expect(pages.recordExportAccess).not.toBe(routes.recordExportAccess);
+    const params = { ...COMMON_PARAMS, userId: UTILISATEUR, rowCount: 10 };
+
+    const premier = await routes.recordExportAccess(params);
+    const second = await pages.recordExportAccess(params);
+
+    expect(premier.totalExportsInWindow).toBe(1);
+    expect(second.totalExportsInWindow).toBe(2);
+    expect(second.totalRowsInWindow).toBe(20);
+    // La copie chargee en tete de ce fichier voit le meme compte.
+    const vu = getTrackerSnapshot().find(
+      (s) => s.key === `${TEST_TENANT}:${UTILISATEUR}`,
+    );
+    expect(vu?.eventsCount).toBe(2);
+
+    // Et une remise a zero vaut pour toutes les copies.
+    pages.resetExfiltrationTracker(TEST_TENANT, UTILISATEUR);
+    expect((await routes.recordExportAccess(params)).totalExportsInWindow).toBe(
+      1,
+    );
+    resetExfiltrationTracker(TEST_TENANT, UTILISATEUR);
+  });
+});

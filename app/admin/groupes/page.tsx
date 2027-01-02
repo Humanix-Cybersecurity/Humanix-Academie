@@ -5,10 +5,12 @@ import { db } from "@/lib/db";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import AdminSection from "@/components/admin/AdminSection";
 import GroupsManager from "@/components/GroupsManager";
+import { exigerAdministration } from "@/lib/acces-console";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminGroupesPage() {
+  await exigerAdministration();
   const tenantId = await getCurrentTenantId();
 
   const groups = await db.group.findMany({

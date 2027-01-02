@@ -184,7 +184,7 @@ export default async function ExpertsPage() {
             ✍️
           </div>
           <p className="text-xs uppercase tracking-[0.25em] font-bold opacity-80 mb-2 relative">
-            Tu es expert cyber ?
+            Tu as une expertise cyber ?
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold mb-3 relative leading-tight">
             La bibliothèque a besoin de ta voix.
